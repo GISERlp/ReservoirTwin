@@ -1,0 +1,38 @@
+{
+  "name": "reservoir-twin-frontend",
+  "version": "0.1.0-p0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "vue-tsc -b --noEmit",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:smoke": "node tests/smoke/run-smoke.mjs",
+    "audit:licenses": "node scripts/check-licenses.mjs"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.84.0",
+    "echarts": "^6.1.0",
+    "element-plus": "^2.14.9",
+    "pinia": "^3.0.1",
+    "vue": "^3.5.13",
+    "vue-echarts": "^8.3.2",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "@vue/test-utils": "^2.4.6",
+    "happy-dom": "^17.4.4",
+    "playwright-core": "^1.56.1",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.8",
+    "vue-tsc": "^2.2.8"
+  }
+}

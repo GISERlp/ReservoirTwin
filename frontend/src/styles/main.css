@@ -1,0 +1,50 @@
+@import 'element-plus/dist/index.css';
+@import 'element-plus/theme-chalk/dark/css-vars.css';
+@import '../twin-ui/themes/industrial-hud.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--twin-color-canvas);
+  color: var(--twin-color-text);
+  font-family: var(--twin-font-sans);
+  font-size: var(--twin-font-size-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Element Plus sharp overrides to match Industrial HUD */
+.el-button {
+  border-radius: 0 !important;
+  font-weight: 500;
+}
+
+.el-input__wrapper,
+.el-select__wrapper {
+  border-radius: 0 !important;
+  box-shadow: 0 0 0 1px var(--twin-color-structure) inset !important;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--twin-color-accent) inset !important;
+}

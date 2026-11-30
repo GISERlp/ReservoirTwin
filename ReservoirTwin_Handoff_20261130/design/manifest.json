@@ -1,0 +1,212 @@
+[
+  {
+    "id": "A01",
+    "path": "design/01_approved_layout/A01_basin_overview.png",
+    "original_filename": "image(1).png",
+    "title": "用户选定的流域布局定稿",
+    "use": "布局、信息区域与跳转入口；不是地理或工程数据",
+    "width": 1672,
+    "height": 941,
+    "sha256": "ca011d1f6f89e76b6857e0bbd701dfddd825778a8da7fb102df388938fb97e1a"
+  },
+  {
+    "id": "A02",
+    "path": "design/01_approved_layout/A02_reservoir_monitor.png",
+    "original_filename": "image.png",
+    "title": "用户选定的单库布局定稿",
+    "use": "布局、场景与状态面板；保留两主页面",
+    "width": 1672,
+    "height": 941,
+    "sha256": "158d14341e71755a66ac4e95b6fc5a93386b0da7ba0c814e91da866c4d39b98e"
+  },
+  {
+    "id": "H01",
+    "path": "design/02_industrial_hud/H01_design_system.png",
+    "original_filename": "黄河上游智慧水库设计系统展板.png",
+    "title": "最终工业HUD风格设计板",
+    "use": "硬朗切角、字体、配色、组件外观；风格优先",
+    "width": 1672,
+    "height": 941,
+    "sha256": "282dda0dd5ead5a01c87a0d1d3169eb64158a18ce76be520dda3c4d0081285d8"
+  },
+  {
+    "id": "H02",
+    "path": "design/02_industrial_hud/H02_basin_overview.png",
+    "original_filename": "黄河上游智慧水库数字孪生总览.png",
+    "title": "最终工业HUD流域总览",
+    "use": "标题、边框、导航外观；额外业务不采用",
+    "width": 1672,
+    "height": 941,
+    "sha256": "d6fdbf7fbf98b7ffaf00a57b629e5596ac8026d6d2477cc6126e70b9c25b9b14"
+  },
+  {
+    "id": "H03",
+    "path": "design/02_industrial_hud/H03_reservoir_monitor.png",
+    "original_filename": "龙羊峡水库智慧监测中枢.png",
+    "title": "最终工业HUD单库监测",
+    "use": "面板、图表、标签、工程质感；实际数值不采用",
+    "width": 1672,
+    "height": 941,
+    "sha256": "3c96cd92636035f27ec016123af358b291fa5f6abfe58c8fbbaec2e606bbc9fc"
+  },
+  {
+    "id": "H04",
+    "path": "design/02_industrial_hud/H04_video_monitor.png",
+    "original_filename": "黄河上游智慧水库监控中心.png",
+    "title": "最终工业HUD视频监控",
+    "use": "视频宫格及控件外观；AI识别、PTZ等功能未确认",
+    "width": 1672,
+    "height": 941,
+    "sha256": "98c8435eaf1d8439eee164fa4eca361a02bae93e75ac5d26dcd5119a80b2bfc0"
+  },
+  {
+    "id": "H05",
+    "path": "design/02_industrial_hud/H05_virtual_simulation.png",
+    "original_filename": "龙羊峡水库虚拟仿真指挥中心.png",
+    "title": "最终工业HUD虚拟仿真",
+    "use": "参数面板、播放控件外观；水动力及风险结果不采用",
+    "width": 1672,
+    "height": 941,
+    "sha256": "4cf55a2a00f99eb37ca214c0076b745c39175c3cc01db13d9e1d2e1e024d80c0"
+  },
+  {
+    "id": "R01",
+    "path": "design/03_external_references/R01_light_glass.png",
+    "original_filename": "image(2).png",
+    "title": "用户认可的浅色实景参考",
+    "use": "白色悬浮卡片，精细三维，高亮对象；候选主题",
+    "width": 752,
+    "height": 563,
+    "sha256": "e77495b482f39984ef652e42cd740cb8b25974a58523ce278fc891a7e3767a1c"
+  },
+  {
+    "id": "R02",
+    "path": "design/03_external_references/R02_datav_neon_border.png",
+    "original_filename": "image(3).png",
+    "title": "用户认可的DataV霓虹边框参考",
+    "use": "几何边框和标题结构；参考而非直接复制",
+    "width": 1085,
+    "height": 587,
+    "sha256": "1e625b8eb4a08387fc988f1c184ae2b77129f46bec94729e8178ee4738e325e9"
+  },
+  {
+    "id": "R03",
+    "path": "design/03_external_references/R03_hud_layout.png",
+    "original_filename": "image(4).png",
+    "title": "用户认可的科技HUD大屏框架",
+    "use": "细线、分区、机械结构，避免大量装饰",
+    "width": 1920,
+    "height": 1080,
+    "sha256": "dff96e569fc6d6438496129c5dc5570e2eeef9c9eb6e1ba5a3bd6a125fb0bf16"
+  },
+  {
+    "id": "R04",
+    "path": "design/03_external_references/R04_dark_glass.png",
+    "original_filename": "image(5).png",
+    "title": "用户认可的深色沉浸式面板",
+    "use": "半透明、弱边框、数据密度适中",
+    "width": 1600,
+    "height": 1200,
+    "sha256": "2dccd3902b4243dcb60ab01b260802b7b14c98e2e2280ce36cf6de9458b75731"
+  },
+  {
+    "id": "R05",
+    "path": "design/03_external_references/R05_industrial_charts.png",
+    "original_filename": "image(6).png",
+    "title": "用户认可的Grafana式工业监测",
+    "use": "时序、仪表、状态色、进度与阈值",
+    "width": 2048,
+    "height": 1175,
+    "sha256": "c43679d11a20661f8882050760389b6fb8789a25d9b32c70cde2fd31e938b6c8"
+  },
+  {
+    "id": "V01",
+    "path": "design/04_previous_iterations/V01_design_board.png",
+    "original_filename": "黄河智慧水库_twinui_设计系统板_end.png",
+    "title": "上一版综合组件板",
+    "use": "历史参考，非最新视觉规范",
+    "width": 1672,
+    "height": 941,
+    "sha256": "2422cc886c608235a77d466a225c7633ff7dc6bbf1c7d9d1572fd1cd00020871"
+  },
+  {
+    "id": "V02",
+    "path": "design/04_previous_iterations/V02_basin.png",
+    "original_filename": "黄河上游流域总览数字孪生_dashboard.png",
+    "title": "上一版流域总览",
+    "use": "历史参考，功能遵循A01与文字规范",
+    "width": 1672,
+    "height": 941,
+    "sha256": "1600e593f82eed408f9521ff352bbd297ae8ed0aba7e90085120727640d2e9b8"
+  },
+  {
+    "id": "V03",
+    "path": "design/04_previous_iterations/V03_monitor.png",
+    "original_filename": "黄河上游龙羊峡水库数字孪生监测大屏.png",
+    "title": "上一版单库运行监测",
+    "use": "历史参考",
+    "width": 1672,
+    "height": 941,
+    "sha256": "1091176850134df3c0ff883f8e27624d1ce23a3566a36495ecf15f0549046b0c"
+  },
+  {
+    "id": "V04",
+    "path": "design/04_previous_iterations/V04_video_grid.png",
+    "original_filename": "黄河上游智慧水库视频监控平台.png",
+    "title": "上一版视频网格",
+    "use": "可参考布局，但不实现虚构AI与事件",
+    "width": 1672,
+    "height": 941,
+    "sha256": "f180db20fef826de22c0d5c0176405b544cbe6d20dbc19cccca71a7990427f11"
+  },
+  {
+    "id": "V05",
+    "path": "design/04_previous_iterations/V05_simulation.png",
+    "original_filename": "黄河智慧水库虚拟仿真平台.png",
+    "title": "上一版仿真",
+    "use": "仅视觉参考；水动力与风险功能排除",
+    "width": 1672,
+    "height": 941,
+    "sha256": "057a81b43d93f77f4da24765dd1b9ea73655bb37b97d6bdc6c561c4a486ab09f"
+  },
+  {
+    "id": "V06",
+    "path": "design/04_previous_iterations/V06_video_overlay.png",
+    "original_filename": "黄河智慧水库视频监控中枢.png",
+    "title": "较早单库视频悬浮模式",
+    "use": "用于场景+视频的布局变体",
+    "width": 1672,
+    "height": 941,
+    "sha256": "afc9e4da026bda488a272024981bff038157e04d449dd2ab0d4b917df7fc5792"
+  },
+  {
+    "id": "V07",
+    "path": "design/04_previous_iterations/V07_gate_demo.png",
+    "original_filename": "黄河智慧水库虚拟仿真控制台.png",
+    "title": "较早参数驱动泄洪界面",
+    "use": "虚拟参数、对比、播放控件参考",
+    "width": 1672,
+    "height": 941,
+    "sha256": "2355b747ab99f337a1a03f3d825e9f97515d1fd198c16c4b9be11c2124863773"
+  },
+  {
+    "id": "C01",
+    "path": "design/05_initial_references/C01_basin_reference.jpg",
+    "original_filename": "64b3af9900bfb52b252b1232127700de.jpg",
+    "title": "用户最初提供的流域分布参考",
+    "use": "初始需求示意，不作为GIS数据源",
+    "width": 1033,
+    "height": 613,
+    "sha256": "b13e53cda0d2196e48b05f93ac50b51b7a3a085709ac6aa911b9ad9ee1228796"
+  },
+  {
+    "id": "C02",
+    "path": "design/05_initial_references/C02_reservoir_reference.jpg",
+    "original_filename": "fe5020b927daa5188f997656f6872f89.jpg",
+    "title": "用户最初提供的水库场景参考",
+    "use": "初始需求示意，不作为工程数据源",
+    "width": 2048,
+    "height": 1154,
+    "sha256": "e75609bc0b7215663ee2c203de967158ed4b94af94ec56619c441d9ec95f9f71"
+  }
+]

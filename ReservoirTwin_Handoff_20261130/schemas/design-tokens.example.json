@@ -1,0 +1,56 @@
+{
+  "$comment": "Suggested initial tokens; adjust after actual screenshot approval; not a measured exact palette.",
+  "theme": "industrial-hud",
+  "colors": {
+    "canvas": "#0B1220",
+    "background": "#0F1A2B",
+    "panel": "#1B2738",
+    "structure": "#2A3A4F",
+    "accent": "#00D8FF",
+    "primary": "#1BA7FF",
+    "highlight": "#6EC8FF",
+    "text": "#E7F2FA",
+    "muted": "#AABBC9",
+    "success": "#22C55E",
+    "warning": "#F59E0B",
+    "danger": "#EF4444",
+    "offline": "#8492A6"
+  },
+  "geometry": {
+    "radiusPx": 0,
+    "cutCornerPx": 8,
+    "borderPx": 1,
+    "panelOpacity": 0.9,
+    "headerPx": 64,
+    "sidebarMinPx": 320,
+    "sidebarMaxPx": 360,
+    "gapPx": 12
+  },
+  "spacingPx": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32
+  ],
+  "typographyPx": {
+    "body": 15,
+    "panelTitle": 18,
+    "headerTitle": 30,
+    "metric": 28
+  },
+  "motionMs": {
+    "hover": 150,
+    "panel": 240,
+    "mode": 200,
+    "number": 350,
+    "entrance": 400,
+    "sceneOverlay": 500,
+    "camera": 1500
+  },
+  "reducedMotion": {
+    "respectSystem": true,
+    "disableDecorativeLoops": true
+  }
+}

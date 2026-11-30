@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+dist-ssr/
+*.local
+
+# Env & secrets (never commit credentials or live endpoints)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs & caches
+*.log
+*.tsbuildinfo
+npm-debug.log*
+.vite/
+.vitest/
+coverage/
+
+# Test transient caches (keep curated stage evidence under reports/)
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+
+# Large models, GIS raw tiles, raw videos (never commit raw proprietary assets)
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.3dtiles
+*.b3dm
+*.tif
+*.tiff
+*.mp4
+*.mov
+*.mkv

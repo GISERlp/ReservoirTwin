@@ -1,0 +1,480 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ChevronDown, ChevronUp } from '@lucide/vue'
+import type { TwinPanelVariant } from '../themes/tokens'
+
+export interface TwinPanelProps {
+  title: string
+  subtitle?: string
+  variant?: TwinPanelVariant
+  cutCorner?: number
+  collapsible?: boolean
+  collapsed?: boolean
+  opacity?: number
+  badge?: string
+  padded?: boolean
+  interactive?: boolean
+}
+
+const props = withDefaults(defineProps<TwinPanelProps>(), {
+  subtitle: '',
+  variant: 'standard',
+  cutCorner: 10,
+  collapsible: false,
+  collapsed: false,
+  opacity: 0.9,
+  badge: '',
+  padded: true,
+  interactive: false,
+})
+
+const emit = defineEmits<{
+  'update:collapsed': [value: boolean]
+  toggle: [value: boolean]
+}>()
+
+const panelRef = ref<HTMLElement | null>(null)
+const boxWidth = ref(340)
+const boxHeight = ref(200)
+
+let resizeObserver: ResizeObserver | null = null
+
+function updateSize(el: HTMLElement) {
+  const rect = el.getBoundingClientRect()
+  if (rect.width > 0 && rect.height > 0) {
+    boxWidth.value = Math.round(rect.width)
+    boxHeight.value = Math.round(rect.height)
+  }
+}
+
+onMounted(() => {
+  if (!panelRef.value) return
+  updateSize(panelRef.value)
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const { width, height } = entry.contentRect
+        if (width > 0 && height > 0) {
+          boxWidth.value = Math.round(width)
+          boxHeight.value = Math.round(height)
+        }
+      }
+    })
+    resizeObserver.observe(panelRef.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
+
+const safeCut = computed(() => Math.max(0, Math.min(16, Math.round(props.cutCorner))))
+const safeOpacity = computed(() => Math.max(0.45, Math.min(1, props.opacity)))
+
+const chamferPoints = computed(() => {
+  const w = Math.max(40, boxWidth.value)
+  const h = Math.max(36, boxHeight.value)
+  const c = Math.min(safeCut.value, Math.floor(Math.min(w, h) / 4))
+  // Top-left & bottom-right 45-degree Industrial HUD bevel, plus crisp top-right micro-chamfer
+  const cSmall = Math.max(0, Math.round(c * 0.5))
+  return [
+    `${c},0.5`,
+    `${w - cSmall},0.5`,
+    `${w - 0.5},${cSmall}`,
+    `${w - 0.5},${h - c}`,
+    `${w - c},${h - 0.5}`,
+    `${cSmall},${h - 0.5}`,
+    `0.5,${h - cSmall}`,
+    `0.5,${c}`,
+  ].join(' ')
+})
+
+const clipPolygonStyle = computed(() => {
+  const c = safeCut.value
+  const cSmall = Math.max(0, Math.round(c * 0.5))
+  return {
+    '--panel-cut': `${c}px`,
+    '--panel-cut-small': `${cSmall}px`,
+    '--panel-bg-alpha': String(props.variant === 'overlay' ? Math.min(safeOpacity.value, 0.78) : safeOpacity.value),
+  }
+})
+
+const strokeColor = computed(() => {
+  switch (props.variant) {
+    case 'highlight':
+      return 'rgba(0, 216, 255, 0.72)'
+    case 'structural':
+      return 'rgba(110, 200, 255, 0.42)'
+    case 'overlay':
+      return 'rgba(110, 200, 255, 0.34)'
+    default:
+      return 'rgba(110, 200, 255, 0.36)'
+  }
+})
+
+const cornerAccentColor = computed(() => {
+  return props.variant === 'overlay' ? '#6EC8FF' : '#00D8FF'
+})
+
+function handleToggleCollapse() {
+  if (!props.collapsible) return
+  const next = !props.collapsed
+  emit('update:collapsed', next)
+  emit('toggle', next)
+}
+</script>
+
+<template>
+  <section
+    ref="panelRef"
+    class="twin-panel"
+    :class="[
+      `twin-panel--${variant}`,
+      {
+        'twin-panel--collapsed': collapsed,
+        'twin-panel--interactive': interactive,
+      },
+    ]"
+    :style="clipPolygonStyle"
+    :data-variant="variant"
+    :data-collapsed="collapsed ? 'true' : 'false'"
+  >
+    <!-- Chamfered background plate (isolated so interactive popovers are never clipped) -->
+    <div class="twin-panel__bg" aria-hidden="true" />
+
+    <!-- Pixel-accurate Industrial HUD SVG perimeter frame (pointer-events: none) -->
+    <svg
+      class="twin-panel__frame"
+      :viewBox="`0 0 ${boxWidth} ${boxHeight}`"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <polygon
+        :points="chamferPoints"
+        fill="none"
+        :stroke="strokeColor"
+        stroke-width="1"
+        vector-effect="non-scaling-stroke"
+      />
+      <!-- Top-left beveled HUD bracket -->
+      <polyline
+        :points="`0.5,${safeCut + 12} 0.5,${safeCut} ${safeCut},0.5 ${safeCut + 20},0.5`"
+        fill="none"
+        :stroke="cornerAccentColor"
+        :stroke-width="variant === 'highlight' ? 2 : 1.5"
+        vector-effect="non-scaling-stroke"
+      />
+      <!-- Bottom-right beveled HUD bracket -->
+      <polyline
+        :points="`${boxWidth - safeCut - 20},${boxHeight - 0.5} ${boxWidth - safeCut},${boxHeight - 0.5} ${boxWidth - 0.5},${boxHeight - safeCut} ${boxWidth - 0.5},${boxHeight - safeCut - 12}`"
+        fill="none"
+        :stroke="cornerAccentColor"
+        :stroke-width="variant === 'highlight' ? 2 : 1.5"
+        vector-effect="non-scaling-stroke"
+      />
+      <!-- Top highlight scanline bar for highlight variant -->
+      <line
+        v-if="variant === 'highlight'"
+        :x1="safeCut + 26"
+        y1="1"
+        :x2="Math.max(safeCut + 80, Math.round(boxWidth * 0.45))"
+        y2="1"
+        stroke="#00D8FF"
+        stroke-opacity="0.88"
+        stroke-width="2"
+      />
+    </svg>
+
+    <header class="twin-panel__header">
+      <slot name="header">
+        <div class="twin-panel__title-group">
+          <span class="twin-panel__marker" aria-hidden="true">
+            <span class="twin-panel__marker-bar" />
+            <span class="twin-panel__marker-bar twin-panel__marker-bar--sub" />
+          </span>
+          <slot name="icon" />
+          <div class="twin-panel__title-stack">
+            <h2 class="twin-panel__title" :title="title">{{ title }}</h2>
+            <span v-if="subtitle" class="twin-panel__subtitle" :title="subtitle">{{ subtitle }}</span>
+          </div>
+          <span v-if="badge" class="twin-panel__badge">{{ badge }}</span>
+        </div>
+      </slot>
+
+      <div class="twin-panel__header-right">
+        <span class="twin-panel__hatch" aria-hidden="true" />
+        <slot name="extra" />
+        <button
+          v-if="collapsible"
+          type="button"
+          class="twin-panel__collapse-btn twin-focus-ring"
+          :aria-expanded="!collapsed"
+          :aria-label="collapsed ? `展开 ${title}` : `折叠 ${title}`"
+          @click="handleToggleCollapse"
+        >
+          <ChevronDown v-if="collapsed" :size="14" aria-hidden="true" />
+          <ChevronUp v-else :size="14" aria-hidden="true" />
+        </button>
+      </div>
+    </header>
+
+    <div
+      v-show="!collapsed"
+      class="twin-panel__body"
+      :class="{ 'twin-panel__body--padded': padded }"
+    >
+      <slot />
+    </div>
+
+    <footer v-if="$slots.footer && !collapsed" class="twin-panel__footer">
+      <slot name="footer" />
+    </footer>
+  </section>
+</template>
+
+<style scoped>
+.twin-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--twin-color-text);
+  transition: transform var(--twin-motion-hover) var(--twin-ease-hud);
+}
+
+.twin-panel__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(var(--twin-color-panel-rgb), var(--panel-bg-alpha, 0.9));
+  clip-path: polygon(
+    var(--panel-cut, 10px) 0,
+    calc(100% - var(--panel-cut-small, 5px)) 0,
+    100% var(--panel-cut-small, 5px),
+    100% calc(100% - var(--panel-cut, 10px)),
+    calc(100% - var(--panel-cut, 10px)) 100%,
+    var(--panel-cut-small, 5px) 100%,
+    0 calc(100% - var(--panel-cut-small, 5px)),
+    0 var(--panel-cut, 10px)
+  );
+}
+
+.twin-panel--highlight .twin-panel__bg {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 216, 255, 0.14) 0%,
+    rgba(27, 39, 56, var(--panel-bg-alpha, 0.92)) 26%,
+    rgba(15, 26, 43, var(--panel-bg-alpha, 0.94)) 100%
+  );
+}
+
+.twin-panel--structural .twin-panel__bg {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 26, 43, 0.96) 0%,
+    rgba(27, 39, 56, var(--panel-bg-alpha, 0.92)) 100%
+  );
+}
+
+.twin-panel--overlay .twin-panel__bg {
+  background: rgba(var(--twin-color-bg-rgb), var(--panel-bg-alpha, 0.78));
+}
+
+.twin-panel__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.twin-panel__header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px 8px 14px;
+  border-bottom: 1px solid rgba(110, 200, 255, 0.18);
+  background: linear-gradient(90deg, rgba(0, 216, 255, 0.1) 0%, rgba(27, 39, 56, 0) 68%);
+  min-width: 0;
+}
+
+.twin-panel--structural .twin-panel__header {
+  background: linear-gradient(90deg, rgba(42, 58, 79, 0.75) 0%, rgba(15, 26, 43, 0.35) 100%);
+  border-bottom-color: rgba(110, 200, 255, 0.28);
+}
+
+.twin-panel--collapsed .twin-panel__header {
+  border-bottom-color: transparent;
+}
+
+.twin-panel__header::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  bottom: -1px;
+  width: 40px;
+  height: 2px;
+  background: var(--twin-color-accent);
+  pointer-events: none;
+}
+
+.twin-panel--collapsed .twin-panel__header::after {
+  opacity: 0.4;
+}
+
+.twin-panel__title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.twin-panel__marker {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.twin-panel__marker-bar {
+  display: block;
+  width: 3px;
+  height: 14px;
+  background: var(--twin-color-accent);
+  transform: skewX(-18deg);
+}
+
+.twin-panel__marker-bar--sub {
+  width: 2px;
+  height: 11px;
+  background: var(--twin-color-primary);
+  opacity: 0.75;
+}
+
+.twin-panel__title-stack {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.twin-panel__title {
+  margin: 0;
+  font-size: var(--twin-font-size-panel-title);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--twin-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.twin-panel__subtitle {
+  font-size: 11px;
+  color: var(--twin-color-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1 10 0;
+  min-width: 0;
+}
+
+.twin-panel__badge {
+  padding: 1px 6px;
+  font-size: 11px;
+  font-family: var(--twin-font-numeric);
+  color: var(--twin-color-accent);
+  border: 1px solid rgba(0, 216, 255, 0.42);
+  background: rgba(0, 216, 255, 0.1);
+  flex-shrink: 0;
+}
+
+.twin-panel__header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.twin-panel__hatch {
+  width: 24px;
+  height: 9px;
+  background: repeating-linear-gradient(
+    -58deg,
+    rgba(110, 200, 255, 0.42) 0px,
+    rgba(110, 200, 255, 0.42) 2px,
+    transparent 2px,
+    transparent 5px
+  );
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1440px) {
+  .twin-panel__hatch,
+  .twin-panel__subtitle {
+    display: none;
+  }
+
+  .twin-panel__title {
+    font-size: 15px;
+  }
+}
+
+.twin-panel__collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(110, 200, 255, 0.34);
+  background: rgba(11, 18, 32, 0.65);
+  color: var(--twin-color-highlight);
+  cursor: pointer;
+  transition:
+    border-color var(--twin-motion-hover) var(--twin-ease-hud),
+    background-color var(--twin-motion-hover) var(--twin-ease-hud),
+    color var(--twin-motion-hover) var(--twin-ease-hud);
+}
+
+.twin-panel__collapse-btn:hover {
+  border-color: var(--twin-color-accent);
+  background: rgba(0, 216, 255, 0.16);
+  color: var(--twin-color-text);
+}
+
+.twin-panel__body {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.twin-panel__body--padded {
+  padding: 12px 14px;
+}
+
+.twin-panel__footer {
+  position: relative;
+  z-index: 1;
+  padding: 8px 14px;
+  border-top: 1px solid rgba(110, 200, 255, 0.14);
+  font-size: 12px;
+  color: var(--twin-color-muted);
+}
+
+.twin-panel--interactive:hover .twin-panel__header {
+  background: linear-gradient(90deg, rgba(0, 216, 255, 0.16) 0%, rgba(27, 39, 56, 0) 76%);
+}
+</style>

@@ -1,0 +1,141 @@
+/* TwinUI Industrial HUD Theme Tokens & Element Plus Alignment */
+
+:root,
+[data-twin-theme='industrial-hud'] {
+  /* Core Industrial HUD Palette */
+  --twin-color-canvas: #0b1220;
+  --twin-color-bg: #0f1a2b;
+  --twin-color-panel: #1b2738;
+  --twin-color-panel-rgb: 27, 39, 56;
+  --twin-color-bg-rgb: 15, 26, 43;
+  --twin-color-panel-elevated: #213147;
+  --twin-color-structure: #2a3a4f;
+  --twin-color-border-subtle: rgba(110, 200, 255, 0.24);
+  --twin-color-border-strong: rgba(0, 216, 255, 0.62);
+
+  /* Brand / Tech Cyan Highlights */
+  --twin-color-accent: #00d8ff;
+  --twin-color-primary: #1ba7ff;
+  --twin-color-highlight: #6ec8ff;
+  --twin-color-accent-soft: rgba(0, 216, 255, 0.12);
+  --twin-color-accent-glow: rgba(0, 216, 255, 0.32);
+
+  /* Typography Colors (WCAG AA compliant on dark slate) */
+  --twin-color-text: #e7f2fa;
+  --twin-color-muted: #aabbc9;
+
+  /* Semantic Status Colors (never used without label/icon) */
+  --twin-color-success: #22c55e;
+  --twin-color-warning: #f59e0b;
+  --twin-color-danger: #ef4444;
+  --twin-color-offline: #8492a6;
+
+  /* Geometry */
+  --twin-radius: 0px;
+  --twin-cut-corner: 10px;
+  --twin-border-width: 1px;
+  --twin-panel-opacity: 0.9;
+  --twin-header-height: clamp(60px, 6.2vh, 72px);
+  --twin-sidebar-width: clamp(316px, 18.5vw, 360px);
+  --twin-gap: 12px;
+
+  /* Spacing scale */
+  --twin-space-1: 4px;
+  --twin-space-2: 8px;
+  --twin-space-3: 12px;
+  --twin-space-4: 16px;
+  --twin-space-6: 24px;
+  --twin-space-8: 32px;
+
+  /* Typography */
+  --twin-font-sans: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+  --twin-font-numeric: 'Bahnschrift', 'DIN Alternate', 'Inter', 'Segoe UI', ui-monospace, monospace;
+  --twin-font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+
+  --twin-font-size-caption: 12px;
+  --twin-font-size-body: 14px;
+  --twin-font-size-panel-title: 17px;
+  --twin-font-size-header-title: clamp(20px, 1.55vw, 30px);
+  --twin-font-size-metric: clamp(22px, 1.45vw, 30px);
+
+  /* Motion */
+  --twin-ease-hud: cubic-bezier(0.22, 1, 0.36, 1);
+  --twin-motion-hover: 150ms;
+  --twin-motion-panel: 240ms;
+  --twin-motion-mode: 200ms;
+  --twin-motion-number: 350ms;
+  --twin-motion-entrance: 400ms;
+
+  /* Z-index layers */
+  --twin-z-scene: 0;
+  --twin-z-scene-overlay: 10;
+  --twin-z-sidebar: 20;
+  --twin-z-toolbar: 25;
+  --twin-z-header: 30;
+  --twin-z-popover: 60;
+
+  /* Element Plus Industrial HUD Token Alignment */
+  --el-color-primary: #00d8ff;
+  --el-color-primary-light-3: #38e0ff;
+  --el-color-primary-dark-2: #00a5c8;
+  --el-color-success: #22c55e;
+  --el-color-warning: #f59e0b;
+  --el-color-danger: #ef4444;
+  --el-color-info: #8492a6;
+  --el-bg-color: #0f1a2b;
+  --el-bg-color-overlay: #1b2738;
+  --el-fill-color-blank: #142133;
+  --el-text-color-primary: #e7f2fa;
+  --el-text-color-regular: #d4e4f2;
+  --el-text-color-secondary: #aabbc9;
+  --el-border-color: #2a3a4f;
+  --el-border-color-light: rgba(110, 200, 255, 0.24);
+  --el-border-radius-base: 0px;
+  --el-border-radius-small: 0px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-twin-theme='industrial-hud'] {
+    --twin-motion-hover: 1ms;
+    --twin-motion-panel: 1ms;
+    --twin-motion-mode: 1ms;
+    --twin-motion-number: 1ms;
+    --twin-motion-entrance: 1ms;
+  }
+}
+
+/* Industrial HUD sharp utility primitives */
+.twin-tabular {
+  font-family: var(--twin-font-numeric);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.twin-focus-ring:focus-visible {
+  outline: 2px solid var(--twin-color-accent);
+  outline-offset: 2px;
+}
+
+/* Custom thin dark industrial scrollbar for floating sidebars */
+.twin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 200, 255, 0.35) rgba(11, 18, 32, 0.5);
+}
+
+.twin-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.twin-scroll::-webkit-scrollbar-track {
+  background: rgba(11, 18, 32, 0.45);
+}
+
+.twin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(110, 200, 255, 0.32);
+}
+
+.twin-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 216, 255, 0.65);
+}
