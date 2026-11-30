@@ -1,0 +1,62 @@
+{
+  "executedAt": "2026-11-30T18:16:01.440Z",
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "dpr": 1,
+    "webgl2Supported": true,
+    "webglRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "checks": [
+    {
+      "name": "prod-bundle-excludes-p1-studio",
+      "status": "PASS",
+      "detail": "Verified 10 dist assets; zero Studio/playground leaks."
+    },
+    {
+      "name": "ui01-layouts-l01-to-l06",
+      "status": "PASS",
+      "detail": "L01/L02 primary layouts (incl. fullscreen + Esc exit) and L03-L06 candidates verified."
+    },
+    {
+      "name": "metrics-raf-tween-and-quality-states",
+      "status": "PASS",
+      "detail": "Smooth rAF metric update verified (1,284.62 -> 1,368.15); missing/stale/invalid badges rendered."
+    },
+    {
+      "name": "echarts6-six-industrial-presets",
+      "status": "PASS",
+      "detail": "All 6 presets (C01/C03/C04/C05/C06/C08) rendered non-zero canvases and animated updates cleanly."
+    },
+    {
+      "name": "switcher-slide-and-timeline-raf-playback",
+      "status": "PASS",
+      "detail": "TwinTimeController live rAF playback verified (T+00:12:00 / T+01:00:00 -> T+00:12:35 / T+01:00:00)."
+    },
+    {
+      "name": "light-backdrop-and-reduced-motion",
+      "status": "PASS",
+      "detail": "Light/dark backdrop contrast and global reduced-motion toggle verified."
+    },
+    {
+      "name": "studio-responsive-1366x768",
+      "status": "PASS",
+      "detail": "No horizontal overflow at 1366x768."
+    }
+  ],
+  "screenshots": [
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_layouts_L01_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_layouts_L02_fullscreen_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_layouts_L05_grid_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_layouts_L06_telemetry_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_panels_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_metrics_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_table_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_charts_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_gis_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_controls_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_light_contrast_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_1366x768.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

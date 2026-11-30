@@ -290,9 +290,9 @@ async function run() {
     // 7. Dev Studio route check (/dev/twin-ui)
     await page.goto(`${devBaseUrl}/dev/twin-ui`, { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid="twin-ui-studio"]')
-    await page.waitForSelector('[data-testid="studio-demo-chart"] canvas')
+    await page.waitForSelector('[data-testid="twin-chart-canvas-host"] canvas')
     const chartDims = await page.evaluate(() => {
-      const c = document.querySelector('[data-testid="studio-demo-chart"] canvas')
+      const c = document.querySelector('[data-testid="twin-chart-canvas-host"] canvas')
       return c ? { w: c.width, h: c.height } : { w: 0, h: 0 }
     })
     assert(chartDims.w > 0 && chartDims.h > 0, `ECharts canvas failed to render (${chartDims.w}x${chartDims.h})`)

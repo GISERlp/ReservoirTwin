@@ -105,6 +105,99 @@
   }
 }
 
+[data-twin-motion='reduced'] {
+  --twin-motion-hover: 1ms;
+  --twin-motion-panel: 1ms;
+  --twin-motion-mode: 1ms;
+  --twin-motion-number: 1ms;
+  --twin-motion-entrance: 1ms;
+}
+
+/* Industrial HUD GPU-accelerated Motion Primitives (M01 / M05 / M06) */
+@keyframes twinHudEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes twinScanSweep {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+@keyframes twinPulseRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+@keyframes twinShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.twin-hud-enter {
+  animation: twinHudEnter var(--twin-motion-entrance) var(--twin-ease-hud) both;
+  animation-delay: calc(var(--twin-stagger-index, 0) * 55ms);
+}
+
+.twin-skeleton-bar {
+  position: relative;
+  overflow: hidden;
+  background: rgba(42, 58, 79, 0.55);
+}
+
+.twin-skeleton-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 216, 255, 0.16) 50%,
+    transparent 100%
+  );
+  animation: twinShimmer 1.35s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twin-hud-enter,
+  .twin-skeleton-bar::after {
+    animation: none !important;
+  }
+}
+
+[data-twin-motion='reduced'] .twin-hud-enter,
+[data-twin-motion='reduced'] .twin-skeleton-bar::after {
+  animation: none !important;
+}
+
 /* Industrial HUD sharp utility primitives */
 .twin-tabular {
   font-family: var(--twin-font-numeric);

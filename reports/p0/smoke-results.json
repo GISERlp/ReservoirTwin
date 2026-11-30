@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-11-30T12:42:40.143Z",
+  "executedAt": "2026-11-30T18:16:20.557Z",
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "dpr": 1,
@@ -13,7 +13,7 @@
     {
       "name": "prod-bundle-excludes-studio",
       "status": "PASS",
-      "detail": "Checked 9 dist assets; zero Studio chunks or routes present."
+      "detail": "Checked 10 dist assets; zero Studio chunks or routes present."
     },
     {
       "name": "overview-1920x1080-layout-and-pick",
@@ -53,12 +53,12 @@
     {
       "name": "dev-studio-and-echarts6-smoke",
       "status": "PASS",
-      "detail": "TwinUI Studio loaded with 4 panel variants, Element Plus controls, and ECharts 6 canvas (900x210)."
+      "detail": "TwinUI Studio loaded with 4 panel variants, Element Plus controls, and ECharts 6 canvas (270x140)."
     },
     {
       "name": "prod-preview-blocks-dev-studio",
       "status": "PASS",
-      "detail": "Production preview redirected /dev/twin-ui -> http://127.0.0.1:60257/overview; Studio unreachable and absent from header."
+      "detail": "Production preview redirected /dev/twin-ui -> http://127.0.0.1:49345/overview; Studio unreachable and absent from header."
     }
   ],
   "screenshots": [

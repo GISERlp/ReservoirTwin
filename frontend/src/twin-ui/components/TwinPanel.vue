@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ChevronDown, ChevronUp } from '@lucide/vue'
+import { ChevronUp } from '@lucide/vue'
 import type { TwinPanelVariant } from '../themes/tokens'
 
 export interface TwinPanelProps {
@@ -14,6 +14,8 @@ export interface TwinPanelProps {
   badge?: string
   padded?: boolean
   interactive?: boolean
+  loading?: boolean
+  sweep?: boolean
 }
 
 const props = withDefaults(defineProps<TwinPanelProps>(), {
@@ -26,6 +28,8 @@ const props = withDefaults(defineProps<TwinPanelProps>(), {
   badge: '',
   padded: true,
   interactive: false,
+  loading: false,
+  sweep: false,
 })
 
 const emit = defineEmits<{
@@ -134,14 +138,19 @@ function handleToggleCollapse() {
       {
         'twin-panel--collapsed': collapsed,
         'twin-panel--interactive': interactive,
+        'twin-panel--loading': loading,
+        'twin-panel--sweep': sweep,
       },
     ]"
     :style="clipPolygonStyle"
     :data-variant="variant"
     :data-collapsed="collapsed ? 'true' : 'false'"
+    :aria-busy="loading ? 'true' : undefined"
   >
     <!-- Chamfered background plate (isolated so interactive popovers are never clipped) -->
-    <div class="twin-panel__bg" aria-hidden="true" />
+    <div class="twin-panel__bg" aria-hidden="true">
+      <span v-if="sweep" class="twin-panel__sweep-bar" />
+    </div>
 
     <!-- Pixel-accurate Industrial HUD SVG perimeter frame (pointer-events: none) -->
     <svg
@@ -213,23 +222,36 @@ function handleToggleCollapse() {
           :aria-label="collapsed ? `展开 ${title}` : `折叠 ${title}`"
           @click="handleToggleCollapse"
         >
-          <ChevronDown v-if="collapsed" :size="14" aria-hidden="true" />
-          <ChevronUp v-else :size="14" aria-hidden="true" />
+          <ChevronUp
+            class="twin-panel__chevron"
+            :class="{ 'twin-panel__chevron--rotated': collapsed }"
+            :size="14"
+            aria-hidden="true"
+          />
         </button>
       </div>
     </header>
 
-    <div
-      v-show="!collapsed"
-      class="twin-panel__body"
-      :class="{ 'twin-panel__body--padded': padded }"
-    >
-      <slot />
-    </div>
+    <!-- Smooth M02 animated collapse container (CSS grid-template-rows + opacity) -->
+    <div class="twin-panel__collapsible" :class="{ 'twin-panel__collapsible--closed': collapsed }">
+      <div class="twin-panel__collapsible-inner">
+        <div
+          class="twin-panel__body"
+          :class="{ 'twin-panel__body--padded': padded }"
+        >
+          <slot />
+          <div v-if="loading" class="twin-panel__loading-overlay" role="status" aria-label="加载中">
+            <div class="twin-panel__loading-line twin-skeleton-bar" />
+            <div class="twin-panel__loading-line twin-panel__loading-line--short twin-skeleton-bar" />
+            <span class="twin-panel__loading-text">同步中…</span>
+          </div>
+        </div>
 
-    <footer v-if="$slots.footer && !collapsed" class="twin-panel__footer">
-      <slot name="footer" />
-    </footer>
+        <footer v-if="$slots.footer" class="twin-panel__footer">
+          <slot name="footer" />
+        </footer>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -465,6 +487,72 @@ function handleToggleCollapse() {
   padding: 12px 14px;
 }
 
+.twin-panel__collapsible {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows var(--twin-motion-panel) var(--twin-ease-hud),
+    opacity var(--twin-motion-panel) var(--twin-ease-hud);
+}
+
+.twin-panel__collapsible--closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.twin-panel__collapsible-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.twin-panel__chevron {
+  transition: transform var(--twin-motion-panel) var(--twin-ease-hud);
+}
+
+.twin-panel__chevron--rotated {
+  transform: rotate(180deg);
+}
+
+.twin-panel__sweep-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--twin-color-accent), transparent);
+  animation: twinScanSweep 3.8s linear infinite;
+}
+
+.twin-panel__loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  background: rgba(11, 18, 32, 0.78);
+  backdrop-filter: blur(1px);
+}
+
+.twin-panel__loading-line {
+  height: 10px;
+  width: 82%;
+}
+
+.twin-panel__loading-line--short {
+  width: 54%;
+}
+
+.twin-panel__loading-text {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--twin-color-accent);
+}
+
 .twin-panel__footer {
   position: relative;
   z-index: 1;
@@ -474,7 +562,29 @@ function handleToggleCollapse() {
   color: var(--twin-color-muted);
 }
 
+.twin-panel--interactive {
+  transition:
+    transform var(--twin-motion-hover) var(--twin-ease-hud),
+    filter var(--twin-motion-hover) var(--twin-ease-hud);
+}
+
+.twin-panel--interactive:hover {
+  filter: drop-shadow(0 0 8px rgba(0, 216, 255, 0.18));
+}
+
 .twin-panel--interactive:hover .twin-panel__header {
-  background: linear-gradient(90deg, rgba(0, 216, 255, 0.16) 0%, rgba(27, 39, 56, 0) 76%);
+  background: linear-gradient(90deg, rgba(0, 216, 255, 0.18) 0%, rgba(27, 39, 56, 0) 76%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twin-panel__sweep-bar {
+    animation: none;
+    display: none;
+  }
+}
+
+[data-twin-motion='reduced'] .twin-panel__sweep-bar {
+  animation: none;
+  display: none;
 }
 </style>

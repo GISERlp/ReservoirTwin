@@ -1,106 +1,181 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { use as echartsUse } from 'echarts/core'
-import { CanvasRenderer } from 'echarts/renderers'
-import { LineChart } from 'echarts/charts'
-import { GridComponent, TooltipComponent } from 'echarts/components'
-import VChart from 'vue-echarts'
 import { ElButton, ElSlider, ElSwitch } from 'element-plus'
-import { Check, Copy, ExternalLink, Layers, Palette, Terminal } from '@lucide/vue'
+import {
+  Activity,
+  Box,
+  Check,
+  Copy,
+  ExternalLink,
+  Gauge,
+  Palette,
+  RefreshCw,
+  Sparkles,
+  SunMoon,
+  Terminal,
+  Video,
+} from '@lucide/vue'
 import {
   INDUSTRIAL_HUD_TOKENS,
+  TwinChart,
   TwinHeader,
+  TwinLayerControl,
+  TwinLegend,
+  TwinMapToolbar,
+  TwinMetric,
+  TwinMetricGrid,
+  TwinModuleSwitcher,
   TwinPanel,
   TwinStatusTag,
+  TwinTable,
+  TwinTimeController,
+  setGlobalMotionMode,
+  useReducedMotion,
   type TwinPanelVariant,
-  type TwinStatusKind,
+  type TwinSortOrder,
+  type TwinTimeMode,
 } from '@twin-ui'
+import {
+  DEMO_GIS_LAYERS,
+  DEMO_LEGEND_ITEMS,
+  DEMO_MAP_ACTIONS,
+  DEMO_TABLE_COLUMNS,
+  DEMO_TABLE_ROWS,
+  STUDIO_API_DOCS,
+} from './catalogMeta'
+import LayoutsShowcase from './sections/LayoutsShowcase.vue'
+import ChartsShowcase from './sections/ChartsShowcase.vue'
 
-echartsUse([CanvasRenderer, LineChart, GridComponent, TooltipComponent])
+type StudioSectionId = 'layouts' | 'panels' | 'metrics' | 'table' | 'charts' | 'gis' | 'controls' | 'tokens'
 
-const panelTitle = ref('核心监测面板（工业 HUD 验证）')
-const panelSubtitle = ref('H01 切角边框与变体实测')
+const activeSection = ref<StudioSectionId>('layouts')
+const lightBackdrop = ref(false)
+const entranceKey = ref(0)
+const copied = ref(false)
+const { isReducedMotion, motionMode } = useReducedMotion()
+
+const navItems: { id: StudioSectionId; code: string; label: string; badge?: string }[] = [
+  { id: 'layouts', code: 'UI-01', label: '六种大屏布局模板', badge: '6' },
+  { id: 'panels', code: 'UI-02/03', label: '顶栏与工业面板容器', badge: '4 变体' },
+  { id: 'metrics', code: 'UI-06', label: '指标卡、网格与状态标签', badge: 'rAF' },
+  { id: 'table', code: 'UI-08', label: '工业数据表格与状态列表' },
+  { id: 'charts', code: 'UI-07', label: 'ECharts 6 工业图表', badge: '6 类' },
+  { id: 'gis', code: 'UI-09', label: 'GIS 图层 / 图例 / 工具条' },
+  { id: 'controls', code: 'UI-05/10', label: '模式切换与时间轴控制', badge: '动效' },
+  { id: 'tokens', code: 'TOKENS', label: '设计令牌与动效总览' },
+]
+
+// Panels section state
+const panelTitle = ref('工业 HUD 核心容器（实时动效调参）')
+const panelSubtitle = ref('H01 切角边框 + 平滑折叠 + 扫光开关')
 const panelVariant = ref<TwinPanelVariant>('highlight')
 const panelCutCorner = ref(10)
 const panelOpacity = ref(0.92)
 const panelCollapsible = ref(true)
 const panelCollapsed = ref(false)
-const headerStatus = ref<TwinStatusKind>('demo')
-const copied = ref(false)
+const panelLoading = ref(false)
+const panelSweep = ref(true)
 
-const variants: { id: TwinPanelVariant; label: string; desc: string }[] = [
+const panelVariants: { id: TwinPanelVariant; label: string; desc: string }[] = [
   { id: 'highlight', label: 'A. 主信息高亮', desc: '核心指标与重点面板' },
   { id: 'standard', label: 'B. 标准面板', desc: '常规通用信息与图表' },
   { id: 'structural', label: 'C. 结构分区', desc: '多模块结构化聚合' },
   { id: 'overlay', label: 'D. 透明叠加', desc: '空间场景轻量化浮窗' },
 ]
 
-const statuses: TwinStatusKind[] = ['normal', 'warning', 'danger', 'offline', 'unknown', 'demo']
+// Metrics section state (with rAF tween trigger)
+const metricWave = ref(0)
+const metricPrimary = computed(() => (metricWave.value % 2 === 0 ? 1284.62 : 1368.15))
+const metricRatio = computed(() => (metricWave.value % 2 === 0 ? 78.4 : 86.9))
+const metricFlow = computed(() => (metricWave.value % 2 === 0 ? 412.5 : 368.0))
+const metricSpark = computed(() =>
+  metricWave.value % 2 === 0 ? [32, 36, 35, 42, 40, 48, 46] : [35, 40, 44, 41, 49, 54, 58],
+)
 
-const colorEntries = Object.entries(INDUSTRIAL_HUD_TOKENS.colors).map(([key, value]) => ({
-  key,
-  value,
-}))
+// Table section state
+const selectedRowId = ref<string | number>('row-1')
+const sortBy = ref<string | null>(null)
+const sortOrder = ref<TwinSortOrder>(null)
+const tableLoading = ref(false)
+const tableEmpty = ref(false)
 
-/**
- * Minimal ECharts 6 + vue-echarts 8 compatibility smoke chart (DEMO synthetic curve with null gap)
- * Verifies missing value break (connectNulls: false) per docs/05.
- */
-const demoChartOption = computed(() => ({
-  backgroundColor: 'transparent',
-  animation: false,
-  tooltip: {
-    trigger: 'axis',
-    backgroundColor: 'rgba(15, 26, 43, 0.94)',
-    borderColor: '#00D8FF',
-    borderWidth: 1,
-    textStyle: { color: '#E7F2FA', fontSize: 12 },
-  },
-  grid: { left: 42, right: 14, top: 18, bottom: 26 },
-  xAxis: {
-    type: 'category',
-    data: ['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6'],
-    axisLine: { lineStyle: { color: '#2A3A4F' } },
-    axisLabel: { color: '#AABBC9', fontSize: 11 },
-  },
-  yAxis: {
-    type: 'value',
-    name: 'DEMO',
-    nameTextStyle: { color: '#AABBC9', fontSize: 10 },
-    splitLine: { lineStyle: { color: 'rgba(110, 200, 255, 0.12)' } },
-    axisLabel: { color: '#AABBC9', fontSize: 11 },
-  },
-  series: [
-    {
-      name: 'DEMO 序列（含缺测断线）',
-      type: 'line',
-      connectNulls: false,
-      symbol: 'rect',
-      symbolSize: 5,
-      lineStyle: { color: '#00D8FF', width: 2 },
-      itemStyle: { color: '#00D8FF' },
-      data: [12, 18, 15, null, 22, 20, 25],
-    },
-  ],
-}))
-
-const liveCodeSnippet = computed(() => {
-  return `<TwinPanel
-  title="${panelTitle.value}"
-  subtitle="${panelSubtitle.value}"
-  variant="${panelVariant.value}"
-  :cut-corner="${panelCutCorner.value}"
-  :opacity="${panelOpacity.value}"
-  :collapsible="${panelCollapsible.value}"
-  v-model:collapsed="collapsed"
->
-  <!-- 通用业务或演示插槽 -->
-</TwinPanel>`
+const sortedTableRows = computed(() => {
+  if (tableEmpty.value) return []
+  const list = [...DEMO_TABLE_ROWS]
+  if (!sortBy.value || !sortOrder.value) return list
+  const key = sortBy.value
+  const dir = sortOrder.value === 'asc' ? 1 : -1
+  return list.sort((a, b) => {
+    const va = a[key as keyof typeof a]
+    const vb = b[key as keyof typeof b]
+    if (va === null || va === undefined) return 1
+    if (vb === null || vb === undefined) return -1
+    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir
+    return String(va).localeCompare(String(vb), 'zh-CN') * dir
+  })
 })
 
-async function copyCode() {
+function handleTableSort(payload: { key: string; order: TwinSortOrder }) {
+  sortBy.value = payload.order ? payload.key : null
+  sortOrder.value = payload.order
+}
+
+// GIS section state
+const checkedLayers = ref<string[]>(['terrain', 'waterway', 'stations'])
+const activeMapTools = ref<string[]>(['layers'])
+const gisEventLog = ref<string[]>(['等待 GIS 语义命令事件…'])
+
+function recordGisEvent(msg: string) {
+  gisEventLog.value = [msg, ...gisEventLog.value].slice(0, 6)
+}
+
+function handleLayerToggle(payload: { key: string; checked: boolean }) {
+  recordGisEvent(`set-layer-visible: ${payload.key} → ${payload.checked ? '显示' : '隐藏'}`)
+}
+
+function handleMapAction(id: string) {
+  if (id === 'layers' || id === 'measure') {
+    activeMapTools.value = activeMapTools.value.includes(id)
+      ? activeMapTools.value.filter((k) => k !== id)
+      : [...activeMapTools.value, id]
+  }
+  recordGisEvent(`scene-command: ${id}`)
+}
+
+// Controls section state
+const activeMode = ref('monitor')
+const timeMode = ref<TwinTimeMode>('simulation')
+const timeValue = ref(720)
+const timePlaying = ref(false)
+const timeSpeed = ref(1)
+
+const modeOptions = [
+  { value: 'monitor', label: '运行监测', description: '实时水情与测点', icon: Activity },
+  { value: 'video', label: '视频监控', description: '只读多路画面', icon: Video },
+  { value: 'simulation', label: '虚拟仿真', description: '独立可视化演示', icon: Box, badge: '隔离' },
+]
+
+const timeModeOptions = [
+  { value: 'realtime', label: '实时态' },
+  { value: 'history', label: '历史回溯' },
+  { value: 'simulation', label: '相对仿真时间' },
+]
+
+const colorEntries = Object.entries(INDUSTRIAL_HUD_TOKENS.colors).map(([key, value]) => ({ key, value }))
+
+const currentApiSpec = computed(() => STUDIO_API_DOCS[activeSection.value] ?? STUDIO_API_DOCS.layouts)
+
+function toggleMotionMode() {
+  setGlobalMotionMode(isReducedMotion.value ? 'full' : 'reduced')
+}
+
+function replayEntrance() {
+  entranceKey.value += 1
+}
+
+async function copySnippet() {
   try {
-    await navigator.clipboard.writeText(liveCodeSnippet.value)
+    await navigator.clipboard.writeText(currentApiSpec.value.snippet)
     copied.value = true
     setTimeout(() => {
       copied.value = false
@@ -112,321 +187,641 @@ async function copyCode() {
 </script>
 
 <template>
-  <div class="studio-page" data-testid="twin-ui-studio">
+  <div
+    class="studio-shell"
+    :class="{ 'studio-shell--light-stage': lightBackdrop }"
+    data-testid="twin-ui-studio"
+  >
     <TwinHeader
-      title="TwinUI Studio · 工业 HUD 组件验证中心"
-      subtitle="DEV ONLY · P0 底座预览（生产构建自动排除）"
-      timestamp="2026.11.30 STUDIO"
-      :status="headerStatus"
-      status-label="开发预览模式"
+      title="TwinUI Studio · 工业 HUD 组件库与布局展厅"
+      subtitle="DEV ONLY · P1 首批 12 组件 + UI-01 六布局"
+      timestamp="2026.12.01 P1 STUDIO"
+      status="demo"
+      status-label="开发预览（生产自动排除）"
     >
       <template #actions>
-        <RouterLink to="/overview" class="studio-route-link twin-focus-ring">
-          <ExternalLink :size="14" aria-hidden="true" />
-          <span>流域总览 /overview</span>
-        </RouterLink>
-        <RouterLink
-          to="/reservoir/demo-longyangxia?mode=monitor"
-          class="studio-route-link twin-focus-ring"
+        <button
+          type="button"
+          class="studio-top-btn twin-focus-ring"
+          data-testid="studio-motion-toggle"
+          @click="toggleMotionMode"
         >
+          <Sparkles :size="14" aria-hidden="true" />
+          <span>动效：{{ isReducedMotion ? '已降级 (Reduced)' : '完整工业动效' }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="studio-top-btn twin-focus-ring"
+          data-testid="studio-backdrop-toggle"
+          @click="lightBackdrop = !lightBackdrop"
+        >
+          <SunMoon :size="14" aria-hidden="true" />
+          <span>底板：{{ lightBackdrop ? '亮色实景对比' : '深空 HUD' }}</span>
+        </button>
+
+        <RouterLink to="/overview" class="studio-top-btn twin-focus-ring">
           <ExternalLink :size="14" aria-hidden="true" />
-          <span>单库壳层 /reservoir/demo-longyangxia</span>
+          <span>/overview</span>
         </RouterLink>
       </template>
     </TwinHeader>
 
-    <main class="studio-content twin-scroll">
-      <!-- Section 1: Interactive TwinPanel Workbench -->
-      <section class="studio-grid-two">
-        <TwinPanel title="组件参数控制台" subtitle="实时调节 Props 并同步代码" variant="structural">
-          <template #icon>
-            <Layers :size="15" color="#00D8FF" aria-hidden="true" />
-          </template>
-
-          <div class="control-stack">
-            <label class="control-row">
-              <span>面板标题</span>
-              <input v-model="panelTitle" type="text" class="hud-input twin-focus-ring" />
-            </label>
-
-            <label class="control-row">
-              <span>副标题</span>
-              <input v-model="panelSubtitle" type="text" class="hud-input twin-focus-ring" />
-            </label>
-
-            <div class="control-row">
-              <span>面板变体（H01 四类）</span>
-              <div class="variant-pills">
-                <button
-                  v-for="v in variants"
-                  :key="v.id"
-                  type="button"
-                  class="pill-btn twin-focus-ring"
-                  :class="{ 'pill-btn--active': panelVariant === v.id }"
-                  @click="panelVariant = v.id"
-                >
-                  {{ v.label }}
-                </button>
-              </div>
-            </div>
-
-            <div class="control-row">
-              <span>斜切角大小：<strong class="twin-tabular">{{ panelCutCorner }}px</strong></span>
-              <ElSlider v-model="panelCutCorner" :min="0" :max="16" :step="1" />
-            </div>
-
-            <div class="control-row">
-              <span>面板背景不透明度：<strong class="twin-tabular">{{ panelOpacity.toFixed(2) }}</strong></span>
-              <ElSlider v-model="panelOpacity" :min="0.55" :max="1" :step="0.02" />
-            </div>
-
-            <div class="control-switches">
-              <div class="switch-item">
-                <span>允许折叠</span>
-                <ElSwitch v-model="panelCollapsible" />
-              </div>
-              <div class="switch-item">
-                <span>当前已折叠</span>
-                <ElSwitch v-model="panelCollapsed" :disabled="!panelCollapsible" />
-              </div>
-            </div>
-
-            <div class="control-row">
-              <span>Header 状态标签测试</span>
-              <div class="variant-pills">
-                <button
-                  v-for="st in statuses"
-                  :key="st"
-                  type="button"
-                  class="pill-btn twin-focus-ring"
-                  :class="{ 'pill-btn--active': headerStatus === st }"
-                  @click="headerStatus = st"
-                >
-                  {{ st }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </TwinPanel>
-
-        <div class="preview-column">
-          <TwinPanel
-            :title="panelTitle"
-            :subtitle="panelSubtitle"
-            :variant="panelVariant"
-            :cut-corner="panelCutCorner"
-            :opacity="panelOpacity"
-            :collapsible="panelCollapsible"
-            v-model:collapsed="panelCollapsed"
-            badge="LIVE"
-            interactive
-          >
-            <p class="preview-desc">
-              此卡片由真实 HTML + CSS <code>clip-path</code> + 自适应 SVG <code>non-scaling-stroke</code> 渲染，无任何整页或局部截图底图。
-            </p>
-            <div class="status-showcase">
-              <TwinStatusTag status="normal" label="正常" />
-              <TwinStatusTag status="warning" label="关注" />
-              <TwinStatusTag status="danger" label="异常" />
-              <TwinStatusTag status="offline" label="离线" />
-              <TwinStatusTag status="unknown" label="未知" />
-              <TwinStatusTag status="demo" label="DEMO 占位" />
-            </div>
-            <template #footer>
-              <span>状态语义均同时配颜色 + 图标 + 文字，且缺测/未知不与正常混用。</span>
-            </template>
-          </TwinPanel>
-
-          <TwinPanel title="实时 Vue 使用代码" variant="standard">
-            <template #icon>
-              <Terminal :size="15" color="#6EC8FF" aria-hidden="true" />
-            </template>
-            <template #extra>
-              <ElButton size="small" type="primary" plain @click="copyCode">
-                <Check v-if="copied" :size="13" />
-                <Copy v-else :size="13" />
-                <span style="margin-left: 5px">{{ copied ? '已复制' : '复制代码' }}</span>
-              </ElButton>
-            </template>
-            <pre class="code-block"><code>{{ liveCodeSnippet }}</code></pre>
-          </TwinPanel>
-        </div>
-      </section>
-
-      <!-- Section 2: All Four H01 Panel Variants Side-by-Side -->
-      <section class="studio-section">
-        <h2 class="section-heading">H01 四类工业 HUD 面板变体对比（含长标题截断压力验证）</h2>
-        <div class="studio-grid-four">
-          <TwinPanel
-            v-for="v in variants"
-            :key="v.id"
-            :title="v.label"
-            :subtitle="v.desc"
-            :variant="v.id"
-            :cut-corner="panelCutCorner"
-            collapsible
-          >
-            <p class="preview-desc">{{ v.desc }} — 变体 <code>{{ v.id }}</code></p>
-          </TwinPanel>
+    <div class="studio-workspace">
+      <!-- Left Catalog Sidebar -->
+      <aside class="studio-nav twin-scroll" aria-label="TwinUI 组件目录">
+        <div class="studio-nav__head">
+          <span>COMPONENT CATALOG</span>
+          <span class="twin-tabular">P1</span>
         </div>
 
-        <TwinPanel
-          title="超长中文面板标题边界验证：黄河上游梯级枢纽群多维感知与数字孪生公共组件容器标题截断与焦点可用性测试"
-          subtitle="Long-title ellipsis check"
-          variant="standard"
-          collapsible
-          class="stress-panel"
-        >
-          <p class="preview-desc">
-            验证超长标题不会撑破 320–360px 侧栏或造成横向滚动条，且折叠按钮始终可见、可键盘聚焦。
-          </p>
-        </TwinPanel>
-      </section>
+        <nav class="studio-nav__list">
+          <button
+            v-for="item in navItems"
+            :key="item.id"
+            type="button"
+            class="studio-nav__item twin-focus-ring"
+            :class="{ 'studio-nav__item--active': activeSection === item.id }"
+            :data-testid="`studio-nav-${item.id}`"
+            @click="activeSection = item.id"
+          >
+            <span class="studio-nav__code twin-tabular">{{ item.code }}</span>
+            <span class="studio-nav__label">{{ item.label }}</span>
+            <span v-if="item.badge" class="studio-nav__badge">{{ item.badge }}</span>
+          </button>
+        </nav>
 
-      <!-- Section 3: Design Tokens + ECharts 6 / Element Plus P0 Smoke Check -->
-      <section class="studio-grid-two">
-        <TwinPanel title="Industrial HUD Design Tokens" subtitle="schemas/design-tokens.example.json 对齐" variant="standard">
-          <template #icon>
-            <Palette :size="15" color="#00D8FF" aria-hidden="true" />
-          </template>
-          <div class="token-grid">
-            <div v-for="entry in colorEntries" :key="entry.key" class="token-swatch">
-              <span class="token-swatch__chip" :style="{ background: entry.value }" />
-              <div class="token-swatch__meta">
-                <strong>{{ entry.key }}</strong>
-                <span class="twin-tabular">{{ entry.value }}</span>
+        <div class="studio-nav__foot">
+          <button type="button" class="replay-btn twin-focus-ring" @click="replayEntrance">
+            <RefreshCw :size="13" aria-hidden="true" />
+            <span>重放错峰入场动效 (M01)</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Interactive Showcase Area -->
+      <main class="studio-main twin-scroll" :key="entranceKey">
+        <Transition name="studio-section" mode="out-in">
+          <!-- 1. UI-01 Six Large-Screen Layouts -->
+          <section v-if="activeSection === 'layouts'" key="layouts" class="section-stack twin-hud-enter">
+            <LayoutsShowcase :light-backdrop="lightBackdrop" />
+          </section>
+
+          <!-- 2. TwinHeader & TwinPanel -->
+          <section v-else-if="activeSection === 'panels'" key="panels" data-testid="section-panels" class="section-stack twin-hud-enter">
+            <div class="two-col">
+              <TwinPanel title="面板交互与动效调参" subtitle="实时调节切角、折叠动画、加载态与扫光" variant="structural">
+                <div class="form-stack">
+                  <label class="field-row">
+                    <span>标题</span>
+                    <input v-model="panelTitle" type="text" class="hud-input twin-focus-ring" />
+                  </label>
+                  <label class="field-row">
+                    <span>副标题</span>
+                    <input v-model="panelSubtitle" type="text" class="hud-input twin-focus-ring" />
+                  </label>
+                  <div class="field-row">
+                    <span>H01 四类面板变体</span>
+                    <div class="pill-group">
+                      <button
+                        v-for="v in panelVariants"
+                        :key="v.id"
+                        type="button"
+                        class="pill-btn twin-focus-ring"
+                        :class="{ 'pill-btn--active': panelVariant === v.id }"
+                        @click="panelVariant = v.id"
+                      >
+                        {{ v.label }}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <span>斜切角大小：<strong class="twin-tabular">{{ panelCutCorner }}px</strong></span>
+                    <ElSlider v-model="panelCutCorner" :min="0" :max="16" :step="1" />
+                  </div>
+                  <div class="field-row">
+                    <span>背景不透明度：<strong class="twin-tabular">{{ panelOpacity.toFixed(2) }}</strong></span>
+                    <ElSlider v-model="panelOpacity" :min="0.55" :max="1" :step="0.02" />
+                  </div>
+                  <div class="switch-row">
+                    <label><span>可折叠</span><ElSwitch v-model="panelCollapsible" /></label>
+                    <label><span>折叠态</span><ElSwitch v-model="panelCollapsed" :disabled="!panelCollapsible" /></label>
+                    <label><span>加载骨架</span><ElSwitch v-model="panelLoading" /></label>
+                    <label><span>顶缘扫光</span><ElSwitch v-model="panelSweep" /></label>
+                  </div>
+                </div>
+              </TwinPanel>
+
+              <div class="section-stack">
+                <TwinPanel
+                  :title="panelTitle"
+                  :subtitle="panelSubtitle"
+                  :variant="panelVariant"
+                  :cut-corner="panelCutCorner"
+                  :opacity="panelOpacity"
+                  :collapsible="panelCollapsible"
+                  v-model:collapsed="panelCollapsed"
+                  :loading="panelLoading"
+                  :sweep="panelSweep"
+                  badge="LIVE"
+                  interactive
+                >
+                  <p class="body-note">
+                    采用 CSS Grid <code>grid-template-rows</code> 实现零跳动平滑折叠（M02），角标与顶缘扫光均自动遵循 <code>prefers-reduced-motion</code>。
+                  </p>
+                  <template #footer>
+                    <span>鼠标悬停可观察角标微光聚焦效果（M05）。</span>
+                  </template>
+                </TwinPanel>
+
+                <div class="four-col">
+                  <TwinPanel
+                    v-for="(v, idx) in panelVariants"
+                    :key="v.id"
+                    :title="v.label"
+                    :variant="v.id"
+                    :cut-corner="panelCutCorner"
+                    collapsible
+                    interactive
+                    class="twin-hud-enter"
+                    :style="{ '--twin-stagger-index': idx }"
+                  >
+                    <p class="body-note">{{ v.desc }}</p>
+                  </TwinPanel>
+                </div>
               </div>
             </div>
-          </div>
-        </TwinPanel>
+          </section>
 
+          <!-- 3. TwinMetric, TwinMetricGrid & TwinStatusTag -->
+          <section v-else-if="activeSection === 'metrics'" key="metrics" class="section-stack twin-hud-enter">
+            <TwinPanel title="指标卡 rAF 数值补间与质量状态演示（M04）" variant="highlight" badge="DEMO">
+              <template #extra>
+                <button
+                  type="button"
+                  class="studio-top-btn twin-focus-ring"
+                  data-testid="metric-tween-btn"
+                  @click="metricWave += 1"
+                >
+                  <RefreshCw :size="13" aria-hidden="true" />
+                  <span>触发平滑数字跳变</span>
+                </button>
+              </template>
+
+              <TwinMetricGrid :columns="3" :gap="12">
+                <TwinMetric
+                  label="示例核心数值 A（带微趋势）"
+                  :value="metricPrimary"
+                  unit="m"
+                  :trend="metricWave % 2 === 0 ? 0.42 : -0.18"
+                  trend-label="较上周期"
+                  observed-at="12:00 DEMO"
+                  variant="highlight"
+                  demo
+                >
+                  <template #icon><Gauge :size="14" color="#00D8FF" /></template>
+                  <template #sparkline>
+                    <TwinChart kind="C08" :data="{ sparklineValues: metricSpark }" height="30px" />
+                  </template>
+                </TwinMetric>
+
+                <TwinMetric
+                  label="示例占比指标 B"
+                  :value="metricRatio"
+                  unit="%"
+                  :precision="1"
+                  :trend="1.2"
+                  trend-label="环比"
+                  observed-at="12:00 DEMO"
+                  demo
+                />
+
+                <TwinMetric
+                  label="示例瞬时流量 C"
+                  :value="metricFlow"
+                  unit="m³/s"
+                  :precision="1"
+                  :trend="0"
+                  trend-label="持平"
+                  demo
+                />
+
+                <TwinMetric
+                  label="缺测 / 待接入（不补零）"
+                  :value="null"
+                  unit="m"
+                  quality="missing"
+                  observed-at="待接入"
+                />
+
+                <TwinMetric
+                  label="数据已过期（保留最后时刻）"
+                  :value="41.8"
+                  unit="mm"
+                  quality="stale"
+                  observed-at="最后更新 08:15"
+                />
+
+                <TwinMetric
+                  label="异常越界值（立即切换无补间）"
+                  :value="9999"
+                  unit="m"
+                  quality="invalid"
+                  observed-at="质量校验拦截"
+                />
+              </TwinMetricGrid>
+            </TwinPanel>
+
+            <TwinPanel title="TwinStatusTag 语义状态标签（色 + 图标 + 文字三重冗余）" variant="standard">
+              <div class="status-row">
+                <TwinStatusTag status="normal" label="正常运行（脉冲）" pulse />
+                <TwinStatusTag status="warning" label="关注阈值（脉冲）" pulse />
+                <TwinStatusTag status="danger" label="异常告警（脉冲）" pulse />
+                <TwinStatusTag status="offline" label="设备离线" />
+                <TwinStatusTag status="unknown" label="未知状态" />
+                <TwinStatusTag status="demo" label="DEMO 占位" />
+              </div>
+            </TwinPanel>
+          </section>
+
+          <!-- 4. TwinTable -->
+          <section v-else-if="activeSection === 'table'" key="table" class="section-stack twin-hud-enter">
+            <TwinPanel title="TwinTable 工业状态列表（支持排序、选中高亮动画与键盘导航）" variant="standard">
+              <template #extra>
+                <div class="pill-group">
+                  <button type="button" class="pill-btn twin-focus-ring" @click="tableLoading = !tableLoading">
+                    Loading: {{ tableLoading ? 'ON' : 'OFF' }}
+                  </button>
+                  <button type="button" class="pill-btn twin-focus-ring" @click="tableEmpty = !tableEmpty">
+                    Empty: {{ tableEmpty ? 'ON' : 'OFF' }}
+                  </button>
+                </div>
+              </template>
+
+              <TwinTable
+                :columns="DEMO_TABLE_COLUMNS"
+                :rows="sortedTableRows"
+                row-key="id"
+                :selected-key="selectedRowId"
+                :sort-by="sortBy"
+                :sort-order="sortOrder"
+                :loading="tableLoading"
+                @select="(id) => (selectedRowId = id)"
+                @sort-change="handleTableSort"
+              >
+                <template #cell-status="{ value }">
+                  <TwinStatusTag :status="(value as 'normal' | 'warning' | 'danger' | 'unknown')" compact />
+                </template>
+              </TwinTable>
+
+              <template #footer>
+                <span class="twin-tabular">当前选中行 ID：{{ selectedRowId }}（支持方向键 ↑/↓ 与 Enter 切换）</span>
+              </template>
+            </TwinPanel>
+          </section>
+
+          <!-- 5. TwinChart 6 Presets -->
+          <section v-else-if="activeSection === 'charts'" key="charts" class="section-stack twin-hud-enter">
+            <ChartsShowcase />
+          </section>
+
+          <!-- 6. GIS Engine-Agnostic Controls -->
+          <section v-else-if="activeSection === 'gis'" key="gis" class="section-stack twin-hud-enter">
+            <div class="three-col">
+              <TwinPanel title="TwinLayerControl 图层控制" subtitle="分组、禁用与全选" variant="standard">
+                <TwinLayerControl
+                  :layers="DEMO_GIS_LAYERS"
+                  v-model:checked-keys="checkedLayers"
+                  @toggle="handleLayerToggle"
+                />
+              </TwinPanel>
+
+              <TwinPanel title="TwinLegend 空间图例" subtitle="明确单位与色带" variant="standard">
+                <TwinLegend title="矢量与专题图例（DEMO）" :items="DEMO_LEGEND_ITEMS" :columns="1" />
+              </TwinPanel>
+
+              <TwinPanel title="TwinMapToolbar 语义工具条" subtitle="零 Cesium/Three 耦合" variant="structural">
+                <div class="toolbar-demo-box">
+                  <TwinMapToolbar
+                    :actions="DEMO_MAP_ACTIONS"
+                    :active-ids="activeMapTools"
+                    orientation="horizontal"
+                    @action="handleMapAction"
+                  />
+                  <div class="event-log twin-tabular">
+                    <div class="event-log__title">语义事件日志（适配器消费接口）</div>
+                    <div v-for="(line, i) in gisEventLog" :key="i" class="event-log__line">{{ line }}</div>
+                  </div>
+                </div>
+              </TwinPanel>
+            </div>
+          </section>
+
+          <!-- 7. TwinModuleSwitcher & TwinTimeController -->
+          <section v-else-if="activeSection === 'controls'" key="controls" class="section-stack twin-hud-enter">
+            <TwinPanel title="TwinModuleSwitcher 模式切换器（平滑滑动指示条 M03/M05）" variant="highlight">
+              <div class="section-stack">
+                <div>
+                  <div class="sub-label">Tabs 变体（滑动青色高亮框 + 左右方向键支持）</div>
+                  <TwinModuleSwitcher :options="modeOptions" v-model="activeMode" variant="tabs" />
+                </div>
+                <div>
+                  <div class="sub-label">Dock 底部停靠变体（斜切外框）</div>
+                  <TwinModuleSwitcher :options="modeOptions" v-model="activeMode" variant="dock" />
+                </div>
+                <div>
+                  <div class="sub-label">Cards 快捷卡片变体（A01/A02 右下角入口）</div>
+                  <TwinModuleSwitcher :options="modeOptions" v-model="activeMode" variant="cards" />
+                </div>
+              </div>
+              <template #footer>
+                <span class="twin-tabular">当前激活模式：{{ activeMode }}</span>
+              </template>
+            </TwinPanel>
+
+            <TwinPanel title="TwinTimeController 时间轴与 rAF 播放控制器（M08）" variant="standard">
+              <template #extra>
+                <TwinModuleSwitcher :options="timeModeOptions" v-model="timeMode" variant="tabs" size="sm" />
+              </template>
+              <TwinTimeController
+                v-model="timeValue"
+                v-model:playing="timePlaying"
+                v-model:speed="timeSpeed"
+                :min="0"
+                :max="3600"
+                :step="30"
+                :mode="timeMode"
+              />
+              <template #footer>
+                <span>支持真实播放/暂停、0.5×–4× 倍速、步进、重置，实时/历史/仿真时间严格隔离标识。</span>
+              </template>
+            </TwinPanel>
+          </section>
+
+          <!-- 8. Design Tokens & Motion Overview -->
+          <section v-else key="tokens" class="section-stack twin-hud-enter">
+            <TwinPanel title="Industrial HUD Design Tokens" subtitle="单一数据源驱动全部组件样式" variant="standard">
+              <template #icon><Palette :size="15" color="#00D8FF" /></template>
+              <div class="token-grid">
+                <div v-for="entry in colorEntries" :key="entry.key" class="token-swatch">
+                  <span class="token-swatch__chip" :style="{ background: entry.value }" />
+                  <div class="token-swatch__meta">
+                    <strong>{{ entry.key }}</strong>
+                    <span class="twin-tabular">{{ entry.value }}</span>
+                  </div>
+                </div>
+              </div>
+              <template #footer>
+                <span>当前全局动效偏好：{{ motionMode }}（reduced = {{ isReducedMotion }}）</span>
+              </template>
+            </TwinPanel>
+          </section>
+        </Transition>
+
+        <!-- Shared Live API Docs & Copyable Vue Code Panel -->
         <TwinPanel
-          title="ECharts 6 + vue-echarts 8 + Element Plus 兼容验证"
-          subtitle="DEMO 合成序列（含 null 断线验证）"
-          variant="standard"
-          badge="P0 SMOKE"
+          v-if="activeSection !== 'tokens'"
+          :title="`API 文档与 Vue 调用示例 · ${currentApiSpec.component}`"
+          variant="structural"
+          class="api-panel"
         >
-          <div class="chart-box" data-testid="studio-demo-chart">
-            <VChart :option="demoChartOption" autoresize style="width: 100%; height: 210px" />
-          </div>
-          <template #footer>
-            <span>仅验证 ECharts 6.1 + vue-echarts 8.3 渲染与缺测断线（connectNulls: false），非真实监测曲线。</span>
+          <template #icon><Terminal :size="15" color="#6EC8FF" aria-hidden="true" /></template>
+          <template #extra>
+            <ElButton size="small" type="primary" plain @click="copySnippet">
+              <Check v-if="copied" :size="13" />
+              <Copy v-else :size="13" />
+              <span style="margin-left: 5px">{{ copied ? '已复制' : '复制 Vue 代码' }}</span>
+            </ElButton>
           </template>
+
+          <div class="api-grid">
+            <dl class="api-dl">
+              <div><dt>Props</dt><dd><code>{{ currentApiSpec.props }}</code></dd></div>
+              <div><dt>Events</dt><dd><code>{{ currentApiSpec.events }}</code></dd></div>
+              <div><dt>Slots</dt><dd><code>{{ currentApiSpec.slots }}</code></dd></div>
+            </dl>
+            <pre class="code-block"><code>{{ currentApiSpec.snippet }}</code></pre>
+          </div>
         </TwinPanel>
-      </section>
-    </main>
+      </main>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.studio-page {
+.studio-shell {
   width: 100vw;
   height: 100vh;
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(circle at 20% 0%, rgba(0, 216, 255, 0.08), transparent 45%),
+    radial-gradient(circle at 18% 0%, rgba(0, 216, 255, 0.08), transparent 46%),
     var(--twin-color-canvas);
   overflow: hidden;
 }
 
-.studio-route-link {
+.studio-shell--light-stage .studio-main {
+  background: linear-gradient(135deg, rgba(196, 214, 232, 0.25) 0%, rgba(122, 152, 180, 0.2) 100%);
+}
+
+.studio-top-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 11px;
-  font-size: 12.5px;
+  padding: 5px 10px;
+  font-size: 12px;
   color: var(--twin-color-highlight);
   text-decoration: none;
-  background: rgba(15, 26, 43, 0.85);
-  border: 1px solid rgba(110, 200, 255, 0.35);
+  background: rgba(15, 26, 43, 0.86);
+  border: 1px solid rgba(110, 200, 255, 0.36);
+  cursor: pointer;
+  transition:
+    border-color var(--twin-motion-hover) var(--twin-ease-hud),
+    background-color var(--twin-motion-hover) var(--twin-ease-hud);
 }
 
-.studio-route-link:hover {
+.studio-top-btn:hover {
   border-color: var(--twin-color-accent);
+  background: rgba(0, 216, 255, 0.14);
   color: var(--twin-color-text);
 }
 
-.studio-content {
+.studio-workspace {
   flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.studio-nav {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid rgba(110, 200, 255, 0.2);
+  background: rgba(11, 18, 32, 0.88);
+  padding: 12px 10px;
+  overflow-y: auto;
+}
+
+.studio-nav__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 10px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--twin-color-muted);
+  border-bottom: 1px solid rgba(42, 58, 79, 0.8);
+}
+
+.studio-nav__list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 10px 0 auto;
+}
+
+.studio-nav__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  font-size: 12.5px;
+  color: var(--twin-color-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color var(--twin-motion-hover) var(--twin-ease-hud),
+    background-color var(--twin-motion-hover) var(--twin-ease-hud),
+    color var(--twin-motion-hover) var(--twin-ease-hud);
+}
+
+.studio-nav__item:hover {
+  color: var(--twin-color-text);
+  background: rgba(0, 216, 255, 0.07);
+  border-color: rgba(110, 200, 255, 0.25);
+}
+
+.studio-nav__item--active {
+  color: var(--twin-color-accent);
+  background: rgba(0, 216, 255, 0.14);
+  border-color: rgba(0, 216, 255, 0.55);
+  box-shadow: inset 3px 0 0 var(--twin-color-accent);
+}
+
+.studio-nav__code {
+  font-size: 10.5px;
+  color: var(--twin-color-highlight);
+  flex-shrink: 0;
+}
+
+.studio-nav__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-nav__badge {
+  padding: 0 5px;
+  font-size: 10px;
+  color: var(--twin-color-accent);
+  border: 1px solid rgba(0, 216, 255, 0.4);
+  flex-shrink: 0;
+}
+
+.studio-nav__foot {
+  padding-top: 10px;
+  border-top: 1px solid rgba(42, 58, 79, 0.8);
+}
+
+.replay-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  font-size: 12px;
+  color: var(--twin-color-accent);
+  background: rgba(0, 216, 255, 0.1);
+  border: 1px solid rgba(0, 216, 255, 0.45);
+  cursor: pointer;
+}
+
+.studio-main {
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 18px 24px 32px;
+  padding: 16px 20px 28px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-.studio-grid-two {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  align-items: start;
+  min-width: 0;
 }
 
-.studio-grid-four {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.studio-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.section-heading {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--twin-color-highlight);
-  letter-spacing: 0.04em;
-}
-
-.preview-column {
+.section-stack {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.control-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.two-col {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.35fr);
+  gap: 14px;
+  align-items: start;
 }
 
-.control-row {
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.four-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.form-stack {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 12.5px;
+  gap: 11px;
+}
+
+.field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
   color: var(--twin-color-muted);
 }
 
 .hud-input {
   width: 100%;
-  padding: 7px 10px;
-  background: rgba(11, 18, 32, 0.75);
+  padding: 6px 9px;
+  background: rgba(11, 18, 32, 0.8);
   border: 1px solid var(--twin-color-structure);
   color: var(--twin-color-text);
 }
 
-.hud-input:focus {
-  border-color: var(--twin-color-accent);
-}
-
-.variant-pills {
+.pill-group {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
 .pill-btn {
-  padding: 5px 10px;
-  font-size: 12px;
+  padding: 4px 9px;
+  font-size: 11.5px;
   color: var(--twin-color-muted);
-  background: rgba(11, 18, 32, 0.65);
+  background: rgba(11, 18, 32, 0.72);
   border: 1px solid var(--twin-color-structure);
   cursor: pointer;
 }
@@ -437,52 +832,67 @@ async function copyCode() {
   background: rgba(0, 216, 255, 0.14);
 }
 
-.control-switches {
+.switch-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 20px;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--twin-color-muted);
 }
 
-.switch-item {
+.switch-row label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.body-note {
+  margin: 0;
   font-size: 12.5px;
-  color: var(--twin-color-muted);
-}
-
-.preview-desc {
-  margin: 0 0 10px;
-  font-size: 13px;
-  color: var(--twin-color-muted);
   line-height: 1.6;
+  color: var(--twin-color-muted);
 }
 
-.status-showcase {
+.status-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
-.code-block {
-  margin: 0;
-  padding: 10px 12px;
-  font-family: var(--twin-font-mono);
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--twin-color-highlight);
-  background: rgba(11, 18, 32, 0.85);
+.toolbar-demo-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.event-log {
+  padding: 8px 10px;
+  background: rgba(11, 18, 32, 0.76);
   border: 1px solid rgba(42, 58, 79, 0.9);
-  overflow-x: auto;
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.stress-panel {
-  max-width: 360px;
+.event-log__title {
+  color: var(--twin-color-highlight);
+  margin-bottom: 3px;
+}
+
+.event-log__line {
+  color: var(--twin-color-muted);
+}
+
+.sub-label {
+  font-size: 12px;
+  color: var(--twin-color-muted);
+  margin-bottom: 6px;
 }
 
 .token-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -490,10 +900,9 @@ async function copyCode() {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  background: rgba(11, 18, 32, 0.65);
+  padding: 7px 8px;
+  background: rgba(11, 18, 32, 0.7);
   border: 1px solid rgba(42, 58, 79, 0.85);
-  min-width: 0;
 }
 
 .token-swatch__chip {
@@ -510,33 +919,76 @@ async function copyCode() {
   font-size: 11px;
 }
 
-.token-swatch__meta strong {
-  color: var(--twin-color-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.api-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(300px, 1.15fr);
+  gap: 14px;
+  align-items: start;
 }
 
-.token-swatch__meta span {
+.api-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.api-dl dt {
+  color: var(--twin-color-highlight);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.api-dl dd {
+  margin: 0;
   color: var(--twin-color-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: break-word;
 }
 
-.chart-box {
-  width: 100%;
-  min-height: 210px;
+.code-block {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: var(--twin-font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--twin-color-highlight);
+  background: rgba(11, 18, 32, 0.86);
+  border: 1px solid rgba(42, 58, 79, 0.9);
+  overflow-x: auto;
+}
+
+/* Smooth Studio section transition (M03) */
+.studio-section-enter-active,
+.studio-section-leave-active {
+  transition:
+    opacity var(--twin-motion-mode) var(--twin-ease-hud),
+    transform var(--twin-motion-mode) var(--twin-ease-hud);
+}
+
+.studio-section-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.studio-section-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
 @media (max-width: 1280px) {
-  .studio-grid-two,
-  .studio-grid-four {
+  .studio-workspace {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+
+  .two-col,
+  .three-col,
+  .api-grid {
     grid-template-columns: 1fr;
   }
 
   .token-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 </style>

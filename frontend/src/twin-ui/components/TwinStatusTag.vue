@@ -14,12 +14,14 @@ export interface TwinStatusTagProps {
   status?: TwinStatusKind
   label?: string
   compact?: boolean
+  pulse?: boolean
 }
 
 const props = withDefaults(defineProps<TwinStatusTagProps>(), {
   status: 'unknown',
   label: '',
   compact: false,
+  pulse: false,
 })
 
 const DEFAULT_LABELS: Record<TwinStatusKind, string> = {
@@ -54,11 +56,19 @@ const iconComponent = computed(() => {
 <template>
   <span
     class="twin-status-tag"
-    :class="[`twin-status-tag--${status}`, { 'twin-status-tag--compact': compact }]"
+    :class="[
+      `twin-status-tag--${status}`,
+      {
+        'twin-status-tag--compact': compact,
+        'twin-status-tag--pulse': pulse && (status === 'normal' || status === 'danger' || status === 'warning'),
+      },
+    ]"
     :data-status="status"
     role="status"
   >
-    <span class="twin-status-tag__dot" aria-hidden="true" />
+    <span class="twin-status-tag__dot-wrap" aria-hidden="true">
+      <span class="twin-status-tag__dot" />
+    </span>
     <slot name="icon">
       <component :is="iconComponent" class="twin-status-tag__icon" :size="compact ? 12 : 13" aria-hidden="true" />
     </slot>
@@ -94,11 +104,41 @@ const iconComponent = computed(() => {
   gap: 4px;
 }
 
+.twin-status-tag__dot-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+
 .twin-status-tag__dot {
   width: 6px;
   height: 6px;
   background: var(--tag-color);
   flex-shrink: 0;
+}
+
+.twin-status-tag--pulse .twin-status-tag__dot-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 1px solid var(--tag-color);
+  animation: twinPulseRing 1.8s var(--twin-ease-hud) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twin-status-tag--pulse .twin-status-tag__dot-wrap::after {
+    animation: none;
+    display: none;
+  }
+}
+
+[data-twin-motion='reduced'] .twin-status-tag--pulse .twin-status-tag__dot-wrap::after {
+  animation: none;
+  display: none;
 }
 
 .twin-status-tag__icon {
