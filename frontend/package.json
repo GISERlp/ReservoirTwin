@@ -17,6 +17,7 @@
     "test:smoke:p1.1": "node tests/smoke/run-smoke-p1-1.mjs",
     "test:smoke:scientific": "node tests/smoke/run-smoke-scientific.mjs",
     "test:smoke:p1.3": "node tests/smoke/run-smoke-p1-3.mjs",
+    "test:smoke:p2": "node tests/smoke/run-smoke-p2.mjs",
     "audit:licenses": "node scripts/check-licenses.mjs"
   },
   "dependencies": {

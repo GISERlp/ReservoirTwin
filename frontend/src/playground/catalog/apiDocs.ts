@@ -46,6 +46,7 @@ export const COMPONENT_API_FACTORIES: Record<string, DocFactory> = {
       propsTable: [
         { name: 'template', type: "'L01' | 'L02' | 'L03' | 'L04' | 'L05' | 'L06'", defaultVal: "'L01'", desc: '布局模板类型（Scientific Pro 首批重点验证 L01 / L03）' },
         { name: 'leftCollapsed / rightCollapsed', type: 'boolean', defaultVal: 'false', desc: '左右侧栏独立折叠状态，支持 v-model 双向绑定' },
+        { name: 'showLeft / showRight', type: 'boolean', defaultVal: 'true', desc: '按需显隐左侧栏/右侧栏插槽（如异常恢复页或聚焦单侧视图）' },
         { name: 'collapsibleSidebars', type: 'boolean', defaultVal: 'true', desc: '是否渲染侧栏折叠切换按钮' },
         { name: 'showTimeline', type: 'boolean', defaultVal: 'false', desc: '按需开启底部时间轴悬浮槽位' },
         { name: 'singleSide', type: "'left' | 'right'", defaultVal: "'left'", desc: 'L03 单侧工作台时指定侧栏停靠方向' },
@@ -1065,11 +1066,11 @@ const presets = [
       useCases: ['单体水库三大平级业务模式切换', '顶部/底部主功能模块导航'],
       propsTable: [
         { name: 'modelValue', type: 'string', defaultVal: '必填', desc: '当前激活模块 ID（v-model）' },
-        { name: 'options', type: 'TwinSwitcherOption[]', defaultVal: '[]', desc: '模块选项数组 { value, label, badge?, disabled? }' },
+        { name: 'options', type: 'TwinSwitcherOption[]', defaultVal: '[]', desc: '模块选项数组 { value, label, badge?, disabled?, testId? }' },
       ],
       eventsTable: [{ name: 'update:modelValue / change', payload: 'string', desc: '模块切换时触发' }],
       slotsTable: [],
-      typeDecls: ['export interface TwinSwitcherOption { value: string; label: string; badge?: string; disabled?: boolean }'],
+      typeDecls: ['export interface TwinSwitcherOption { value: string; label: string; badge?: string; disabled?: boolean; testId?: string }'],
       restrictions: ['工业系列专属导航控件；Scientific Pro 建议使用 TwinSegmented 或顶栏按钮组。'],
       snippet,
       fullSfc: buildFullSfc({

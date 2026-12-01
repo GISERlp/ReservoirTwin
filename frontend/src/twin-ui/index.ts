@@ -88,6 +88,7 @@ export type {
 } from './components/headerVariants'
 export {
   ALL_THEMES_LABEL,
+  INDUSTRIAL_HUD_THEMES_LABEL,
   REVIEW_STATUS_META,
   SCIENTIFIC_PRO_THEMES_LABEL,
 } from './registry/styleRegistry'

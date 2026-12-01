@@ -1,0 +1,64 @@
+{
+  "executedAt": "2026-12-01T20:00:49.561Z",
+  "checks": [
+    {
+      "name": "prod-bundle-excludes-studio-strings",
+      "status": "PASS",
+      "detail": "Checked 7 built JS bundles; zero Studio leaks."
+    },
+    {
+      "name": "interactive-walkthrough-video",
+      "status": "PASS",
+      "detail": "Recorded 334 CDP screencast frames -> D:\\a_lp\\ReservoirTwin\\reports\\p2\\p2_interaction_walkthrough.webm (2606267 bytes)."
+    },
+    {
+      "name": "overview-sync-layers-pick-empty-state",
+      "status": "PASS",
+      "detail": "List <-> marker <-> right detail sync without navigation, empty-node warning, zoom, layer toggle & canvas pick verified."
+    },
+    {
+      "name": "single-reservoir-modes-scene-persistence-and-cleanup",
+      "status": "PASS",
+      "detail": "Central scene stayed mounted (mountCount=1) across monitor/video/simulation + reservoir/engineering transitions."
+    },
+    {
+      "name": "switcher-history-reload-and-overview-restore",
+      "status": "PASS",
+      "detail": "Overview zoom & selection restored on return; switcher, Back/Forward & reload preserved state."
+    },
+    {
+      "name": "empty-reservoir-and-invalid-id-recovery",
+      "status": "PASS",
+      "detail": "Explicit empty-data panel on demo-empty-node & recoverable guard on invalid-p2-id verified."
+    },
+    {
+      "name": "responsive-4-viewports-and-1366-clearance",
+      "status": "PASS",
+      "detail": "1366x768..3840x2160 zero overflow, >=50% center, zero header/timeline overlap."
+    },
+    {
+      "name": "studio-theme-isolation",
+      "status": "PASS",
+      "detail": "Visiting Studio never pollutes Industrial HUD tokens on /overview."
+    },
+    {
+      "name": "prod-preview-redirect",
+      "status": "PASS",
+      "detail": "Production preview blocks /dev/twin-ui cleanly."
+    }
+  ],
+  "screenshots": [
+    "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_overview_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_reservoir_monitor_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_reservoir_video_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_reservoir_simulation_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_reservoir_invalid_id_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_overview_2560x1440.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_overview_3840x2160.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_overview_1366x768.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_reservoir_1366x768.png"
+  ],
+  "videoPath": "D:\\a_lp\\ReservoirTwin\\reports\\p2\\p2_interaction_walkthrough.webm",
+  "consoleErrors": [],
+  "pageErrors": []
+}

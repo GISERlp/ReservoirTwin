@@ -8,6 +8,7 @@ export interface TwinSwitcherOption {
   badge?: string
   disabled?: boolean
   icon?: Component
+  testId?: string
 }
 
 export interface TwinModuleSwitcherProps {
@@ -148,6 +149,7 @@ onBeforeUnmount(() => {
       :tabindex="opt.value === modelValue ? 0 : -1"
       :disabled="opt.disabled"
       :data-value="opt.value"
+      :data-testid="opt.testId"
       @click="selectOption(opt)"
       @keydown="handleKeydown($event, idx)"
     >

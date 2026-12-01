@@ -39,6 +39,93 @@ const quickSfc = computed(() =>
     template: `  ${quickSnippet.value.replace(/\n/g, '\n  ')}`,
   }),
 )
+
+const p2PatternSnippet = computed(() =>
+  isSp.value
+    ? `<TwinStyleScope theme="scientific-pro-blue" family="scientific-pro">
+  <TwinLayout template="L01" v-model:left-collapsed="leftCollapsed" v-model:right-collapsed="rightCollapsed">
+    <template #header>
+      <ScientificHeader title="科研空间分析工作台（通用 DEMO）" variant="SP-H01" status="demo" status-label="DEMO" />
+    </template>
+    <template #left>
+      <TwinPanel title="站点检索" frame-style="SP-P01" title-style="SP-T01">
+        <TwinTable :columns="cols" :rows="rows" row-key="id" :selected-key="selectedId" @select="(k) => (selectedId = String(k))" />
+      </TwinPanel>
+    </template>
+    <template #right>
+      <TwinPanel title="选中测点详情" frame-style="SP-P04" title-style="SP-T03" unit="m" updated-at="10:40">
+        <TwinMetric label="示例水位" :value="null" unit="m" quality="missing" />
+      </TwinPanel>
+    </template>
+    <template #bottom>
+      <TwinLayerControl :layers="layers" v-model:checked-keys="checkedKeys" layout="pills" />
+    </template>
+  </TwinLayout>
+</TwinStyleScope>`
+    : `<TwinStyleScope theme="industrial-hud" family="industrial-hud">
+  <TwinLayout template="L01" v-model:left-collapsed="leftCollapsed" v-model:right-collapsed="rightCollapsed">
+    <template #header>
+      <TwinHeader title="数字孪生双侧悬浮 GIS 通用样板（DEMO）" variant="wing-armada" fx="subtle" status="demo" status-label="DEMO" />
+    </template>
+    <template #left>
+      <TwinPanel title="测站检索列表" frame-style="P01" title-style="T01" collapsible>
+        <TwinTable :columns="cols" :rows="rows" row-key="id" :selected-key="selectedId" @select="(k) => (selectedId = String(k))" />
+      </TwinPanel>
+    </template>
+    <template #right>
+      <TwinPanel title="当前选中对象详情" frame-style="P03" title-style="T01" badge="DEMO">
+        <TwinMetric label="示例监测指标" :value="null" unit="m" quality="missing" />
+        <TwinButton variant="armor" block @click="onOpenDetail">进入对象详情</TwinButton>
+      </TwinPanel>
+    </template>
+    <template #toolbar>
+      <TwinMapToolbar :actions="toolbarActions" @action="onToolbar" />
+    </template>
+    <template #bottom>
+      <TwinLayerControl :layers="layers" v-model:checked-keys="checkedKeys" layout="pills" />
+    </template>
+  </TwinLayout>
+</TwinStyleScope>`,
+)
+
+const p2PatternSfc = computed(() =>
+  buildFullSfc({
+    vueImports: ['ref'],
+    imports: [
+      'TwinStyleScope',
+      'TwinLayout',
+      isSp.value ? 'ScientificHeader' : 'TwinHeader',
+      'TwinPanel',
+      'TwinTable',
+      'TwinMetric',
+      'TwinLayerControl',
+      ...(isSp.value ? [] : ['TwinButton', 'TwinMapToolbar']),
+    ],
+    scriptBody: `const leftCollapsed = ref(false)
+const rightCollapsed = ref(false)
+const selectedId = ref('demo-site-01')
+const checkedKeys = ref(['terrain', 'nodes'])
+const cols = [
+  { key: 'name', label: '名称' },
+  { key: 'code', label: '编码', align: 'right' as const },
+]
+const rows = [
+  { id: 'demo-site-01', name: '示例站点 A', code: 'S-01' },
+  { id: 'demo-site-02', name: '示例站点 B', code: 'S-02' },
+]
+const layers = [
+  { key: 'terrain', label: '地形底图' },
+  { key: 'nodes', label: '监测点位' },
+]
+const toolbarActions = [
+  { id: 'zoom-in', label: '放大' },
+  { id: 'reset-view', label: '复位' },
+]
+function onToolbar() {}
+function onOpenDetail() {}`,
+    template: `  ${p2PatternSnippet.value.replace(/\n/g, '\n  ')}`,
+  }),
+)
 </script>
 
 <template>
@@ -81,7 +168,15 @@ const quickSfc = computed(() =>
     </section>
 
     <section class="guide-card">
-      <h2>3. 生产构建与开发预览隔离</h2>
+      <h2>3. 来自 P2 实战的通用双栏 GIS 业务组合样板（独立 DEMO）</h2>
+      <p>
+        标准双侧悬浮 GIS 工作台推荐结构：外层采用 <code>TwinLayout (L01)</code> 托管等高折叠侧栏与无遮挡中心画布，底部收口唯一 <code>TwinLayerControl</code>，列表选中与地图空间标牌共享状态。以下示例代码使用完全独立的 DEMO 骨架，不包含特定项目业务数据：
+      </p>
+      <CodeSnippetViewer :snippet="p2PatternSnippet" :full-sfc="p2PatternSfc" />
+    </section>
+
+    <section class="guide-card">
+      <h2>4. 生产构建与开发预览隔离</h2>
       <p>
         当前组件资源中心（<code>/dev/twin-ui/*</code>）仅在 Vite 开发环境（<code>import.meta.env.DEV</code>）注册；执行 <code>npm run build</code> 时 Rollup 会自动 Tree-shake 排除全部 Studio 与示例资源，不影响 ReservoirTwin 正式业务路由（<code>/overview</code>、<code>/reservoir/:reservoirId</code>），且在 Studio 中切换主题不会污染正式业务页面状态。
       </p>

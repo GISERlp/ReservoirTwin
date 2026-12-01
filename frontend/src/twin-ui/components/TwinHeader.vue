@@ -2266,7 +2266,9 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
 }
 
 .twin-header__center-brand {
@@ -2430,6 +2432,8 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
   flex-shrink: 0;
 }
 

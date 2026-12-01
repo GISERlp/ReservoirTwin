@@ -173,8 +173,8 @@ async function run() {
     assert(envInfo.tokenAccent.toLowerCase() === '#00d8ff', `Unexpected --twin-color-accent: ${envInfo.tokenAccent}`)
 
     const overviewMetrics = await page.evaluate(() => {
-      const left = document.querySelector('.twin-screen__sidebar--left')?.getBoundingClientRect()
-      const right = document.querySelector('.twin-screen__sidebar--right')?.getBoundingClientRect()
+      const left = document.querySelector('.twin-layout__sidebar--left, .twin-screen__sidebar--left')?.getBoundingClientRect()
+      const right = document.querySelector('.twin-layout__sidebar--right, .twin-screen__sidebar--right')?.getBoundingClientRect()
       const centerWidth = left && right ? right.left - left.right : 0
       return {
         innerWidth: window.innerWidth,
@@ -204,20 +204,23 @@ async function run() {
     })
 
     // Test sidebar collapse & restore
-    await page.click('.twin-screen__rail-toggle--left')
-    await page.click('.twin-screen__rail-toggle--right')
-    const collapsedState = await page.evaluate(() => ({
-      left: document.querySelector('.twin-screen')?.getAttribute('data-left-collapsed'),
-      right: document.querySelector('.twin-screen')?.getAttribute('data-right-collapsed'),
-    }))
+    await page.click('.twin-layout__rail-toggle--left, .twin-screen__rail-toggle--left')
+    await page.click('.twin-layout__rail-toggle--right, .twin-screen__rail-toggle--right')
+    const collapsedState = await page.evaluate(() => {
+      const root = document.querySelector('.twin-layout, .twin-screen')
+      return {
+        left: root?.getAttribute('data-left-collapsed'),
+        right: root?.getAttribute('data-right-collapsed'),
+      }
+    })
     assert(collapsedState.left === 'true' && collapsedState.right === 'true', 'Sidebars did not collapse')
     const collapsedPath = path.join(screenshotDir, 'p0_overview_collapsed_1920x1080.png')
     await page.waitForTimeout(300)
     await page.screenshot({ path: collapsedPath, fullPage: false })
     results.screenshots.push(collapsedPath)
     // Restore sidebars
-    await page.click('.twin-screen__rail-toggle--left')
-    await page.click('.twin-screen__rail-toggle--right')
+    await page.click('.twin-layout__rail-toggle--left, .twin-screen__rail-toggle--left')
+    await page.click('.twin-layout__rail-toggle--right, .twin-screen__rail-toggle--right')
     await page.waitForTimeout(300)
     results.checks.push({
       name: 'sidebar-collapse-and-restore',
@@ -234,8 +237,8 @@ async function run() {
       await page.setViewportSize({ width: vp.width, height: vp.height })
       await page.waitForTimeout(200)
       const vpMetrics = await page.evaluate(() => {
-        const left = document.querySelector('.twin-screen__sidebar--left')?.getBoundingClientRect()
-        const right = document.querySelector('.twin-screen__sidebar--right')?.getBoundingClientRect()
+        const left = document.querySelector('.twin-layout__sidebar--left, .twin-screen__sidebar--left')?.getBoundingClientRect()
+        const right = document.querySelector('.twin-layout__sidebar--right, .twin-screen__sidebar--right')?.getBoundingClientRect()
         const centerWidth = left && right ? right.left - left.right : 0
         return {
           innerWidth: window.innerWidth,

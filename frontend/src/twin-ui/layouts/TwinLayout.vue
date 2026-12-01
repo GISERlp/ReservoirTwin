@@ -7,6 +7,8 @@ export interface TwinLayoutProps {
   template?: TwinLayoutId
   leftCollapsed?: boolean
   rightCollapsed?: boolean
+  showLeft?: boolean
+  showRight?: boolean
   collapsibleSidebars?: boolean
   showTimeline?: boolean
   singleSide?: 'left' | 'right'
@@ -19,6 +21,8 @@ const props = withDefaults(defineProps<TwinLayoutProps>(), {
   template: 'L01',
   leftCollapsed: false,
   rightCollapsed: false,
+  showLeft: true,
+  showRight: true,
   collapsibleSidebars: true,
   showTimeline: false,
   singleSide: 'right',
@@ -35,12 +39,14 @@ const emit = defineEmits<{
 const hasSceneBackdrop = computed(() => ['L01', 'L02', 'L03', 'L04'].includes(props.template))
 
 const showLeftSidebar = computed(() => {
+  if (!props.showLeft) return false
   if (props.template === 'L06') return false
   if (props.template === 'L03') return props.singleSide === 'left'
   return true
 })
 
 const showRightSidebar = computed(() => {
+  if (!props.showRight) return false
   if (props.template === 'L06') return false
   if (props.template === 'L03') return props.singleSide === 'right'
   return true
@@ -89,6 +95,7 @@ function toggleRight() {
       class="twin-layout__toolbar"
       :class="{
         'twin-layout__toolbar--expanded': !showRightSidebar || rightCollapsed,
+        'twin-layout__toolbar--raised': showTimeline && Boolean($slots.timeline),
       }"
     >
       <slot name="toolbar" />
@@ -381,6 +388,10 @@ function toggleRight() {
   right: calc(var(--twin-gap) + 32px);
 }
 
+.twin-layout__toolbar--raised {
+  bottom: calc(var(--twin-gap) + 128px);
+}
+
 .twin-layout__popover {
   position: absolute;
   top: calc(var(--twin-header-height) + 42px);
@@ -419,7 +430,11 @@ function toggleRight() {
 }
 
 .twin-layout__timeline-dock {
-  width: min(640px, 100%);
+  width: min(580px, calc(100vw - 2 * var(--twin-sidebar-width) - 120px));
+}
+
+.twin-layout--contained .twin-layout__timeline-dock {
+  width: min(580px, 100%);
 }
 
 /* L05 Multi-feed Split Workspace */

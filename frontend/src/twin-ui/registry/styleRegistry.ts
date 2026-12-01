@@ -26,6 +26,14 @@ export interface TwinStyleRegistryItem {
   status: TwinStyleReviewStatus
 }
 
+/** Four pure dark Industrial HUD themes (excludes legacy light-glass compatibility token). */
+export const INDUSTRIAL_HUD_THEMES_LABEL = [
+  'industrial-hud',
+  'emerald-hydro',
+  'tactical-amber',
+  'dark-glass',
+] as const
+
 export const ALL_THEMES_LABEL = [
   'industrial-hud',
   'emerald-hydro',

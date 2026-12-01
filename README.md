@@ -1,58 +1,72 @@
 # ReservoirTwin × TwinUI
 
-黄河上游智慧水库数字孪生平台（ReservoirTwin）及其可复用工业 HUD 大屏前端公共组件库（TwinUI）。
+黄河上游智慧水库数字孪生平台（ReservoirTwin）及其独立公共组件库（TwinUI）。
 
-> **当前阶段**：P0 工程初始化与最小验证（`feature/p0-twinui-foundation`）。遵循“先公共 UI、大屏布局框架与动态交互，后双引擎三维场景与具体业务”的路线，当前不包含后端服务、水动力模型、真实设备控制或生产数据。
+> **当前阶段**：P2 — 正式双层业务界面建设与 TwinUI 持续优化（分支 `feature/p2-business-layout`，基线 `e80f17c`）。遵循“先公共 UI、大屏布局框架与双层业务交互，后三维双引擎与真实数据接入”的工程路线，当前不包含后端服务、水动力计算、真实设备控制或生产视频流，全部占位示例均显式标注 `DEMO` 或 `— / 待接入`。
 
-## 工程规范与交接基线
+## 设计体系（双系列完全隔离）
 
-- 交接资料根目录：[ReservoirTwin_Handoff_20261130/](ReservoirTwin_Handoff_20261130/)
-- 核心约束：[AGENTS.md](AGENTS.md)
-- 视觉与布局基准：
-  - 两主界面功能布局：`A01`（流域综合态势 `/overview`）、`A02`（单体水库数字孪生 `/reservoir/:reservoirId`）
-  - 工业 HUD 默认视觉风格：`H01`–`H05`
+- **正式业务主页面基线**：**Industrial HUD（工业科技系列）**
+  - 4 套深色工业专属主题：`industrial-hud`（默认）、`emerald-hydro`、`tactical-amber`、`dark-glass`（严格剔除浅色实景 `light-glass` 与科研要素）。
+  - 2 套工业与监测 ECharts 视觉方案：`Industrial HUD` 与 `Professional Monitoring`。
+- **独立科研系列**：**Scientific Pro（现代科研系列）**
+  - 完全独立的浅色科研与 GIS 工作台设计语言（`scientific-pro-blue`，WCAG AA ≥ 4.5:1 强调色校验），与工业系列各自独立存储主题与预览作用域。
+  - 2 套科研与监测 ECharts 视觉方案：`Scientific Visualization` 与 `Professional Monitoring`。
 
-## 目录结构（P0）
+## 核心业务路由与开发者中心
+
+- `/overview`：流域综合态势（基于 `TwinLayout` `L01` / `A01`，含水库群概况、检索/筛选列表、中央空间场景与点位联动、水库详情与梯级骨架、单一底图图层入口）
+- `/reservoir/:reservoirId`：单体水库数字孪生（基于 `TwinLayout` `L02` / `A02`，支持 `mode=monitor|video|simulation` 平级模式切换与 `scene=reservoir|engineering` 独立空间场景切换，切换业务模式不重建中央场景）
+- `/dev/twin-ui`（仅开发环境 `import.meta.env.DEV`）：**TwinUI Studio** 双系列组件资源中心（网站壳层与交互控件固定纯白风格、支持全局搜索 `Ctrl+K`、交互参数实时同步 Vue SFC、单图案例与独立主题工坊；生产构建 100% 自动剔除）
+
+## 目录结构
 
 ```text
 ReservoirTwin/
-├── .nvmrc                         # 锁定 Node.js 版本（NVM 自动识别）
-├── AGENTS.md                      # 工程代理开发与合规约束
+├── .nvmrc                          # 锁定 Node.js 版本（NVM 自动识别）
+├── AGENTS.md                       # 工程代理开发与合规约束
 ├── README.md
-├── ReservoirTwin_Handoff_20261130/# 原始需求与设计交接资料（只读基准）
-├── reports/                       # 阶段验收报告、许可证核查表与截图证据
-└── frontend/                      # Vue 3 + TypeScript + Vite 前端工程底座
+├── ReservoirTwin_Handoff_20261130/ # 原始需求与设计交接资料（只读基准）
+├── reports/                        # 分阶段验收报告、许可证审计与实拍截图证据（p0..p2）
+└── frontend/                       # Vue 3 + TypeScript + Vite 前端工程
     ├── src/
-    │   ├── app/router/            # 两条业务主路由 + dev-only Studio 入口
-    │   ├── twin-ui/               # 独立公共 UI 层（不导入业务/引擎）
-    │   ├── playground/            # TwinUI Studio 开发预览中心（生产构建排除）
-    │   ├── views/                 # BasinOverview / ReservoirTwin 主路由骨架
-    │   ├── stores/                # 最小应用壳状态
-    │   ├── types/                 # 数据与场景接口契约（草案对齐）
-    │   └── styles/                # 全局基线与主题变量入口
-    └── tests/                     # 单元测试与浏览器 smoke test
+    │   ├── app/router/             # 两条正式业务主路由 + dev-only Studio 路由
+    │   ├── twin-ui/                # 独立公共组件库（禁止导入业务层与 3D 引擎）
+    │   ├── playground/             # TwinUI Studio 双系列开发者中心（生产构建排除）
+    │   ├── components/             # 业务层测试场景适配器等通用业务组件
+    │   ├── views/                  # BasinOverviewView (L01) / ReservoirTwinView (L02)
+    │   ├── stores/                 # Pinia 壳层与业务导航/联动状态
+    │   └── types/                  # 领域与场景契约
+    └── tests/                      # Vitest 单元测试 + Playwright 全链路浏览器验收
 ```
 
-## 快速开始
+## 快速开始与验收命令
 
 环境要求：Node.js `22.x`（推荐使用 NVM 读取 `.nvmrc`）+ `npm`。
 
 ```bash
 cd frontend
 npm ci
-npm run dev          # 启动开发服务（含 /dev/twin-ui Studio 入口）
-npm run typecheck    # vue-tsc 类型检查
-npm run test         # Vitest 单元测试
-npm run build        # 生产构建（自动排除 /dev/twin-ui Studio 入口）
-npm run test:smoke   # Playwright 真实浏览器 smoke test 与多视口截图
+npm run dev                  # 启动开发服务（业务路由 + /dev/twin-ui Studio）
+npm run typecheck            # vue-tsc 类型检查
+npm run test                 # Vitest 单元测试与组件运行时验证
+npm run build                # 生产构建（自动排除 /dev/twin-ui Studio）
+npm run audit:licenses       # 依赖许可证合规审计
+npm run test:smoke           # P0 正式业务路由与生产隔离 smoke
+npm run test:smoke:p1        # P1 工业顶栏与核心组件回归
+npm run test:smoke:p1.1      # P1.1 视觉打磨与性能压测回归
+npm run test:smoke:scientific# P1.2A Scientific Pro 回归
+npm run test:smoke:p1.3      # P1.3 Studio 双系列架构与隔离回归
+npm run test:smoke:p2        # P2 双层正式业务全链路交互与录像验收
 ```
 
 ## 路线状态
 
-- [ ] **P0**：工程初始化、设计 tokens、最小 Industrial HUD 验证组件、两路由骨架与 dev-only Studio（待人工 Gate 验收）
-- [ ] **P1**：TwinUI 首批布局与公共组件（UI-01 优先）
-- [ ] **P2**：两主界面完整大屏框架与路由/联动
-- [ ] **P3**：M01–M08 动效体系与切换实验室
+- [x] **P0**：工程初始化、设计 tokens、最小 Industrial HUD 验证与双路由骨架（已合并交付）
+- [x] **P1 / P1.1**：13 款工业顶栏与 UI-01–UI-12 全套 Industrial HUD 公共组件与动效库
+- [x] **P1.2A / P1.3**：独立 Scientific Pro 科研系列与 Studio 双系列开发者中心（网站白色控件与主题解耦）
+- [ ] **P2**：双层正式业务大屏界面、状态恢复、场景适配与 TwinUI 协同优化（当前等待 STOP Gate 人工验收）
+- [ ] **P3**：高级交互动效、微调与专项表现力深化
 - [ ] **P4**：Cesium / Three.js 双引擎适配器与 SceneHost
-- [ ] **P5**：两主界面集成与 QA 验收
+- [ ] **P5**：双引擎集成与联调 QA 验收
 - [ ] **P6**：甲方真实数据、视频与三维模型接入（需另立授权与指令）
