@@ -1,4 +1,4 @@
-# P1 阶段工程交付与视觉自查验收报告（TwinUI 核心组件库、10 款工业顶栏、16 类动态图表与主题工坊）
+# P1 阶段工程交付与视觉自查验收报告（TwinUI 核心组件库、9 款精密机甲顶栏、16 类动态图表与主题工坊）
 
 - **分支**：`feature/p1-twinui-catalog`
 - **日期**：2026-12-01
@@ -24,11 +24,12 @@
 
 ## 2. P1 交付清单
 
-### 2.1 UI-02 十款工业装甲顶栏（`headerVariants.ts` + `TwinHeader.vue`）
-- **7 款居中对称重装与极简风格**（数学严格居中 `1fr auto 1fr`，实测 `reactor-spine delta = 0px`）：
-  - `reactor-spine`（H-C01 反应堆主脊，主推默认）、`crown-reactor`（H-C03 冠顶反应舱，主推）、`command-console`（H-03 重装指挥台·斜角铆钉立柱，主推）、`twin-rail-axis`（H-C02 双轨中轴）、`tactical-banner`（H-C04 战术横幅）、`matrix-beam`（H-C06 矩阵光束）、`minimal-tactical`（H-04 极简战术细轨）。
+### 2.1 UI-02 九款精密机甲顶栏（`headerVariants.ts` + `TwinHeader.vue`）
+彻底摒弃全宽拉伸 SVG 线框，改为 **“内容自适应拉丝金属主舱 + 两侧 1:1 非拉伸精密护肩 SVG + 连续导光翼轨 + 体积光晕”** 三段咬合结构，实现零畸变圆铆钉、零斜纹侵入、零接缝融合：
+- **6 款居中对称风格**（数学严格居中 `1fr auto 1fr`，实测 `reactor-spine delta = 0px`）：
+  - `reactor-spine`（H-01 反应堆主脊，默认主推）、`crown-reactor`（H-02 冠顶反应舱，主推）、`command-console`（H-03 重装指挥台·1:1 真实立体圆铆钉斜角钢柱，主推）、`horizon-wings`（H-04 展翼流光轨·轻盈开放式航天导光翼，主推）、`matrix-beam`（H-05 矩阵光束·外置渐隐电平光柱）、`minimal-tactical`（H-06 极简战术细轨）。
 - **3 款左锚定与分栏桥风格**（均预留通用 `#center` 扩展槽，零硬编码越界业务菜单）：
-  - `left-forge`（H-07 左锻造重甲框，主推）、`chassis-bridge`（H-08 底盘桥三段分栏，主推）、`beacon-deck`（H-12 信标甲板）。
+  - `left-forge`（H-07 左锻造重甲，主推）、`chassis-bridge`（H-08 底盘桥分栏，主推）、`beacon-deck`（H-09 信标甲板）。
 
 ### 2.2 UI-07 ECharts 6 动态工业图表库（`C01`–`C16` 完整 16 类）
 - 覆盖 `docs/05_TWINUI_CATALOG.md` 第 5 节全表：`C01` 单系列时序线（末端雷达脉冲+警戒线）、`C02` 渐变面积极值标注、`C03` 多系列双轴对比、`C04` 工业直角渐变柱（错峰入场）、`C05` 切缝分段环形、`C06` 外置刻度分色仪表、`C07` 水平排行进度条、`C08` 微趋势 Sparkline、`C09` 时段强度热力矩阵、`C10` 降雨-径流倒置双轴组合、`C11` 分类堆叠柱、`C12` 三色阈值区间带、`C13` 动态涟漪散点（EffectScatter）、`C14` 阶跃工况状态线、`C15` 工业 LED 分段柱（PictorialBar）、`C16` 长时序 DataZoom 交互缩放窗。
@@ -52,7 +53,7 @@
 | 命令 | 结果 | 关键实测指标 |
 |---|---|---|
 | `npm run typecheck` | **PASS (exit 0)** | `vue-tsc -b --noEmit` 零类型错误 |
-| `npm run test` | **PASS (exit 0)** | **65 / 65** 用例全部通过（架构隔离 3 + P0 基础 15 + P1 全量 47） |
+| `npm run test` | **PASS (exit 0)** | **64 / 64** 用例全部通过（架构隔离 3 + P0 基础 15 + P1 全量 46） |
 | `npm run build` | **PASS (exit 0)** | 生产 `dist/assets` 10 个产物，零 Studio/playground 泄漏 |
 | `npm run test:smoke:p1` | **PASS (exit 0)** | **9 / 9** 检查通过，19 张实拍截图，0 console/page error |
 | `npm run test:smoke` | **PASS (exit 0)** | **10 / 10** P0 回归通过（1920/2560/3840/1366 与生产阻断 `/dev/twin-ui`） |
@@ -64,5 +65,5 @@
 
 - **已清零视觉缺陷**：无已知文字重叠、刻度遮挡、横向溢出或暗/浅色低对比度缺陷。
 - **待用户决策（P1 Gate）**：
-  1. 10 款顶栏中，当前默认启用 `reactor-spine`（H-C01），请确认 `/overview` 与 `/reservoir/:reservoirId` 最终偏好的顶栏款型（或两者分别采用不同风格，例如总览用 `H-C01` / 单库用 `H-08 底盘桥` 或 `H-03 重装指挥台`）。
+  1. 9 款顶栏中，当前默认启用 `reactor-spine`（H-01），请确认 `/overview` 与 `/reservoir/:reservoirId` 最终偏好的顶栏款型（或两者分别采用不同风格，例如总览用 `H-01 反应堆主脊` 或 `H-04 展翼流光轨`，单库用 `H-08 底盘桥` 或 `H-03 重装指挥台`）。
   2. 确认是否认可本阶段交付，授权推送 `feature/p1-twinui-catalog` 至远程 GitHub 仓库并进入 **P2（数据契约与静态 Demo 服务层）**。

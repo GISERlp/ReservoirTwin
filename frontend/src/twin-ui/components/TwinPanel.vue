@@ -279,7 +279,13 @@ function handleToggleCollapse() {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: rgba(var(--twin-color-panel-rgb), var(--panel-bg-alpha, 0.9));
+  background: linear-gradient(
+    180deg,
+    rgba(var(--twin-color-panel-rgb), var(--panel-bg-alpha, 0.92)) 0%,
+    rgba(var(--twin-color-bg-rgb), var(--panel-bg-alpha, 0.94)) 100%
+  );
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   clip-path: polygon(
     var(--panel-cut, 10px) 0,
     calc(100% - var(--panel-cut-small, 5px)) 0,
@@ -543,8 +549,8 @@ function handleToggleCollapse() {
   justify-content: center;
   gap: 8px;
   padding: 14px;
-  background: rgba(11, 18, 32, 0.78);
-  backdrop-filter: blur(1px);
+  background: rgba(var(--twin-color-canvas-rgb), 0.78);
+  backdrop-filter: blur(2px);
 }
 
 .twin-panel__loading-line {
@@ -566,7 +572,7 @@ function handleToggleCollapse() {
   position: relative;
   z-index: 1;
   padding: 8px 14px;
-  border-top: 1px solid rgba(110, 200, 255, 0.14);
+  border-top: 1px solid var(--twin-color-border-subtle);
   font-size: 12px;
   color: var(--twin-color-muted);
 }
@@ -578,11 +584,15 @@ function handleToggleCollapse() {
 }
 
 .twin-panel--interactive:hover {
-  filter: drop-shadow(0 0 8px rgba(0, 216, 255, 0.18));
+  filter: drop-shadow(0 0 10px rgba(var(--twin-color-accent-rgb), 0.22));
 }
 
 .twin-panel--interactive:hover .twin-panel__header {
-  background: linear-gradient(90deg, rgba(0, 216, 255, 0.18) 0%, rgba(27, 39, 56, 0) 76%);
+  background: linear-gradient(
+    90deg,
+    rgba(var(--twin-color-accent-rgb), 0.18) 0%,
+    rgba(var(--twin-color-panel-rgb), 0) 76%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {

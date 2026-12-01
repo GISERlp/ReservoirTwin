@@ -60,7 +60,7 @@ const { tokens, exportConfigJson } = useTwinTheme()
 
 const navItems: { id: StudioSectionId; code: string; label: string; badge?: string }[] = [
   { id: 'layouts', code: 'UI-01', label: '六种大屏布局模板', badge: '6' },
-  { id: 'headers', code: 'UI-02', label: '顶部标题栏多风格', badge: '10 风格' },
+  { id: 'headers', code: 'UI-02', label: '顶部标题栏多风格', badge: '9 风格' },
   { id: 'panels', code: 'UI-03', label: '工业面板容器与变体', badge: '4 变体' },
   { id: 'metrics', code: 'UI-06', label: '指标卡、网格与状态标签', badge: 'rAF' },
   { id: 'table', code: 'UI-08', label: '工业数据表格与状态列表' },
@@ -202,7 +202,7 @@ async function copySnippet() {
   >
     <TwinHeader
       title="TwinUI Studio · 工业 HUD 组件库"
-      subtitle="DEV ONLY · 10 顶栏风格 · 16 动态图表 · 5 主题预设"
+      subtitle="DEV ONLY · 9 精密顶栏 · 16 动态图表 · 5 主题预设"
       variant="left-forge"
       timestamp="2026.12.01 P1 STUDIO"
       status="demo"

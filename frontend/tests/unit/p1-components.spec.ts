@@ -33,13 +33,12 @@ afterEach(() => {
   resetTwinTheme()
 })
 
-describe('UI-02 TwinHeader Ten Architectural Variants', () => {
+describe('UI-02 TwinHeader Nine Machined Architectural Variants', () => {
   const variants: TwinHeaderVariant[] = [
     'reactor-spine',
     'crown-reactor',
     'command-console',
-    'twin-rail-axis',
-    'tactical-banner',
+    'horizon-wings',
     'matrix-beam',
     'minimal-tactical',
     'left-forge',
@@ -47,10 +46,10 @@ describe('UI-02 TwinHeader Ten Architectural Variants', () => {
     'beacon-deck',
   ]
 
-  it('registers 7 centered styles and 3 left-anchored/split styles', () => {
+  it('registers 6 centered styles and 3 left-anchored/split styles', () => {
     const centered = TWIN_HEADER_VARIANTS.filter((v) => v.align === 'center').map((v) => v.id)
     const left = TWIN_HEADER_VARIANTS.filter((v) => v.align === 'left').map((v) => v.id)
-    expect(centered).toHaveLength(7)
+    expect(centered).toHaveLength(6)
     expect(left).toEqual(['left-forge', 'chassis-bridge', 'beacon-deck'])
   })
 

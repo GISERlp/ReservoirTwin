@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-12-01T04:01:30.922Z",
+  "executedAt": "2026-12-01T04:21:17.537Z",
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "dpr": 1,
@@ -13,9 +13,9 @@
       "detail": "Verified 10 dist assets; zero Studio/playground leaks."
     },
     {
-      "name": "ui02-ten-header-styles-and-centering",
+      "name": "ui02-nine-machined-header-styles-and-centering",
       "status": "PASS",
-      "detail": "All 10 architectural header styles rendered (7 centered + 3 left/split); reactor-spine delta=0px."
+      "detail": "All 9 machined header styles rendered (6 centered + 3 left/split); reactor-spine delta=0px."
     },
     {
       "name": "live-theme-customizer-dark-amber-light",

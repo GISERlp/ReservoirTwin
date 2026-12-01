@@ -62,10 +62,10 @@ async function copyCode() {
 <template>
   <div class="headers-showcase" data-testid="section-headers">
     <TwinPanel
-      title="UI-02 顶部标题栏十风格重设计（7 款居中对称重装 + 3 款左锚定/分栏桥）"
-      subtitle="全部采用多层工业装甲 SVG + CSS 令牌驱动，支持实时一键换肤与点击复制 Vue 代码"
+      title="UI-02 顶部标题栏九款精密重设计（6 款居中对称机甲 + 3 款左锚定/分栏桥）"
+      subtitle="1:1 非拉伸精密护肩与铆钉 + 金属拉丝渐变 + 体积光晕，所有元素自然咬合、零变形并实时跟随换肤"
       variant="structural"
-      badge="10 STYLES"
+      badge="9 STYLES"
     >
       <div class="controls-grid">
         <label class="ctrl-field">
@@ -84,7 +84,7 @@ async function copyCode() {
             data-testid="header-filter-all"
             @click="categoryFilter = 'all'"
           >
-            全部 (10)
+            全部 (9)
           </button>
           <button
             type="button"
@@ -93,7 +93,7 @@ async function copyCode() {
             data-testid="header-filter-centered"
             @click="categoryFilter = 'centered'"
           >
-            居中对称 (7)
+            居中对称 (6)
           </button>
           <button
             type="button"
@@ -388,11 +388,16 @@ async function copyCode() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 9px;
+  padding: 5px 12px;
   font-size: 12px;
   color: var(--twin-color-accent);
-  background: var(--twin-color-accent-soft);
+  background: linear-gradient(
+    180deg,
+    rgba(var(--twin-color-accent-rgb), 0.16) 0%,
+    rgba(var(--twin-color-canvas-rgb), 0.72) 100%
+  );
   border: 1px solid var(--twin-color-border-strong);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
 
 .demo-bridge-bay {

@@ -31,8 +31,8 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
 </TwinLayout>`,
   },
   headers: {
-    component: 'TwinHeader (10 Architectural Styles)',
-    props: 'title, subtitle, variant (reactor-spine|crown-reactor|command-console|twin-rail-axis|tactical-banner|matrix-beam|minimal-tactical|left-forge|chassis-bridge|beacon-deck), timestamp, status, statusLabel, showBrandMark, compact, animated',
+    component: 'TwinHeader (9 Machined Architectural Styles)',
+    props: 'title, subtitle, variant (reactor-spine|crown-reactor|command-console|horizon-wings|matrix-beam|minimal-tactical|left-forge|chassis-bridge|beacon-deck), timestamp, status, statusLabel, showBrandMark, compact, animated',
     events: '— (单向展示 + 交互插槽，全量随主题动态换色)',
     slots: 'brand, left, center, actions, right',
     snippet: `<TwinHeader

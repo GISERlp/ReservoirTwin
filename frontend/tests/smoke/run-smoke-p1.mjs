@@ -138,11 +138,11 @@ async function run() {
       }
     })
 
-    // 2. UI-02 Ten Redesigned Header Variants Showcase + mathematical centering check
+    // 2. UI-02 Nine Machined Header Variants Showcase + mathematical centering check
     await page.waitForSelector('[data-testid="section-headers"]')
     await page.waitForTimeout(350)
     const headerCardCount = await page.locator('[data-testid="header-variants-gallery"] article').count()
-    assert(headerCardCount === 10, `Expected 10 redesigned header variants, got ${headerCardCount}`)
+    assert(headerCardCount === 9, `Expected 9 redesigned header variants, got ${headerCardCount}`)
 
     const centeringCheck = await page.evaluate(() => {
       const header = document.querySelector('[data-testid="header-card-reactor-spine"] header')
@@ -168,9 +168,9 @@ async function run() {
     await page.click('[data-testid="header-filter-all"]')
     await page.waitForTimeout(180)
     results.checks.push({
-      name: 'ui02-ten-header-styles-and-centering',
+      name: 'ui02-nine-machined-header-styles-and-centering',
       status: 'PASS',
-      detail: `All 10 architectural header styles rendered (7 centered + 3 left/split); reactor-spine delta=${centeringCheck.delta}px.`,
+      detail: `All 9 machined header styles rendered (6 centered + 3 left/split); reactor-spine delta=${centeringCheck.delta}px.`,
     })
 
     // 3. Theme Customizer Live Restyling Verification (Tactical Amber + Light Glass + Reset)
