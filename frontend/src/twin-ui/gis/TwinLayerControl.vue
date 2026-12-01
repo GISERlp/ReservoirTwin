@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Check, Layers } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { Check, ChevronDown, Eye, EyeOff, Layers } from '@lucide/vue'
 
 export interface TwinLayerItem {
   key: string
@@ -11,14 +11,18 @@ export interface TwinLayerItem {
   disabled?: boolean
 }
 
+export type TwinLayerLayout = 'tree' | 'compact' | 'pills'
+
 export interface TwinLayerControlProps {
   layers: readonly TwinLayerItem[]
   checkedKeys: readonly string[]
   showSelectAll?: boolean
+  layout?: TwinLayerLayout
 }
 
 const props = withDefaults(defineProps<TwinLayerControlProps>(), {
   showSelectAll: true,
+  layout: 'tree',
 })
 
 const emit = defineEmits<{
@@ -26,6 +30,7 @@ const emit = defineEmits<{
   toggle: [payload: { key: string; checked: boolean }]
 }>()
 
+const collapsedGroups = ref<Set<string>>(new Set())
 const checkedSet = computed(() => new Set(props.checkedKeys))
 
 const groupedLayers = computed(() => {
@@ -43,6 +48,13 @@ const enabledKeys = computed(() => props.layers.filter((l) => !l.disabled).map((
 const allChecked = computed(
   () => enabledKeys.value.length > 0 && enabledKeys.value.every((k) => checkedSet.value.has(k)),
 )
+
+function toggleGroupCollapse(name: string) {
+  const next = new Set(collapsedGroups.value)
+  if (next.has(name)) next.delete(name)
+  else next.add(name)
+  collapsedGroups.value = next
+}
 
 function toggleLayer(item: TwinLayerItem) {
   if (item.disabled) return
@@ -66,7 +78,13 @@ function toggleAll() {
 </script>
 
 <template>
-  <div class="twin-layers" role="group" aria-label="空间图层控制">
+  <div
+    class="twin-layers"
+    :class="`twin-layers--${layout}`"
+    :data-layer-layout="layout"
+    role="group"
+    aria-label="空间图层控制"
+  >
     <div v-if="showSelectAll && layers.length > 0" class="twin-layers__bar">
       <span class="twin-layers__count twin-tabular">
         <Layers :size="13" aria-hidden="true" />
@@ -77,37 +95,82 @@ function toggleAll() {
       </button>
     </div>
 
-    <div v-for="group in groupedLayers" :key="group.name || '__default'" class="twin-layers__group">
-      <div v-if="group.name" class="twin-layers__group-title">{{ group.name }}</div>
-      <ul class="twin-layers__list">
-        <li v-for="item in group.items" :key="item.key">
-          <button
-            type="button"
-            role="checkbox"
-            class="twin-layers__item twin-focus-ring"
-            :class="{
-              'twin-layers__item--checked': checkedSet.has(item.key),
-              'twin-layers__item--disabled': item.disabled,
-            }"
-            :aria-checked="checkedSet.has(item.key)"
-            :disabled="item.disabled"
-            @click="toggleLayer(item)"
-          >
-            <span class="twin-layers__box" aria-hidden="true">
-              <Check v-if="checkedSet.has(item.key)" :size="12" class="twin-layers__check" />
-            </span>
-            <span
-              v-if="item.color"
-              class="twin-layers__swatch"
-              :style="{ background: item.color }"
-              aria-hidden="true"
-            />
-            <span class="twin-layers__label" :title="item.label">{{ item.label }}</span>
-            <span v-if="item.badge" class="twin-layers__badge twin-tabular">{{ item.badge }}</span>
-          </button>
-        </li>
-      </ul>
+    <!-- Quick visibility pill buttons mode -->
+    <div v-if="layout === 'pills'" class="twin-layers__pills">
+      <button
+        v-for="item in layers"
+        :key="item.key"
+        type="button"
+        role="checkbox"
+        class="twin-layers__item twin-layers__pill twin-focus-ring"
+        :class="{
+          'twin-layers__item--checked': checkedSet.has(item.key),
+          'twin-layers__item--disabled': item.disabled,
+        }"
+        :aria-checked="checkedSet.has(item.key)"
+        :disabled="item.disabled"
+        @click="toggleLayer(item)"
+      >
+        <span v-if="item.color" class="twin-layers__swatch" :style="{ background: item.color }" aria-hidden="true" />
+        <Eye v-if="checkedSet.has(item.key)" :size="12" aria-hidden="true" />
+        <EyeOff v-else :size="12" aria-hidden="true" />
+        <span class="twin-layers__label">{{ item.label }}</span>
+      </button>
     </div>
+
+    <!-- Tree or Compact list mode -->
+    <template v-else>
+      <div v-for="group in groupedLayers" :key="group.name || '__default'" class="twin-layers__group">
+        <button
+          v-if="group.name && layout === 'tree'"
+          type="button"
+          class="twin-layers__group-btn twin-focus-ring"
+          :aria-expanded="!collapsedGroups.has(group.name)"
+          @click="toggleGroupCollapse(group.name)"
+        >
+          <ChevronDown
+            :size="12"
+            class="twin-layers__group-caret"
+            :class="{ 'twin-layers__group-caret--closed': collapsedGroups.has(group.name) }"
+            aria-hidden="true"
+          />
+          <span>{{ group.name }}</span>
+          <span class="twin-layers__group-count twin-tabular">
+            {{ group.items.filter((i) => checkedSet.has(i.key)).length }}/{{ group.items.length }}
+          </span>
+        </button>
+        <div v-else-if="group.name" class="twin-layers__group-title">{{ group.name }}</div>
+
+        <ul v-show="layout !== 'tree' || !collapsedGroups.has(group.name)" class="twin-layers__list">
+          <li v-for="item in group.items" :key="item.key">
+            <button
+              type="button"
+              role="checkbox"
+              class="twin-layers__item twin-focus-ring"
+              :class="{
+                'twin-layers__item--checked': checkedSet.has(item.key),
+                'twin-layers__item--disabled': item.disabled,
+              }"
+              :aria-checked="checkedSet.has(item.key)"
+              :disabled="item.disabled"
+              @click="toggleLayer(item)"
+            >
+              <span class="twin-layers__box" aria-hidden="true">
+                <Check v-if="checkedSet.has(item.key)" :size="12" class="twin-layers__check" />
+              </span>
+              <span
+                v-if="item.color"
+                class="twin-layers__swatch"
+                :style="{ background: item.color }"
+                aria-hidden="true"
+              />
+              <span class="twin-layers__label" :title="item.label">{{ item.label }}</span>
+              <span v-if="item.badge" class="twin-layers__badge twin-tabular">{{ item.badge }}</span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </template>
   </div>
 </template>
 
@@ -115,7 +178,7 @@ function toggleAll() {
 .twin-layers {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .twin-layers__bar {
@@ -152,14 +215,41 @@ function toggleAll() {
 .twin-layers__group {
   display: flex;
   flex-direction: column;
+  gap: 4px;
+}
+
+.twin-layers__group-btn {
+  display: flex;
+  align-items: center;
   gap: 5px;
+  padding: 3px 4px;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--twin-color-highlight);
+  cursor: pointer;
+}
+
+.twin-layers__group-caret {
+  transition: transform var(--twin-motion-hover) var(--twin-ease-hud);
+}
+
+.twin-layers__group-caret--closed {
+  transform: rotate(-90deg);
+}
+
+.twin-layers__group-count {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--twin-color-muted);
 }
 
 .twin-layers__group-title {
   font-size: 11px;
   letter-spacing: 0.05em;
   color: var(--twin-color-highlight);
-  text-transform: uppercase;
 }
 
 .twin-layers__list {
@@ -168,7 +258,13 @@ function toggleAll() {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
+}
+
+.twin-layers__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .twin-layers__item {
@@ -187,6 +283,19 @@ function toggleAll() {
     border-color var(--twin-motion-hover) var(--twin-ease-hud),
     background-color var(--twin-motion-hover) var(--twin-ease-hud),
     color var(--twin-motion-hover) var(--twin-ease-hud);
+}
+
+.twin-layers--compact .twin-layers__item {
+  padding: 4px 7px;
+  font-size: 12px;
+  gap: 6px;
+}
+
+.twin-layers__pill {
+  width: auto;
+  padding: 4px 10px;
+  font-size: 12px;
+  gap: 6px;
 }
 
 .twin-layers__item:hover:not(:disabled) {
@@ -212,27 +321,20 @@ function toggleAll() {
 }
 
 .twin-layers__box {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--twin-color-structure);
   background: rgba(var(--twin-color-canvas-rgb), 0.85);
   flex-shrink: 0;
-  transition:
-    background-color var(--twin-motion-hover) var(--twin-ease-hud),
-    border-color var(--twin-motion-hover) var(--twin-ease-hud);
 }
 
 .twin-layers__item--checked .twin-layers__box {
   border-color: var(--twin-color-accent);
   background: var(--twin-color-accent);
   color: var(--twin-color-on-accent);
-}
-
-.twin-layers__check {
-  animation: twinHudEnter 140ms var(--twin-ease-hud);
 }
 
 .twin-layers__swatch {

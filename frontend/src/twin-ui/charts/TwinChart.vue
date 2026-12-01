@@ -27,6 +27,7 @@ import { AlertCircle, BarChart3 } from '@lucide/vue'
 import { useReducedMotion } from '../animations/useReducedMotion'
 import { useTwinTheme } from '../themes/useTwinTheme'
 import { buildTwinChartOption, type TwinChartDataInput, type TwinChartPresetKind } from './presets'
+import type { TwinChartVisualTheme } from './chartThemes'
 
 echartsUse([
   CanvasRenderer,
@@ -51,6 +52,8 @@ echartsUse([
 
 export interface TwinChartProps {
   kind?: TwinChartPresetKind
+  /** Decoupled UI-07 visual scheme: industrial-hud | professional-monitoring | scientific-visualization */
+  chartTheme?: TwinChartVisualTheme
   data?: TwinChartDataInput
   option?: EChartsCoreOption | null
   height?: string
@@ -63,6 +66,7 @@ export interface TwinChartProps {
 
 const props = withDefaults(defineProps<TwinChartProps>(), {
   kind: 'C01',
+  chartTheme: 'industrial-hud',
   data: () => ({}),
   option: null,
   height: '220px',
@@ -86,12 +90,17 @@ const internalError = ref('')
 let chartInstance: ECharts | null = null
 let resizeObserver: ResizeObserver | null = null
 let resizeRafId: number | null = null
+let lastStructureKey = ''
 
 const resolvedOption = computed<EChartsCoreOption>(() => {
   // Explicitly track themeVersion so runtime theme/accent switches smoothly repaint every chart
   void themeVersion.value
   if (props.option) return props.option
-  return buildTwinChartOption(props.kind, props.data, isReducedMotion.value, tokens.value)
+  return buildTwinChartOption(props.kind, props.data, isReducedMotion.value, tokens.value, props.chartTheme)
+})
+
+defineExpose({
+  getResolvedOption: () => resolvedOption.value,
 })
 
 const isEffectivelyEmpty = computed(() => {
@@ -130,7 +139,10 @@ function ensureAndRender() {
         })
       })
     }
-    chartInstance.setOption(resolvedOption.value, { notMerge: true })
+    const structureKey = `${props.kind}|${props.chartTheme}|${themeVersion.value}|${isReducedMotion.value ? '1' : '0'}|${props.option ? 'custom' : 'preset'}`
+    const fullReplace = structureKey !== lastStructureKey
+    lastStructureKey = structureKey
+    chartInstance.setOption(resolvedOption.value, { notMerge: fullReplace, lazyUpdate: !fullReplace })
     internalError.value = ''
   } catch (err) {
     internalError.value = err instanceof Error ? err.message : '图表渲染失败'
@@ -199,7 +211,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="twin-chart" :style="{ height }" :data-chart-kind="kind">
+  <div class="twin-chart" :style="{ height }" :data-chart-kind="kind" :data-chart-theme="chartTheme">
     <span v-if="demo" class="twin-chart__demo-tag">DEMO</span>
 
     <div

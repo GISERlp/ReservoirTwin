@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:smoke": "node tests/smoke/run-smoke.mjs",
     "test:smoke:p1": "node tests/smoke/run-smoke-p1.mjs",
+    "test:smoke:p1.1": "node tests/smoke/run-smoke-p1-1.mjs",
     "audit:licenses": "node scripts/check-licenses.mjs"
   },
   "dependencies": {

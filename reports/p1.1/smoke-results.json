@@ -1,0 +1,139 @@
+{
+  "executedAt": "2026-12-01T13:03:13.127Z",
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "platform": "Win32",
+    "dpr": 1,
+    "webgl2Supported": true,
+    "webglRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "checks": [
+    {
+      "name": "prod-bundle-excludes-studio",
+      "status": "PASS",
+      "detail": "Checked 11 dist assets; zero Studio/playground chunks."
+    },
+    {
+      "name": "batch-a-ui03-ui04-panels-titles-dividers",
+      "status": "PASS",
+      "detail": "Verified 10 panel frames (P01–P10), 8 decoupled titles (T01–T08), 4 dividers (D01–D04) across Industrial HUD, Amber, Light Glass & Map backdrop."
+    },
+    {
+      "name": "batch-a-ui05-industrial-controls",
+      "status": "PASS",
+      "detail": "Verified B01–B05 TwinButton interactive clicks, Segmented, Switch, Slider, Checkbox, and Element Plus-backed TwinSelect."
+    },
+    {
+      "name": "batch-b-ui06-ten-metric-styles",
+      "status": "PASS",
+      "detail": "Verified M01–M10 TwinMetric display styles, rAF tween, inline SVG sparkline, progress/ring/scale gauges & missing/stale/invalid states."
+    },
+    {
+      "name": "batch-b-ui07-three-chart-visual-schemes",
+      "status": "PASS",
+      "detail": "Verified all 16 ECharts presets switching live across Industrial HUD, Professional Monitoring (Grafana) & Scientific Visualization."
+    },
+    {
+      "name": "batch-b-ui08-six-table-variants",
+      "status": "PASS",
+      "detail": "Verified TB01–TB06 TwinTable variants, sort/select, and status tag redundancy."
+    },
+    {
+      "name": "batch-c-ui09-ui10-ui11-gis-timeline-spatial",
+      "status": "PASS",
+      "detail": "Verified engine-agnostic GIS tree/colorbar/basemap/view presets, 4 timeline layouts, and 2D spatial overlays."
+    },
+    {
+      "name": "batch-d-ui12-motion-presets",
+      "status": "PASS",
+      "detail": "Verified FX01–FX09 transitions, rapid rAF cancellation & visibility/reduced-motion indicators."
+    },
+    {
+      "name": "multi-resolution-zero-overflow",
+      "status": "PASS",
+      "detail": "Zero horizontal overflow verified across 1366×768, 1920×1080, 2560×1440, and 3840×2160."
+    },
+    {
+      "name": "performance-and-stress-20x-cycles",
+      "status": "PASS",
+      "detail": "20x themes (2236ms), 20x panel collapse (1845ms), 20x layouts (1859ms), 6x 16-chart mount/unmount (5796ms); post-stress FPS=139.8, longTasks=0."
+    }
+  ],
+  "performance": {
+    "baseline": {
+      "fps": 144,
+      "frameCount": 174,
+      "maxFrameMs": 7.2,
+      "longTaskCount": 0,
+      "longTasks": [],
+      "memory": {
+        "usedJSHeapMB": 37.21,
+        "totalJSHeapMB": 79.64
+      }
+    },
+    "postStressOn16Charts": {
+      "fps": 139.8,
+      "frameCount": 169,
+      "maxFrameMs": 41.6,
+      "longTaskCount": 0,
+      "longTasks": [],
+      "memory": {
+        "usedJSHeapMB": 68.14,
+        "totalJSHeapMB": 125.1
+      }
+    },
+    "stressTimingsMs": {
+      "themeSwitch20x": 2236,
+      "panelCollapse20x": 1845,
+      "layoutSwitch20x": 1859,
+      "chartMountUnmount6x": 5796
+    },
+    "tenMinuteSoakTest": "NOT_RUN (interactive session; reproducible stress script provided)"
+  },
+  "resolutions": [
+    {
+      "viewport": "1920x1080",
+      "horizontalOverflow": false,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1366x768",
+      "horizontalOverflow": false,
+      "status": "PASS"
+    },
+    {
+      "viewport": "2560x1440",
+      "horizontalOverflow": false,
+      "status": "PASS"
+    },
+    {
+      "viewport": "3840x2160",
+      "horizontalOverflow": false,
+      "status": "PASS"
+    }
+  ],
+  "screenshots": [
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_panels_workbench_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_panels_frames_gallery_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_panels_titles_dividers_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_panels_amber_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_panels_light_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_panels_map_backdrop_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui05_controls_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui06_metrics_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui07_charts_hud_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui07_charts_grafana_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui07_charts_scientific_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui08_table_ranking_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui08_table_segmented_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui09_gis_controls_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui10_timeline_variants_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui11_spatial_overlays_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_ui12_motion_lab_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_res_1366x768.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_res_2560x1440.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.1\\screenshots\\p1_1_res_3840x2160.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

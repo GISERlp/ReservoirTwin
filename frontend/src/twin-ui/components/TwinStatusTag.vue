@@ -13,6 +13,7 @@ import type { TwinStatusKind } from '../themes/tokens'
 export interface TwinStatusTagProps {
   status?: TwinStatusKind
   label?: string
+  variant?: 'default' | 'solid' | 'outline' | 'bevel'
   compact?: boolean
   pulse?: boolean
 }
@@ -20,6 +21,7 @@ export interface TwinStatusTagProps {
 const props = withDefaults(defineProps<TwinStatusTagProps>(), {
   status: 'unknown',
   label: '',
+  variant: 'default',
   compact: false,
   pulse: false,
 })
@@ -58,6 +60,7 @@ const iconComponent = computed(() => {
     class="twin-status-tag"
     :class="[
       `twin-status-tag--${status}`,
+      `twin-status-tag--v-${variant}`,
       {
         'twin-status-tag--compact': compact,
         'twin-status-tag--pulse': pulse && (status === 'normal' || status === 'danger' || status === 'warning'),
@@ -175,5 +178,27 @@ const iconComponent = computed(() => {
   --tag-color: var(--twin-color-accent);
   --tag-bg: var(--twin-color-accent-soft);
   --tag-border: var(--twin-color-border-strong);
+}
+
+.twin-status-tag--v-solid {
+  color: var(--twin-color-on-accent);
+  background: var(--tag-color);
+  border-color: var(--tag-color);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.twin-status-tag--v-solid .twin-status-tag__dot {
+  background: var(--twin-color-on-accent);
+}
+
+.twin-status-tag--v-outline {
+  background: transparent;
+  box-shadow: none;
+}
+
+.twin-status-tag--v-bevel {
+  border-radius: 0;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
 </style>

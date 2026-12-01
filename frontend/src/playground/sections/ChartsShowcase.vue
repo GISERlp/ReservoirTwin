@@ -1,18 +1,26 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { Pause, Play, RefreshCw } from '@lucide/vue'
+import { Check, Code2, Copy, Pause, Play, RefreshCw } from '@lucide/vue'
 import {
   TWIN_CHART_PRESETS,
+  TWIN_CHART_THEMES,
   TwinChart,
   TwinPanel,
+  buildTwinChartOption,
   useReducedMotion,
+  useTwinTheme,
   type TwinChartDataInput,
   type TwinChartPresetKind,
+  type TwinChartVisualTheme,
 } from '@twin-ui'
 
 const { isReducedMotion } = useReducedMotion()
+const { tokens } = useTwinTheme()
 
 const activePreset = ref<Exclude<TwinChartPresetKind, 'custom'>>('C01')
+const activeChartTheme = ref<TwinChartVisualTheme>('industrial-hud')
+const codeViewTab = ref<'vue' | 'option'>('vue')
+const copiedChartCode = ref(false)
 const categoryFilter = ref<'all' | 'timeseries' | 'comparison' | 'distribution' | 'telemetry'>('all')
 const datasetTick = ref(0)
 const liveStreaming = ref(false)
@@ -262,6 +270,38 @@ const presetsData = computed<Record<Exclude<TwinChartPresetKind, 'custom'>, Twin
 
 const currentData = computed(() => presetsData.value[activePreset.value])
 
+const liveVueCode = computed(() => `<TwinChart
+  kind="${activePreset.value}"
+  chart-theme="${activeChartTheme.value}"
+  height="${activePreset.value === 'C08' ? '110px' : '240px'}"
+  :data="chartData"
+  demo
+  @point-select="onPointSelect"
+/>`)
+
+const liveOptionJson = computed(() => {
+  const opt = buildTwinChartOption(
+    activePreset.value,
+    currentData.value,
+    isReducedMotion.value,
+    tokens.value,
+    activeChartTheme.value,
+  )
+  return JSON.stringify(opt, null, 2)
+})
+
+async function copyChartSnippet() {
+  try {
+    await navigator.clipboard.writeText(codeViewTab.value === 'vue' ? liveVueCode.value : liveOptionJson.value)
+    copiedChartCode.value = true
+    setTimeout(() => {
+      copiedChartCode.value = false
+    }, 1500)
+  } catch {
+    copiedChartCode.value = false
+  }
+}
+
 function onPointSelect(payload: { seriesName?: string; name?: string; value?: unknown; dataIndex: number }) {
   lastPointLog.value = `点击回调 → series=${payload.seriesName ?? '—'}, x=${payload.name ?? payload.dataIndex}, value=${JSON.stringify(payload.value)}`
 }
@@ -276,6 +316,22 @@ function onPointSelect(payload: { seriesName?: string; name?: string; value?: un
       badge="16 PRESETS"
     >
       <div class="chart-toolbar">
+        <div class="scheme-switcher" role="group" aria-label="图表三套视觉方案切换">
+          <span class="scheme-switcher__label">视觉方案（与图表类型解耦）：</span>
+          <button
+            v-for="scheme in TWIN_CHART_THEMES"
+            :key="scheme.id"
+            type="button"
+            class="ctrl-btn twin-focus-ring"
+            :class="{ 'ctrl-btn--accent': activeChartTheme === scheme.id }"
+            :data-testid="`chart-theme-${scheme.id}`"
+            @click="activeChartTheme = scheme.id"
+          >
+            <strong class="twin-tabular">{{ scheme.code }}</strong>
+            <span>{{ scheme.name }}</span>
+          </button>
+        </div>
+
         <div class="preset-pills" role="tablist" aria-label="选择 16 类 ECharts 工业图表">
           <button
             v-for="item in TWIN_CHART_PRESETS"
@@ -340,6 +396,7 @@ function onPointSelect(payload: { seriesName?: string; name?: string; value?: un
       <div class="chart-stage-wrap" :class="{ 'chart-stage-wrap--narrow': compactWidth }">
         <TwinChart
           :kind="activePreset"
+          :chart-theme="activeChartTheme"
           :data="currentData"
           :height="activePreset === 'C08' ? '110px' : '260px'"
           :loading="simulateLoading"
@@ -348,6 +405,36 @@ function onPointSelect(payload: { seriesName?: string; name?: string; value?: un
           demo
           @point-select="onPointSelect"
         />
+      </div>
+
+      <div class="chart-code-drawer">
+        <div class="chart-code-drawer__bar">
+          <div class="chart-code-drawer__tabs">
+            <button
+              type="button"
+              class="ctrl-btn twin-focus-ring"
+              :class="{ 'ctrl-btn--accent': codeViewTab === 'vue' }"
+              @click="codeViewTab = 'vue'"
+            >
+              <Code2 :size="12" aria-hidden="true" />
+              <span>Vue 调用代码</span>
+            </button>
+            <button
+              type="button"
+              class="ctrl-btn twin-focus-ring"
+              :class="{ 'ctrl-btn--accent': codeViewTab === 'option' }"
+              @click="codeViewTab = 'option'"
+            >
+              <span>ECharts Option 实时预览</span>
+            </button>
+          </div>
+          <button type="button" class="ctrl-btn ctrl-btn--accent twin-focus-ring" @click="copyChartSnippet">
+            <Check v-if="copiedChartCode" :size="12" />
+            <Copy v-else :size="12" />
+            <span>{{ copiedChartCode ? '已复制' : '复制代码' }}</span>
+          </button>
+        </div>
+        <pre class="chart-code-pre twin-scroll"><code>{{ codeViewTab === 'vue' ? liveVueCode : liveOptionJson }}</code></pre>
       </div>
 
       <template #footer>
@@ -416,9 +503,10 @@ function onPointSelect(payload: { seriesName?: string; name?: string; value?: un
           :title="`${item.id} ${item.name}`"
           :subtitle="item.subtitle"
           :variant="activePreset === item.id ? 'highlight' : 'standard'"
+          :frame-style="activeChartTheme === 'professional-monitoring' ? 'P08' : activeChartTheme === 'scientific-visualization' ? 'P10' : activePreset === item.id ? 'P04' : 'P01'"
           interactive
         >
-          <TwinChart :kind="item.id" :data="presetsData[item.id]" height="196px" demo />
+          <TwinChart :kind="item.id" :chart-theme="activeChartTheme" :data="presetsData[item.id]" height="196px" demo />
         </TwinPanel>
       </div>
     </div>
@@ -437,6 +525,52 @@ function onPointSelect(payload: { seriesName?: string; name?: string; value?: un
   flex-direction: column;
   gap: 10px;
   margin-bottom: 10px;
+}
+
+.scheme-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: rgba(var(--twin-color-canvas-rgb), 0.56);
+  border: 1px solid var(--twin-color-border-subtle);
+}
+
+.scheme-switcher__label {
+  font-size: 12px;
+  color: var(--twin-color-highlight);
+  font-weight: 600;
+}
+
+.chart-code-drawer {
+  margin-top: 12px;
+  border: 1px solid var(--twin-color-structure);
+  background: rgba(var(--twin-color-canvas-rgb), 0.78);
+}
+
+.chart-code-drawer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--twin-color-structure);
+}
+
+.chart-code-drawer__tabs {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.chart-code-pre {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 180px;
+  overflow: auto;
+  font-family: var(--twin-font-mono);
+  font-size: 11.5px;
+  color: var(--twin-color-highlight);
 }
 
 .preset-pills {

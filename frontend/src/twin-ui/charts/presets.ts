@@ -1,5 +1,10 @@
 import type { EChartsCoreOption } from 'echarts/core'
 import { INDUSTRIAL_HUD_TOKENS, hexToRgbTriplet, type TwinDesignTokens } from '../themes/tokens'
+import {
+  resolveChartStyleProfile,
+  type ResolvedChartStyleProfile,
+  type TwinChartVisualTheme,
+} from './chartThemes'
 
 export type TwinChartPresetKind =
   | 'C01'
@@ -188,26 +193,30 @@ function rgba(hex: string, alpha: number, fallback = '0, 216, 255'): string {
   return `rgba(${rgb}, ${alpha})`
 }
 
-function createBaseTooltip(tokens: TwinDesignTokens, trigger: 'axis' | 'item' = 'axis') {
+function createBaseTooltip(
+  tokens: TwinDesignTokens,
+  trigger: 'axis' | 'item' = 'axis',
+  profile: ResolvedChartStyleProfile = resolveChartStyleProfile('industrial-hud', tokens),
+) {
   const C = tokens.colors
-  const isLight = tokens.mode === 'light'
   return {
     trigger,
     confine: true,
-    backgroundColor: isLight ? 'rgba(255, 255, 255, 0.96)' : rgba(C.canvas, 0.94, '11, 18, 32'),
-    borderColor: C.accent,
+    backgroundColor: profile.tooltipBg,
+    borderColor: profile.tooltipBorder,
     borderWidth: 1,
     padding: [8, 10],
     textStyle: {
       color: C.text,
       fontSize: 12,
-      fontFamily: 'Bahnschrift, Inter, Microsoft YaHei, sans-serif',
+      fontFamily: profile.axisFontFamily,
     },
     axisPointer:
       trigger === 'axis'
         ? {
-            type: 'line',
-            lineStyle: { color: rgba(C.accent, 0.5), width: 1, type: 'dashed' },
+            type: profile.theme === 'scientific-visualization' ? 'cross' : 'line',
+            lineStyle: { color: rgba(profile.palette[0], 0.55), width: 1, type: 'dashed' },
+            crossStyle: { color: rgba(profile.palette[0], 0.45), width: 1 },
           }
         : undefined,
   }
@@ -218,12 +227,21 @@ export function buildTwinChartOption(
   input: TwinChartDataInput = {},
   reducedMotion = false,
   tokens: TwinDesignTokens = INDUSTRIAL_HUD_TOKENS,
+  chartTheme: TwinChartVisualTheme = 'industrial-hud',
 ): EChartsCoreOption {
   const C = tokens.colors
   const isLight = tokens.mode === 'light'
-  const PALETTE = [C.accent, C.warning, C.success, C.primary, C.highlight, '#A855F7']
-  const splitLineColor = isLight ? 'rgba(15, 23, 42, 0.11)' : rgba(C.highlight, 0.13, '110, 200, 255')
-  const trackBg = isLight ? 'rgba(15, 23, 42, 0.06)' : rgba(C.structure, 0.42, '42, 58, 79')
+  const profile = resolveChartStyleProfile(chartTheme, tokens)
+  const PALETTE = [...profile.palette]
+  const splitLineColor = profile.splitLineColor
+  const splitLineType = profile.splitLineType
+  const trackBg = profile.trackBg
+  const axisTickCfg = {
+    show: profile.axisTickShow,
+    inside: profile.axisTickInside,
+    lineStyle: { color: profile.axisLineColor },
+  }
+  const showSciAxisLine = profile.theme === 'scientific-visualization'
 
   const animDuration = reducedMotion ? 0 : 520
   const animUpdate = reducedMotion ? 0 : 340
@@ -232,7 +250,7 @@ export function buildTwinChartOption(
   // C01: Single Time-Series with Threshold & Live Pulsing End Beacon
   if (kind === 'C01') {
     const primary = input.series?.[0] ?? { name: '序列', data: [] }
-    const color = primary.color ?? C.accent
+    const color = primary.color ?? PALETTE[0]
     const cats = [...(input.categories ?? [])]
     let lastValidIdx = -1
     for (let i = primary.data.length - 1; i >= 0; i -= 1) {
@@ -244,7 +262,7 @@ export function buildTwinChartOption(
     }
 
     const extraSeries: Record<string, unknown>[] = []
-    if (!reducedMotion && lastValidIdx >= 0 && cats[lastValidIdx] !== undefined) {
+    if (!reducedMotion && profile.showLivePulse && lastValidIdx >= 0 && cats[lastValidIdx] !== undefined) {
       extraSeries.push({
         name: `${primary.name}-最新`,
         type: 'effectScatter',
@@ -263,21 +281,23 @@ export function buildTwinChartOption(
       animationDuration: animDuration,
       animationEasing: 'cubicOut',
       animationDurationUpdate: animUpdate,
-      tooltip: createBaseTooltip(tokens, 'axis'),
-      grid: { left: 46, right: 16, top: 30, bottom: 26 },
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
+      grid: { left: 48, right: 16, top: 32, bottom: 26 },
       xAxis: {
         type: 'category',
         data: cats,
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
-        axisLabel: { color: C.muted, fontSize: 11 },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
+        axisLabel: { color: profile.axisLabelColor, fontSize: 11, fontFamily: profile.axisFontFamily },
       },
       yAxis: {
         type: 'value',
         name: input.unit ?? primary.unit ?? '',
-        nameTextStyle: { color: C.muted, fontSize: 11, padding: [0, 0, 4, 0] },
-        splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
-        axisLabel: { color: C.muted, fontSize: 11 },
+        nameTextStyle: { color: profile.axisLabelColor, fontSize: 11, padding: [0, 0, 4, 0] },
+        axisLine: { show: showSciAxisLine, lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
+        splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
+        axisLabel: { color: profile.axisLabelColor, fontSize: 11, fontFamily: profile.axisFontFamily },
       },
       series: [
         {
@@ -285,23 +305,26 @@ export function buildTwinChartOption(
           type: 'line',
           connectNulls,
           smooth: Boolean(primary.smooth),
-          symbol: 'rect',
-          symbolSize: 5,
-          lineStyle: { color, width: 2 },
+          symbol: profile.symbolShape,
+          symbolSize: profile.symbolSize,
+          lineStyle: { color, width: profile.lineWidth },
           itemStyle: { color },
-          areaStyle: {
-            color: {
-              type: 'linear',
-              x: 0,
-              y: 0,
-              x2: 0,
-              y2: 1,
-              colorStops: [
-                { offset: 0, color: rgba(color, isLight ? 0.22 : 0.28) },
-                { offset: 1, color: rgba(color, 0.01) },
-              ],
-            },
-          },
+          areaStyle:
+            profile.areaAlphaTop > 0
+              ? {
+                  color: {
+                    type: 'linear',
+                    x: 0,
+                    y: 0,
+                    x2: 0,
+                    y2: 1,
+                    colorStops: [
+                      { offset: 0, color: rgba(color, profile.areaAlphaTop) },
+                      { offset: 1, color: rgba(color, profile.areaAlphaBottom) },
+                    ],
+                  },
+                }
+              : undefined,
           markLine: input.threshold
             ? {
                 symbol: 'none',
@@ -326,43 +349,45 @@ export function buildTwinChartOption(
   // C02: Gradient Area Trend + Dynamic Peak/Min MarkPoint Badges
   if (kind === 'C02') {
     const primary = input.series?.[0] ?? { name: '蓄量趋势', data: [] }
-    const color = primary.color ?? C.accent
+    const color = primary.color ?? PALETTE[0]
     return {
       backgroundColor: 'transparent',
       animationDuration: animDuration,
       animationEasing: 'cubicOut',
       animationDurationUpdate: animUpdate,
-      tooltip: createBaseTooltip(tokens, 'axis'),
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
       grid: { left: 48, right: 18, top: 44, bottom: 26 },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: [...(input.categories ?? [])],
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
-        axisLabel: { color: C.muted, fontSize: 11 },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
+        axisLabel: { color: profile.axisLabelColor, fontSize: 11, fontFamily: profile.axisFontFamily },
       },
       yAxis: {
         type: 'value',
         name: input.unit ?? primary.unit ?? '',
         nameGap: 8,
-        nameTextStyle: { color: C.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
-        axisLabel: { color: C.muted, fontSize: 11 },
+        nameTextStyle: { color: profile.axisLabelColor, fontSize: 11 },
+        axisLine: { show: showSciAxisLine, lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
+        splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
+        axisLabel: { color: profile.axisLabelColor, fontSize: 11, fontFamily: profile.axisFontFamily },
       },
       series: [
         {
           name: primary.name,
           type: 'line',
           connectNulls,
-          smooth: primary.smooth ?? true,
-          symbol: 'circle',
-          symbolSize: 5,
+          smooth: primary.smooth ?? (profile.theme === 'industrial-hud'),
+          symbol: profile.symbolShape,
+          symbolSize: profile.symbolSize,
           lineStyle: {
             color,
-            width: 2.2,
-            shadowColor: rgba(color, 0.35),
-            shadowBlur: 8,
+            width: profile.lineWidth,
+            shadowColor: profile.showLivePulse ? rgba(color, 0.35) : 'transparent',
+            shadowBlur: profile.showLivePulse ? 8 : 0,
           },
           itemStyle: { color },
           areaStyle: {
@@ -373,9 +398,9 @@ export function buildTwinChartOption(
               x2: 0,
               y2: 1,
               colorStops: [
-                { offset: 0, color: rgba(color, isLight ? 0.32 : 0.42) },
-                { offset: 0.65, color: rgba(C.primary, isLight ? 0.1 : 0.16) },
-                { offset: 1, color: rgba(color, 0.01) },
+                { offset: 0, color: rgba(color, Math.min(0.42, profile.areaAlphaTop + 0.1)) },
+                { offset: 0.65, color: rgba(PALETTE[3] ?? C.primary, profile.areaAlphaTop * 0.45) },
+                { offset: 1, color: rgba(color, profile.areaAlphaBottom) },
               ],
             },
           },
@@ -384,8 +409,8 @@ export function buildTwinChartOption(
             symbolSize: 34,
             label: { color: tokens.mode === 'light' ? '#FFFFFF' : '#061322', fontSize: 10, fontWeight: 700 },
             data: [
-              { type: 'max', name: '峰值', itemStyle: { color: C.accent } },
-              { type: 'min', name: '谷值', itemStyle: { color: C.warning } },
+              { type: 'max', name: '峰值', itemStyle: { color: PALETTE[0] } },
+              { type: 'min', name: '谷值', itemStyle: { color: PALETTE[1] ?? C.warning } },
             ],
           },
           data: [...primary.data],
@@ -403,7 +428,7 @@ export function buildTwinChartOption(
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
       color: PALETTE,
-      tooltip: createBaseTooltip(tokens, 'axis'),
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
       legend: {
         top: 2,
         left: 8,
@@ -415,8 +440,8 @@ export function buildTwinChartOption(
       xAxis: {
         type: 'category',
         data: [...(input.categories ?? [])],
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       yAxis: hasSecondary
@@ -426,7 +451,7 @@ export function buildTwinChartOption(
               name: input.unit ?? '',
               nameGap: 8,
               nameTextStyle: { color: C.muted, fontSize: 10.5 },
-              splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+              splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
               axisLabel: { color: C.muted, fontSize: 11 },
             },
             {
@@ -443,7 +468,7 @@ export function buildTwinChartOption(
             name: input.unit ?? '',
             nameGap: 8,
             nameTextStyle: { color: C.muted, fontSize: 10.5 },
-            splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+            splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
             axisLabel: { color: C.muted, fontSize: 11 },
           },
       series: seriesList.map((s, idx) => ({
@@ -469,7 +494,7 @@ export function buildTwinChartOption(
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
       color: PALETTE,
-      tooltip: createBaseTooltip(tokens, 'axis'),
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
       legend:
         seriesList.length > 1
           ? { top: 2, left: 8, itemWidth: 10, itemHeight: 10, textStyle: { color: C.muted, fontSize: 11 } }
@@ -478,8 +503,8 @@ export function buildTwinChartOption(
       xAxis: {
         type: 'category',
         data: [...(input.categories ?? [])],
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       yAxis: {
@@ -487,7 +512,7 @@ export function buildTwinChartOption(
         name: input.unit ?? '',
         nameGap: 8,
         nameTextStyle: { color: C.muted, fontSize: 10.5 },
-        splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+        splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       series: seriesList.map((s, idx) => {
@@ -527,7 +552,7 @@ export function buildTwinChartOption(
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
       color: slices.map((s, i) => s.color ?? PALETTE[i % PALETTE.length]),
-      tooltip: createBaseTooltip(tokens, 'item'),
+      tooltip: createBaseTooltip(tokens, 'item', profile),
       legend: {
         orient: 'vertical',
         right: 10,
@@ -591,9 +616,9 @@ export function buildTwinChartOption(
             show: true,
             width: 8,
             itemStyle: {
-              color: C.accent,
-              shadowColor: rgba(C.accent, 0.45),
-              shadowBlur: 6,
+              color: PALETTE[0],
+              shadowColor: profile.showLivePulse ? rgba(PALETTE[0], 0.45) : 'transparent',
+              shadowBlur: profile.showLivePulse ? 6 : 0,
             },
           },
           axisLine: {
@@ -666,7 +691,7 @@ export function buildTwinChartOption(
       backgroundColor: 'transparent',
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
-      tooltip: createBaseTooltip(tokens, 'axis'),
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
       grid: { left: 78, right: 48, top: 24, bottom: 16 },
       xAxis: {
         type: 'value',
@@ -772,7 +797,7 @@ export function buildTwinChartOption(
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
       tooltip: {
-        ...createBaseTooltip(tokens, 'item'),
+        ...createBaseTooltip(tokens, 'item', profile),
         formatter: (p: { value?: [number, number, number] }) => {
           const [xi, yi, v] = p.value ?? [0, 0, 0]
           return `${yCats[yi] ?? ''} · ${xCats[xi] ?? ''}<br/>强度值：<b>${v}</b> ${input.unit ?? ''}`
@@ -782,16 +807,16 @@ export function buildTwinChartOption(
       xAxis: {
         type: 'category',
         data: xCats,
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
         axisLabel: { color: C.muted, fontSize: 10.5 },
         splitArea: { show: false },
       },
       yAxis: {
         type: 'category',
         data: yCats,
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
         axisLabel: { color: C.muted, fontSize: 10.5 },
       },
       visualMap: {
@@ -843,7 +868,7 @@ export function buildTwinChartOption(
       backgroundColor: 'transparent',
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
-      tooltip: createBaseTooltip(tokens, 'axis'),
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
       legend: {
         top: 2,
         left: 8,
@@ -855,9 +880,9 @@ export function buildTwinChartOption(
       xAxis: {
         type: 'category',
         data: [...(input.categories ?? [])],
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
-        axisLabel: { color: C.muted, fontSize: 11 },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
+        axisLabel: { color: profile.axisLabelColor, fontSize: 11, fontFamily: profile.axisFontFamily },
       },
       yAxis: [
         {
@@ -866,9 +891,11 @@ export function buildTwinChartOption(
           nameGap: 8,
           min: 0,
           max: flowMax,
-          nameTextStyle: { color: C.muted, fontSize: 10.5 },
-          splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
-          axisLabel: { color: C.muted, fontSize: 10.5 },
+          axisLine: { show: true, lineStyle: { color: profile.axisLineColor } },
+          axisTick: axisTickCfg,
+          nameTextStyle: { color: profile.axisLabelColor, fontSize: 10.5 },
+          splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
+          axisLabel: { color: profile.axisLabelColor, fontSize: 10.5, fontFamily: profile.axisFontFamily },
         },
         {
           type: 'value',
@@ -878,9 +905,11 @@ export function buildTwinChartOption(
           min: 0,
           max: rainMax,
           nameLocation: 'start',
-          nameTextStyle: { color: C.muted, fontSize: 10.5 },
+          axisLine: { show: true, lineStyle: { color: profile.axisLineColor } },
+          axisTick: axisTickCfg,
+          nameTextStyle: { color: profile.axisLabelColor, fontSize: 10.5 },
           splitLine: { show: false },
-          axisLabel: { color: C.muted, fontSize: 10.5 },
+          axisLabel: { color: profile.axisLabelColor, fontSize: 10.5, fontFamily: profile.axisFontFamily },
         },
       ],
       series: [
@@ -890,7 +919,7 @@ export function buildTwinChartOption(
           yAxisIndex: 1,
           barMaxWidth: 16,
           itemStyle: {
-            color: rainSeries.color ?? rgba(C.primary, 0.85),
+            color: rainSeries.color ?? rgba(PALETTE[3] ?? C.primary, 0.85),
             borderRadius: 0,
           },
           data: [...rainSeries.data],
@@ -900,11 +929,11 @@ export function buildTwinChartOption(
           type: 'line',
           yAxisIndex: 0,
           connectNulls,
-          smooth: true,
-          symbol: 'circle',
-          symbolSize: 5,
-          lineStyle: { color: flowSeries.color ?? C.accent, width: 2.2 },
-          itemStyle: { color: flowSeries.color ?? C.accent },
+          smooth: profile.theme === 'industrial-hud',
+          symbol: profile.symbolShape,
+          symbolSize: profile.symbolSize,
+          lineStyle: { color: flowSeries.color ?? PALETTE[0], width: profile.lineWidth },
+          itemStyle: { color: flowSeries.color ?? PALETTE[0] },
           areaStyle: {
             color: {
               type: 'linear',
@@ -913,8 +942,8 @@ export function buildTwinChartOption(
               x2: 0,
               y2: 1,
               colorStops: [
-                { offset: 0, color: rgba(flowSeries.color ?? C.accent, 0.25) },
-                { offset: 1, color: rgba(flowSeries.color ?? C.accent, 0.01) },
+                { offset: 0, color: rgba(flowSeries.color ?? PALETTE[0], profile.areaAlphaTop) },
+                { offset: 1, color: rgba(flowSeries.color ?? PALETTE[0], profile.areaAlphaBottom) },
               ],
             },
           },
@@ -932,7 +961,7 @@ export function buildTwinChartOption(
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
       color: PALETTE,
-      tooltip: createBaseTooltip(tokens, 'axis'),
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
       legend: {
         top: 2,
         left: 8,
@@ -944,8 +973,8 @@ export function buildTwinChartOption(
       xAxis: {
         type: 'category',
         data: [...(input.categories ?? [])],
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       yAxis: {
@@ -953,7 +982,7 @@ export function buildTwinChartOption(
         name: input.unit ?? '',
         nameGap: 8,
         nameTextStyle: { color: C.muted, fontSize: 10.5 },
-        splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+        splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       series: seriesList.map((s, idx) => ({
@@ -985,13 +1014,13 @@ export function buildTwinChartOption(
       backgroundColor: 'transparent',
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
-      tooltip: createBaseTooltip(tokens, 'axis'),
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
       grid: { left: 46, right: 16, top: 30, bottom: 26 },
       xAxis: {
         type: 'category',
         data: [...(input.categories ?? [])],
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       yAxis: {
@@ -1000,7 +1029,7 @@ export function buildTwinChartOption(
         min: bands[0]?.from ?? 0,
         max: bands[bands.length - 1]?.to ?? 100,
         nameTextStyle: { color: C.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+        splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       series: [
@@ -1039,7 +1068,7 @@ export function buildTwinChartOption(
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
       tooltip: {
-        ...createBaseTooltip(tokens, 'item'),
+        ...createBaseTooltip(tokens, 'item', profile),
         formatter: (p: { value?: [number, number, string?] }) => {
           const [x, y, tag] = p.value ?? [0, 0]
           return `${tag ? `<b>${tag}</b><br/>` : ''}X: ${x} ${input.xUnit ?? ''}<br/>Y: ${y} ${input.unit ?? ''}`
@@ -1051,7 +1080,7 @@ export function buildTwinChartOption(
         name: input.xUnit ?? '',
         nameGap: 4,
         nameTextStyle: { color: C.muted, fontSize: 10.5 },
-        splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+        splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
         axisLine: { lineStyle: { color: C.structure } },
         axisLabel: { color: C.muted, fontSize: 10.5 },
       },
@@ -1059,7 +1088,7 @@ export function buildTwinChartOption(
         type: 'value',
         name: input.unit ?? '',
         nameTextStyle: { color: C.muted, fontSize: 10.5 },
-        splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+        splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
         axisLabel: { color: C.muted, fontSize: 10.5 },
       },
       series: [
@@ -1076,10 +1105,13 @@ export function buildTwinChartOption(
         },
         {
           name: '重点监测',
-          type: reducedMotion ? 'scatter' : 'effectScatter',
+          type: reducedMotion || !profile.showLivePulse ? 'scatter' : 'effectScatter',
           symbolSize: 10,
-          rippleEffect: reducedMotion ? undefined : { brushType: 'stroke', scale: 3.2, period: 3.6 },
-          itemStyle: { color: C.warning },
+          rippleEffect:
+            reducedMotion || !profile.showLivePulse
+              ? undefined
+              : { brushType: 'stroke', scale: 3.2, period: 3.6 },
+          itemStyle: { color: PALETTE[1] ?? C.warning },
           data: highlights.map((p) => [...p]),
         },
       ],
@@ -1094,13 +1126,13 @@ export function buildTwinChartOption(
       backgroundColor: 'transparent',
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
-      tooltip: createBaseTooltip(tokens, 'axis'),
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
       grid: { left: 46, right: 16, top: 30, bottom: 26 },
       xAxis: {
         type: 'category',
         data: [...(input.categories ?? [])],
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       yAxis: {
@@ -1108,7 +1140,7 @@ export function buildTwinChartOption(
         name: input.unit ?? '%',
         min: 0,
         max: 100,
-        splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+        splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       series: [
@@ -1150,13 +1182,13 @@ export function buildTwinChartOption(
       backgroundColor: 'transparent',
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
-      tooltip: createBaseTooltip(tokens, 'axis'),
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
       grid: { left: 46, right: 16, top: 30, bottom: 26 },
       xAxis: {
         type: 'category',
         data: [...(input.categories ?? [])],
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       yAxis: {
@@ -1164,7 +1196,7 @@ export function buildTwinChartOption(
         name: input.unit ?? '%',
         max: numericMax,
         nameTextStyle: { color: C.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+        splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
         axisLabel: { color: C.muted, fontSize: 11 },
       },
       series: [
@@ -1219,13 +1251,13 @@ export function buildTwinChartOption(
       backgroundColor: 'transparent',
       animationDuration: animDuration,
       animationDurationUpdate: animUpdate,
-      tooltip: createBaseTooltip(tokens, 'axis'),
+      tooltip: createBaseTooltip(tokens, 'axis', profile),
       grid: { left: 46, right: 16, top: 32, bottom: 52 },
       xAxis: {
         type: 'category',
         data: [...(input.categories ?? [])],
-        axisLine: { lineStyle: { color: C.structure } },
-        axisTick: { show: false },
+        axisLine: { lineStyle: { color: profile.axisLineColor } },
+        axisTick: axisTickCfg,
         axisLabel: { color: C.muted, fontSize: 10.5 },
       },
       yAxis: {
@@ -1233,7 +1265,7 @@ export function buildTwinChartOption(
         name: input.unit ?? '',
         nameGap: 8,
         nameTextStyle: { color: C.muted, fontSize: 11 },
-        splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } },
+        splitLine: { lineStyle: { color: splitLineColor, type: splitLineType } },
         axisLabel: { color: C.muted, fontSize: 10.5 },
       },
       dataZoom: [

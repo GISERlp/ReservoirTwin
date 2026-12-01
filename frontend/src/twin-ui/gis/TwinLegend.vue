@@ -11,23 +11,53 @@ export interface TwinLegendItem {
   range?: string
 }
 
+export interface TwinLegendColorbar {
+  title?: string
+  unit?: string
+  minLabel: string
+  midLabel?: string
+  maxLabel: string
+  stops: readonly string[]
+}
+
 export interface TwinLegendProps {
   items: readonly TwinLegendItem[]
   columns?: 1 | 2
   title?: string
   compact?: boolean
+  /** Optional continuous colorbar ramp displayed cleanly above or alongside discrete legend items */
+  colorbar?: TwinLegendColorbar | null
 }
 
 withDefaults(defineProps<TwinLegendProps>(), {
   columns: 2,
   title: '',
   compact: false,
+  colorbar: null,
 })
 </script>
 
 <template>
   <div class="twin-legend" :class="{ 'twin-legend--compact': compact }">
     <div v-if="title" class="twin-legend__title">{{ title }}</div>
+
+    <!-- Continuous Colorbar Ramp (for depth / elevation / intensity fields) -->
+    <div v-if="colorbar && colorbar.stops.length >= 2" class="twin-legend__ramp">
+      <div v-if="colorbar.title || colorbar.unit" class="twin-legend__ramp-head">
+        <span>{{ colorbar.title }}</span>
+        <span v-if="colorbar.unit" class="twin-tabular">{{ colorbar.unit }}</span>
+      </div>
+      <div
+        class="twin-legend__ramp-bar"
+        :style="{ background: `linear-gradient(90deg, ${colorbar.stops.join(', ')})` }"
+      />
+      <div class="twin-legend__ramp-ticks twin-tabular">
+        <span>{{ colorbar.minLabel }}</span>
+        <span v-if="colorbar.midLabel">{{ colorbar.midLabel }}</span>
+        <span>{{ colorbar.maxLabel }}</span>
+      </div>
+    </div>
+
     <slot>
       <ul
         class="twin-legend__grid"
@@ -35,26 +65,14 @@ withDefaults(defineProps<TwinLegendProps>(), {
       >
         <li v-for="(item, idx) in items" :key="item.id ?? item.label + idx" class="twin-legend__item">
           <span class="twin-legend__symbol" aria-hidden="true">
-            <span
-              v-if="item.symbol === 'line'"
-              class="sym-line"
-              :style="{ background: item.color }"
-            />
-            <span
-              v-else-if="item.symbol === 'dashed'"
-              class="sym-dashed"
-              :style="{ borderTopColor: item.color }"
-            />
+            <span v-if="item.symbol === 'line'" class="sym-line" :style="{ background: item.color }" />
+            <span v-else-if="item.symbol === 'dashed'" class="sym-dashed" :style="{ borderTopColor: item.color }" />
             <span
               v-else-if="item.symbol === 'fill'"
               class="sym-fill"
               :style="{ background: item.color, borderColor: item.secondaryColor ?? item.color }"
             />
-            <span
-              v-else-if="item.symbol === 'ring'"
-              class="sym-ring"
-              :style="{ borderColor: item.color }"
-            />
+            <span v-else-if="item.symbol === 'ring'" class="sym-ring" :style="{ borderColor: item.color }" />
             <span
               v-else-if="item.symbol === 'gradient'"
               class="sym-gradient"
@@ -62,11 +80,7 @@ withDefaults(defineProps<TwinLegendProps>(), {
                 background: `linear-gradient(90deg, ${item.color}, ${item.secondaryColor ?? 'var(--twin-color-accent)'})`,
               }"
             />
-            <span
-              v-else
-              class="sym-point"
-              :style="{ background: item.color }"
-            />
+            <span v-else class="sym-point" :style="{ background: item.color }" />
           </span>
 
           <div class="twin-legend__text">
@@ -93,6 +107,34 @@ withDefaults(defineProps<TwinLegendProps>(), {
   font-weight: 600;
   color: var(--twin-color-highlight);
   letter-spacing: 0.04em;
+}
+
+.twin-legend__ramp {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  background: rgba(var(--twin-color-canvas-rgb), 0.52);
+  border: 1px solid var(--twin-color-border-subtle);
+}
+
+.twin-legend__ramp-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--twin-color-muted);
+}
+
+.twin-legend__ramp-bar {
+  height: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.twin-legend__ramp-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--twin-color-muted);
 }
 
 .twin-legend__grid {
