@@ -20,9 +20,9 @@
 |---|---|---|---|
 | 依赖边界（TwinUI 独立层） | **PASS** | `npm run test` (`architecture-and-routes.spec.ts`) | 静态扫描 `src/twin-ui/` 全部文件，零业务模块/store/views/Cesium/Three 导入 |
 | 类型检查 | **PASS** | `cd frontend && npm run typecheck`（退出码 `0`） | `vue-tsc -b --noEmit` 零错误 |
-| 单元测试 | **PASS** | `cd frontend && npm run test`（退出码 `0`） | 3 个测试文件共 **40/40 通过**（覆盖 6 种布局 + 12 个组件 + 6 图表 preset + reduced-motion） |
+| 单元测试 | **PASS** | `cd frontend && npm run test`（退出码 `0`） | 3 个测试文件共 **47/47 通过**（覆盖 6 种布局 + 6 种头部风格 + 12 个组件 + 6 图表 preset + reduced-motion） |
 | 生产构建与 Studio 排除 | **PASS** | `cd frontend && npm run build`（退出码 `0`） | `dist/assets/` 零 `Studio`/`playground` 残留，生产预览自动拦截 `/dev/twin-ui` |
-| P1 Studio 交互与动效实测 | **PASS** | `cd frontend && npm run test:smoke:p1`（退出码 `0`） | 7/7 项 PASS，12 张实拍截图，0 console/page error；实测 rAF 数值补间、6 图表渲染、rAF 时间轴播放、全屏 Esc 退出、明暗底板与 reduced-motion |
+| P1 Studio 交互与动效实测 | **PASS** | `cd frontend && npm run test:smoke:p1`（退出码 `0`） | 8/8 项 PASS，13 张实拍截图，0 console/page error；实测 6 种头部风格数学居中（`delta=0px`）、rAF 数值补间、6 图表渲染、rAF 时间轴播放、全屏 Esc 退出、明暗底板与 reduced-motion |
 | P0 回归验证 | **PASS** | `cd frontend && npm run test:smoke`（退出码 `0`） | 10/10 项 PASS，两条主路由与 4 种分辨率无回归 |
 | 依赖许可证核查 | **PASS** | `cd frontend && npm run audit:licenses`（退出码 `0`） | 零新增包，200 个解析包全部为 MIT/ISC/Apache-2.0/BSD/BlueOak |
 | 连续 20 次切换压测 / GPU 采样 | **NOT_RUN** | 延后至 P3 / P4 | 按 `docs/06` 路线于 P3（动效实验室）与 P4（双引擎）执行 |
@@ -48,7 +48,7 @@
    - [useNumberTween.ts](file:///d:/a_lp/ReservoirTwin/frontend/src/twin-ui/animations/useNumberTween.ts)：`M04` `rAF` 三次缓出数值补间，快速连击自动取消前序帧，缺测/异常/降级态立即切换
    - [industrial-hud.css](file:///d:/a_lp/ReservoirTwin/frontend/src/twin-ui/themes/industrial-hud.css)：`M01` 错峰入场、`M05` 扫光与脉冲环、骨架屏加载动效（全部 GPU `transform`/`opacity` 且遵循 reduced-motion）
 2. **12 个核心公共组件（统一通过 `src/twin-ui/index.ts` 导出）**：
-   - [TwinHeader.vue](file:///d:/a_lp/ReservoirTwin/frontend/src/twin-ui/components/TwinHeader.vue)（顶栏）
+   - [TwinHeader.vue](file:///d:/a_lp/ReservoirTwin/frontend/src/twin-ui/components/TwinHeader.vue) + [headerVariants.ts](file:///d:/a_lp/ReservoirTwin/frontend/src/twin-ui/components/headerVariants.ts)（`UI-02` 6 种独立头部风格：居中对称 `center-crown` / `center-wings` / `center-console` / `minimal-hud` + 左侧对齐 `left-bevel` / `left-chassis`，含 3 列数学居中与可选底部扫光动效）
    - [TwinPanel.vue](file:///d:/a_lp/ReservoirTwin/frontend/src/twin-ui/components/TwinPanel.vue)（升级平滑 `grid-template-rows` 折叠 `M02`、加载骨架遮罩、可选扫光与悬停微光）
    - [TwinStatusTag.vue](file:///d:/a_lp/ReservoirTwin/frontend/src/twin-ui/components/TwinStatusTag.vue)（升级可选脉冲状态点，色+图标+文字三重语义）
    - [TwinMetric.vue](file:///d:/a_lp/ReservoirTwin/frontend/src/twin-ui/components/TwinMetric.vue)（含 `rAF` 数值补间、`sparkline` 插槽、缺测不补零与过期/异常语义）

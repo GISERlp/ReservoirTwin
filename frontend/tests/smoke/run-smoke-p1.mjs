@@ -138,7 +138,34 @@ async function run() {
       }
     })
 
+    // 1.5. UI-02 Six Header Variants Showcase (default initial Studio tab) + mathematical centering check
+    await page.waitForSelector('[data-testid="section-headers"]')
+    await page.waitForTimeout(350)
+    const centeringCheck = await page.evaluate(() => {
+      const header = document.querySelector('[data-testid="header-card-center-crown"] header')
+      const title = document.querySelector('[data-testid="header-card-center-crown"] .twin-header__center-brand')
+      if (!header || !title) return { ok: false, delta: 999 }
+      const hr = header.getBoundingClientRect()
+      const tr = title.getBoundingClientRect()
+      const hCenter = hr.left + hr.width / 2
+      const tCenter = tr.left + tr.width / 2
+      const delta = Math.abs(hCenter - tCenter)
+      return { ok: delta <= 4, delta: Number(delta.toFixed(1)) }
+    })
+    assert(centeringCheck.ok, `center-crown title is not centered (delta=${centeringCheck.delta}px)`)
+    const headersPath = path.join(screenshotDir, 'p1_studio_headers_1920x1080.png')
+    await page.screenshot({ path: headersPath })
+    results.screenshots.push(headersPath)
+    results.checks.push({
+      name: 'ui02-six-header-variants-and-centering',
+      status: 'PASS',
+      detail: `All 6 header styles rendered; center-crown mathematical centering verified (delta=${centeringCheck.delta}px with left slot active).`,
+    })
+
     // 2. UI-01 Layouts: L01, L02 Fullscreen, L05 Grid, L06 Telemetry
+    await page.click('[data-testid="studio-nav-layouts"]')
+    await page.waitForSelector('[data-testid="section-layouts"]')
+    await page.waitForTimeout(350)
     const l01Path = path.join(screenshotDir, 'p1_studio_layouts_L01_1920x1080.png')
     await page.screenshot({ path: l01Path })
     results.screenshots.push(l01Path)

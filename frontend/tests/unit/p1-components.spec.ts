@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import {
+  TWIN_HEADER_VARIANTS,
   TWIN_LAYOUT_PRESETS,
   TwinChart,
+  TwinHeader,
   TwinLayerControl,
   TwinLayout,
   TwinLegend,
@@ -15,8 +17,50 @@ import {
   buildTwinChartOption,
   setGlobalMotionMode,
   type TwinChartPresetKind,
+  type TwinHeaderVariant,
   type TwinLayoutId,
 } from '@twin-ui'
+
+describe('UI-02 TwinHeader Six Variants', () => {
+  const variants: TwinHeaderVariant[] = [
+    'center-crown',
+    'center-wings',
+    'center-console',
+    'minimal-hud',
+    'left-bevel',
+    'left-chassis',
+  ]
+
+  it('registers 4 centered styles and 2 left-aligned styles', () => {
+    const centered = TWIN_HEADER_VARIANTS.filter((v) => v.align === 'center').map((v) => v.id)
+    const left = TWIN_HEADER_VARIANTS.filter((v) => v.align === 'left').map((v) => v.id)
+    expect(centered).toEqual(['center-crown', 'center-wings', 'center-console', 'minimal-hud'])
+    expect(left).toEqual(['left-bevel', 'left-chassis'])
+  })
+
+  it.each(variants)('renders TwinHeader variant "%s" cleanly with title, slots, and animation toggle', (variant) => {
+    const wrapper = mount(TwinHeader, {
+      props: {
+        title: '黄河上游智慧水库数字孪生平台',
+        subtitle: 'RESERVOIR TWIN',
+        variant,
+        timestamp: '2026.12.01',
+        status: 'normal',
+        animated: false,
+      },
+      slots: {
+        left: '<button data-t="back">返回</button>',
+      },
+    })
+
+    expect(wrapper.attributes('data-header-variant')).toBe(variant)
+    expect(wrapper.find('h1').text()).toBe('黄河上游智慧水库数字孪生平台')
+    expect(wrapper.find('[data-t="back"]').exists()).toBe(true)
+    expect(wrapper.find('.twin-header__scan-trace').exists()).toBe(false)
+    const expectCentered = !variant.startsWith('left-')
+    expect(wrapper.classes().includes('twin-header--centered')).toBe(expectCentered)
+  })
+})
 
 describe('UI-01 TwinLayout Six Templates', () => {
   const templates: TwinLayoutId[] = ['L01', 'L02', 'L03', 'L04', 'L05', 'L06']

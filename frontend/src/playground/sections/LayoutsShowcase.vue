@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Maximize2, Minimize2, PlaySquare } from '@lucide/vue'
 import {
+  TWIN_HEADER_VARIANTS,
   TWIN_LAYOUT_PRESETS,
   TwinChart,
   TwinHeader,
@@ -15,6 +16,7 @@ import {
   TwinStatusTag,
   TwinTimeController,
   type TwinGridPreset,
+  type TwinHeaderVariant,
   type TwinLayoutId,
 } from '@twin-ui'
 import { DEMO_GIS_LAYERS, DEMO_MAP_ACTIONS } from '../catalogMeta'
@@ -24,6 +26,7 @@ const props = defineProps<{
 }>()
 
 const activeLayout = ref<TwinLayoutId>('L01')
+const activeHeaderVariant = ref<TwinHeaderVariant>('center-crown')
 const leftCollapsed = ref(false)
 const rightCollapsed = ref(false)
 const showTimeline = ref(true)
@@ -129,6 +132,14 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="preset-meta-strip__controls">
+        <label class="header-style-picker">
+          <span>头部风格</span>
+          <select v-model="activeHeaderVariant" class="mini-select twin-focus-ring" aria-label="切换布局头部栏风格">
+            <option v-for="hv in TWIN_HEADER_VARIANTS" :key="hv.id" :value="hv.id">
+              {{ hv.name }}
+            </option>
+          </select>
+        </label>
         <button
           v-if="activeLayout !== 'L06'"
           type="button"
@@ -211,8 +222,9 @@ onBeforeUnmount(() => {
         >
         <template #header>
           <TwinHeader
-            title="TwinUI 大屏布局实时预览"
+            title="黄河上游智慧水库数字孪生平台"
             :subtitle="`${currentMeta.id} · ${currentMeta.englishName}`"
+            :variant="activeHeaderVariant"
             timestamp="2026.12.01 DEMO"
             :status="currentMeta.status === 'primary' ? 'normal' : 'demo'"
             :status-label="currentMeta.status === 'primary' ? '主模板' : '候选模板'"
@@ -491,6 +503,22 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+.header-style-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--twin-color-muted);
+}
+
+.mini-select {
+  padding: 5px 8px;
+  font-size: 12px;
+  color: var(--twin-color-accent);
+  background: rgba(11, 18, 32, 0.88);
+  border: 1px solid rgba(0, 216, 255, 0.45);
 }
 
 .layout-stage {

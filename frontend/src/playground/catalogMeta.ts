@@ -30,8 +30,22 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
   <template #timeline><TwinTimeController v-model="t" /></template>
 </TwinLayout>`,
   },
+  headers: {
+    component: 'TwinHeader',
+    props: 'title, subtitle, variant (center-crown|center-wings|center-console|minimal-hud|left-bevel|left-chassis), timestamp, status, statusLabel, showBrandMark, compact, animated',
+    events: '— (单向展示 + 交互插槽)',
+    slots: 'brand, left, center, actions, right',
+    snippet: `<TwinHeader
+  title="黄河上游智慧水库数字孪生平台"
+  subtitle="RESERVOIR TWIN · UPPER YELLOW RIVER"
+  variant="center-crown"
+  timestamp="2026.12.01 11:00:00"
+  status="normal"
+  status-label="系统运行正常"
+/>`,
+  },
   panels: {
-    component: 'TwinHeader / TwinPanel',
+    component: 'TwinPanel',
     props: 'title, subtitle, variant (highlight|standard|structural|overlay), cutCorner, collapsible, collapsed, opacity, loading, sweep',
     events: 'update:collapsed, toggle',
     slots: 'icon, header, extra, default, footer',

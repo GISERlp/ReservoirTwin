@@ -44,11 +44,12 @@ import {
   STUDIO_API_DOCS,
 } from './catalogMeta'
 import LayoutsShowcase from './sections/LayoutsShowcase.vue'
+import HeadersShowcase from './sections/HeadersShowcase.vue'
 import ChartsShowcase from './sections/ChartsShowcase.vue'
 
-type StudioSectionId = 'layouts' | 'panels' | 'metrics' | 'table' | 'charts' | 'gis' | 'controls' | 'tokens'
+type StudioSectionId = 'layouts' | 'headers' | 'panels' | 'metrics' | 'table' | 'charts' | 'gis' | 'controls' | 'tokens'
 
-const activeSection = ref<StudioSectionId>('layouts')
+const activeSection = ref<StudioSectionId>('headers')
 const lightBackdrop = ref(false)
 const entranceKey = ref(0)
 const copied = ref(false)
@@ -56,7 +57,8 @@ const { isReducedMotion, motionMode } = useReducedMotion()
 
 const navItems: { id: StudioSectionId; code: string; label: string; badge?: string }[] = [
   { id: 'layouts', code: 'UI-01', label: '六种大屏布局模板', badge: '6' },
-  { id: 'panels', code: 'UI-02/03', label: '顶栏与工业面板容器', badge: '4 变体' },
+  { id: 'headers', code: 'UI-02', label: '顶部标题栏多风格', badge: '6 风格' },
+  { id: 'panels', code: 'UI-03', label: '工业面板容器与变体', badge: '4 变体' },
   { id: 'metrics', code: 'UI-06', label: '指标卡、网格与状态标签', badge: 'rAF' },
   { id: 'table', code: 'UI-08', label: '工业数据表格与状态列表' },
   { id: 'charts', code: 'UI-07', label: 'ECharts 6 工业图表', badge: '6 类' },
@@ -263,8 +265,13 @@ async function copySnippet() {
       <main class="studio-main twin-scroll" :key="entranceKey">
         <Transition name="studio-section" mode="out-in">
           <!-- 1. UI-01 Six Large-Screen Layouts -->
-          <section v-if="activeSection === 'layouts'" key="layouts" class="section-stack twin-hud-enter">
+          <section v-if="activeSection === 'layouts'" key="layouts" data-testid="section-layouts" class="section-stack twin-hud-enter">
             <LayoutsShowcase :light-backdrop="lightBackdrop" />
+          </section>
+
+          <!-- 1.5. UI-02 Global Header Six Styles -->
+          <section v-else-if="activeSection === 'headers'" key="headers" class="section-stack twin-hud-enter">
+            <HeadersShowcase />
           </section>
 
           <!-- 2. TwinHeader & TwinPanel -->

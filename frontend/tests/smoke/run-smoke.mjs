@@ -290,6 +290,7 @@ async function run() {
     // 7. Dev Studio route check (/dev/twin-ui)
     await page.goto(`${devBaseUrl}/dev/twin-ui`, { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid="twin-ui-studio"]')
+    await page.click('[data-testid="studio-nav-layouts"]')
     await page.waitForSelector('[data-testid="twin-chart-canvas-host"] canvas')
     const chartDims = await page.evaluate(() => {
       const c = document.querySelector('[data-testid="twin-chart-canvas-host"] canvas')

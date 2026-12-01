@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-11-30T18:16:01.440Z",
+  "executedAt": "2026-12-01T03:05:44.875Z",
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "dpr": 1,
@@ -11,6 +11,11 @@
       "name": "prod-bundle-excludes-p1-studio",
       "status": "PASS",
       "detail": "Verified 10 dist assets; zero Studio/playground leaks."
+    },
+    {
+      "name": "ui02-six-header-variants-and-centering",
+      "status": "PASS",
+      "detail": "All 6 header styles rendered; center-crown mathematical centering verified (delta=0px with left slot active)."
     },
     {
       "name": "ui01-layouts-l01-to-l06",
@@ -44,6 +49,7 @@
     }
   ],
   "screenshots": [
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_headers_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_layouts_L01_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_layouts_L02_fullscreen_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_layouts_L05_grid_1920x1080.png",

@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-11-30T18:16:20.557Z",
+  "executedAt": "2026-12-01T03:04:41.909Z",
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "dpr": 1,
@@ -58,7 +58,7 @@
     {
       "name": "prod-preview-blocks-dev-studio",
       "status": "PASS",
-      "detail": "Production preview redirected /dev/twin-ui -> http://127.0.0.1:49345/overview; Studio unreachable and absent from header."
+      "detail": "Production preview redirected /dev/twin-ui -> http://127.0.0.1:49156/overview; Studio unreachable and absent from header."
     }
   ],
   "screenshots": [
