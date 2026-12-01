@@ -200,12 +200,12 @@
 
 | 编号 | 预设 / 工具 | 机制 | 时长 | 降级与安全保障 | 自动化测试 | 人工评审状态 |
 | :---: | :--- | :--- | :---: | :--- | :---: | :---: |
-| `FX01` | `TwinMotion preset="panel-fade"` | CSS/Vue Transition | 260ms | 仅 GPU `opacity/transform`，降级动效自动短路 | PASS | `Reviewing` |
-| `FX02` | `TwinMotion preset="mechanical-unfold"` | CSS/Vue Transition | 320ms | 水平轴心微展开，降级自动短路 | PASS | `Reviewing` |
-| `FX03` | `TwinMotion preset="sidebar-slide-left/right"` | CSS/Vue Transition | 240ms | 左右悬浮栏平滑进退 | PASS | `Reviewing` |
+| `FX01` | `TwinMotion preset="panel-fade"` | CSS/Vue Transition | 320ms | 垂直上浮 +18px + 透明度淡入，降级动效自动短路 | PASS | `Reviewing` |
+| `FX02` | `TwinMotion preset="mechanical-unfold"` | CSS/Vue Transition | 420ms | 顶缘轴心机械舱门展开（scale + clip-path），降级自动短路 | PASS | `Reviewing` |
+| `FX03` | `TwinMotion preset="sidebar-slide-left/right"` | CSS/Vue Transition | 300ms | 左右悬浮栏 ±64px 大行程推入滑出 | PASS | `Reviewing` |
 | `FX04` | `TwinPanel` 折叠 (`grid-template-rows`) | CSS Grid Transition | 240ms | `0fr ↔ 1fr` 零布局跳动 | PASS | `Reviewing` |
 | `FX05` | `useNumberTween` | `requestAnimationFrame` | 360ms | 连续高频触发自动取消前序 rAF，缺测不补间 | PASS | `Reviewing` |
 | `FX06` | `TwinPanelFrame` 边缘能量流光 | SVG SMIL | 7600ms | 低频克制；降级动效与 `animated=false` 自动停用 | PASS | `Reviewing` |
 | `FX07` | `TwinSectionTitle` 标题底轨扫描 | CSS Keyframes | 5200ms | 可开关；降级动效自动停用 | PASS | `Reviewing` |
-| `FX08` | `TwinMotion preset="module-switch"` | CSS/Vue Transition | 200ms | `out-in` 无闪白内容切换 | PASS | `Reviewing` |
-| `FX09` | `TwinMotion preset="state-fade"` | CSS/Vue Transition | 180ms | 加载/空态/异常态轻量平滑交接 | PASS | `Reviewing` |
+| `FX08` | `TwinMotion preset="module-switch"` | CSS/Vue Transition | 240ms | `out-in` 接力横移（左出 -30px → 右进 +30px） | PASS | `Reviewing` |
+| `FX09` | `TwinMotion preset="state-fade"` | CSS/Vue Transition | 260ms | 原地零位移纯透明 + 2px 轻柔焦交接（骨架/就绪/异常态） | PASS | `Reviewing` |

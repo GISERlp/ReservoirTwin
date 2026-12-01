@@ -28,77 +28,93 @@ const transitionName = computed(() =>
   </Transition>
 </template>
 
-<style scoped>
-/* FX01: panel-fade */
+<!-- Unscoped & strictly .twin-m-* namespaced so slotted child components (e.g. TwinPanel)
+     always receive active transitions without being overridden by child hover transitions. -->
+<style>
+/* FX01: panel-fade — vertical lift + crisp opacity fade */
 .twin-m-panel-fade-enter-active,
 .twin-m-panel-fade-leave-active {
   transition:
-    opacity var(--twin-motion-panel) var(--twin-ease-hud),
-    transform var(--twin-motion-panel) var(--twin-ease-hud);
+    opacity calc(320ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform calc(320ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)) !important;
+  will-change: opacity, transform;
 }
 .twin-m-panel-fade-enter-from,
 .twin-m-panel-fade-leave-to {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(18px);
 }
 
-/* FX02: mechanical-unfold */
+/* FX02: mechanical-unfold — top-anchored industrial hatch unfold (clip-path + scale) */
 .twin-m-mechanical-unfold-enter-active,
 .twin-m-mechanical-unfold-leave-active {
   transition:
-    opacity var(--twin-motion-entrance) var(--twin-ease-hud),
-    transform var(--twin-motion-entrance) var(--twin-ease-hud);
+    opacity calc(420ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform calc(420ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)),
+    clip-path calc(420ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)) !important;
   transform-origin: center top;
+  will-change: opacity, transform, clip-path;
+}
+.twin-m-mechanical-unfold-enter-to,
+.twin-m-mechanical-unfold-leave-from {
+  clip-path: inset(0 0 0 0);
 }
 .twin-m-mechanical-unfold-enter-from,
 .twin-m-mechanical-unfold-leave-to {
   opacity: 0;
-  transform: scaleX(0.94) scaleY(0.96);
+  transform: scaleX(0.88) scaleY(0.56);
+  clip-path: inset(0 0 58% 0);
 }
 
-/* FX03: sidebar-slide-left / right */
+/* FX03: sidebar-slide-left / right — directional lateral glide from viewport edge */
 .twin-m-sidebar-slide-left-enter-active,
 .twin-m-sidebar-slide-left-leave-active,
 .twin-m-sidebar-slide-right-enter-active,
 .twin-m-sidebar-slide-right-leave-active {
   transition:
-    opacity var(--twin-motion-panel) var(--twin-ease-hud),
-    transform var(--twin-motion-panel) var(--twin-ease-hud);
+    opacity calc(300ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform calc(300ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)) !important;
+  will-change: opacity, transform;
 }
 .twin-m-sidebar-slide-left-enter-from,
 .twin-m-sidebar-slide-left-leave-to {
   opacity: 0;
-  transform: translateX(-20px);
+  transform: translateX(-64px);
 }
 .twin-m-sidebar-slide-right-enter-from,
 .twin-m-sidebar-slide-right-leave-to {
   opacity: 0;
-  transform: translateX(20px);
+  transform: translateX(64px);
 }
 
-/* FX08: module-switch */
+/* FX08: module-switch — peer relay (old glides left, new enters from right) */
 .twin-m-module-switch-enter-active,
 .twin-m-module-switch-leave-active {
   transition:
-    opacity var(--twin-motion-mode) var(--twin-ease-hud),
-    transform var(--twin-motion-mode) var(--twin-ease-hud);
+    opacity calc(240ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform calc(240ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)) !important;
+  will-change: opacity, transform;
 }
 .twin-m-module-switch-enter-from {
   opacity: 0;
-  transform: translateX(6px);
+  transform: translateX(30px) scale(0.985);
 }
 .twin-m-module-switch-leave-to {
   opacity: 0;
-  transform: translateX(-6px);
+  transform: translateX(-30px) scale(0.985);
 }
 
-/* FX09: state-fade */
+/* FX09: state-fade — strictly in-place crossfade (zero spatial shift) */
 .twin-m-state-fade-enter-active,
 .twin-m-state-fade-leave-active {
-  transition: opacity 180ms var(--twin-ease-hud);
+  transition:
+    opacity calc(260ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)),
+    filter calc(260ms * var(--twin-motion-scale, 1)) var(--twin-ease-hud, cubic-bezier(0.22, 1, 0.36, 1)) !important;
+  will-change: opacity, filter;
 }
 .twin-m-state-fade-enter-from,
 .twin-m-state-fade-leave-to {
   opacity: 0;
+  filter: blur(2px);
 }
 </style>

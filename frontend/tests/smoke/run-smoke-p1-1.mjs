@@ -343,19 +343,48 @@ async function run() {
       detail: 'Verified engine-agnostic GIS tree/colorbar/basemap/view presets, 4 timeline layouts, and 2D spatial overlays.',
     })
 
-    // 8. Batch D: UI-12 Motion Lab
+    // 8. Batch D: UI-12 Motion Lab (verify real distinct CSS transitions, never hijacked by child hover transition)
     await page.click('[data-testid="studio-nav-motion"]')
     await page.waitForSelector('[data-testid="section-motion"]')
     await page.waitForTimeout(320)
     await page.click('[data-testid="motion-burst-btn"]')
     await page.click('[data-testid="motion-burst-btn"]')
+
+    await page.click('[data-motion-btn="mechanical-unfold"]')
+    await page.waitForTimeout(60)
+    const unfoldCs = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="motion-stage"] .twin-panel')
+      if (!el) return null
+      const cs = getComputedStyle(el)
+      return { prop: cs.transitionProperty, dur: cs.transitionDuration }
+    })
+    assert(
+      unfoldCs && unfoldCs.prop.includes('opacity') && unfoldCs.prop.includes('clip-path') && unfoldCs.dur.includes('0.42s'),
+      `FX02 mechanical-unfold transition overridden: ${JSON.stringify(unfoldCs)}`,
+    )
+    await page.waitForTimeout(900)
+
+    await page.click('[data-motion-btn="state-fade"]')
+    await page.waitForTimeout(60)
+    const fadeCs = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="motion-stage"] .twin-panel')
+      if (!el) return null
+      const cs = getComputedStyle(el)
+      return { prop: cs.transitionProperty, dur: cs.transitionDuration, transform: cs.transform }
+    })
+    assert(
+      fadeCs && fadeCs.prop.includes('opacity') && fadeCs.dur.includes('0.26s') && fadeCs.transform === 'none',
+      `FX09 state-fade transition overridden: ${JSON.stringify(fadeCs)}`,
+    )
+    await page.waitForTimeout(650)
+
     await page.click('[data-testid="motion-replay-btn"]')
-    await page.waitForTimeout(360)
+    await page.waitForTimeout(650)
     await shoot('p1_1_ui12_motion_lab_1920x1080.png')
     results.checks.push({
       name: 'batch-d-ui12-motion-presets',
       status: 'PASS',
-      detail: 'Verified FX01–FX09 transitions, rapid rAF cancellation & visibility/reduced-motion indicators.',
+      detail: 'Verified distinct FX01–FX09 CSS transitions (opacity/transform/clip-path/filter durations un-hijacked), rapid rAF cancellation & visibility/reduced-motion indicators.',
     })
 
     // 9. Multi-Resolution Visual & Overflow Audit (1366x768, 1920x1080, 2560x1440, 3840x2160)

@@ -36,3 +36,4 @@
 - **已修复 #2**：`TwinPanel` 解耦 `TwinPanelFrame` 后旧版类名 `.twin-panel__frame` 兼容性 — 已补充双类名 `twin-panel-frame twin-panel__frame`，4 项既有单元测试全部恢复通过。
 - **已修复 #3**：`TwinSwitch` 滑块未盖住背面文字、`TwinSlider` 小数区间中位刻度取整、`GisShowcase` 窄列面板标题截断 — 均已修复并二次截图视觉复核确认。
 - **已修复 #4**：`run-smoke-p1.mjs` 因 UI-10 新增多形态时间轴展示触发 Playwright strict-mode 定位冲突 — 已更新为 `.first()` 并验证 P1 全部 9/9 回归用例通过。
+- **已修复 #5（用户实测反馈）**：`TwinMotion.vue` 原使用 `<style scoped>` 且被子组件 `TwinPanel.vue` 的 `transition: transform 0.15s` 样式覆盖，导致 `opacity` 瞬切、所有动效时长被压成 `0.15s` 且 `FX09` 完全无过渡 — 已改为严格 `.twin-m-*` 命名空间的非 scoped 样式并保护激活态 `transition`，拉开 `FX01/02/03/08/09` 轨迹区分度，并在 Studio 动效实验室增加 `0.35× 慢放对照` 与 `run-smoke-p1-1.mjs` 实测计算样式断言。

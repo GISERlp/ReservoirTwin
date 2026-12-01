@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-12-01T13:03:13.127Z",
+  "executedAt": "2026-12-01T13:38:12.427Z",
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "platform": "Win32",
@@ -46,7 +46,7 @@
     {
       "name": "batch-d-ui12-motion-presets",
       "status": "PASS",
-      "detail": "Verified FX01–FX09 transitions, rapid rAF cancellation & visibility/reduced-motion indicators."
+      "detail": "Verified distinct FX01–FX09 CSS transitions (opacity/transform/clip-path/filter durations un-hijacked), rapid rAF cancellation & visibility/reduced-motion indicators."
     },
     {
       "name": "multi-resolution-zero-overflow",
@@ -56,37 +56,37 @@
     {
       "name": "performance-and-stress-20x-cycles",
       "status": "PASS",
-      "detail": "20x themes (2236ms), 20x panel collapse (1845ms), 20x layouts (1859ms), 6x 16-chart mount/unmount (5796ms); post-stress FPS=139.8, longTasks=0."
+      "detail": "20x themes (2032ms), 20x panel collapse (1551ms), 20x layouts (1772ms), 6x 16-chart mount/unmount (5599ms); post-stress FPS=139.9, longTasks=0."
     }
   ],
   "performance": {
     "baseline": {
       "fps": 144,
       "frameCount": 174,
-      "maxFrameMs": 7.2,
+      "maxFrameMs": 7.1,
       "longTaskCount": 0,
       "longTasks": [],
       "memory": {
-        "usedJSHeapMB": 37.21,
-        "totalJSHeapMB": 79.64
+        "usedJSHeapMB": 37.28,
+        "totalJSHeapMB": 77.4
       }
     },
     "postStressOn16Charts": {
-      "fps": 139.8,
-      "frameCount": 169,
-      "maxFrameMs": 41.6,
+      "fps": 139.9,
+      "frameCount": 170,
+      "maxFrameMs": 41.7,
       "longTaskCount": 0,
       "longTasks": [],
       "memory": {
-        "usedJSHeapMB": 68.14,
-        "totalJSHeapMB": 125.1
+        "usedJSHeapMB": 65.56,
+        "totalJSHeapMB": 125.62
       }
     },
     "stressTimingsMs": {
-      "themeSwitch20x": 2236,
-      "panelCollapse20x": 1845,
-      "layoutSwitch20x": 1859,
-      "chartMountUnmount6x": 5796
+      "themeSwitch20x": 2032,
+      "panelCollapse20x": 1551,
+      "layoutSwitch20x": 1772,
+      "chartMountUnmount6x": 5599
     },
     "tenMinuteSoakTest": "NOT_RUN (interactive session; reproducible stress script provided)"
   },

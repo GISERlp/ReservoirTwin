@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Play, RefreshCw } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { AlertTriangle, Play, RefreshCw } from '@lucide/vue'
 import {
   TWIN_MOTION_PRESETS,
   TwinButton,
@@ -19,27 +19,70 @@ const { isPageHidden } = useVisibilityPause()
 
 const activePreset = ref<TwinMotionPresetId>('panel-fade')
 const replayTick = ref(0)
-const stageVisible = ref(true)
+const slowMotion = ref(false)
 const panelCollapsed = ref(false)
 const borderFlow = ref(true)
 const tweenNum = ref(1248.6)
 const rapidCount = ref(0)
 const statePhase = ref<'ready' | 'loading' | 'error'>('ready')
 
-const motionPreviewPresets: { id: TwinMotionPresetId; label: string }[] = [
-  { id: 'panel-fade', label: 'FX01 面板渐入' },
-  { id: 'mechanical-unfold', label: 'FX02 机械展开' },
-  { id: 'sidebar-slide-left', label: 'FX03 侧栏滑入' },
-  { id: 'module-switch', label: 'FX08 模块切换' },
-  { id: 'state-fade', label: 'FX09 状态交接' },
+interface PresetOption {
+  id: TwinMotionPresetId
+  code: string
+  label: string
+  trajectory: string
+}
+
+const motionPreviewPresets: PresetOption[] = [
+  {
+    id: 'panel-fade',
+    code: 'FX01',
+    label: 'FX01 面板渐入',
+    trajectory: '垂直上浮 +18px → 0px + 透明度平滑淡入（320ms）',
+  },
+  {
+    id: 'mechanical-unfold',
+    code: 'FX02',
+    label: 'FX02 机械展开',
+    trajectory: '顶缘轴心舱门展开：scale(0.88, 0.56) + clip-path 自上而下解锁（420ms）',
+  },
+  {
+    id: 'sidebar-slide-left',
+    code: 'FX03-L',
+    label: 'FX03 左栏滑入',
+    trajectory: '从左视口外 X -64px 水平推入（300ms）',
+  },
+  {
+    id: 'sidebar-slide-right',
+    code: 'FX03-R',
+    label: 'FX03 右栏滑入',
+    trajectory: '从右视口外 X +64px 水平推入（300ms）',
+  },
+  {
+    id: 'module-switch',
+    code: 'FX08',
+    label: 'FX08 模块切换',
+    trajectory: '接力式横移：旧态左出 -30px → 新态右入 +30px + 微缩放（240ms）',
+  },
+  {
+    id: 'state-fade',
+    code: 'FX09',
+    label: 'FX09 状态交接',
+    trajectory: '严格原地零位移：仅透明度 + 2px 轻柔焦交接（260ms）',
+  },
 ]
+
+const activeMeta = computed(
+  () => motionPreviewPresets.find((p) => p.id === activePreset.value) ?? motionPreviewPresets[0],
+)
+
+function selectPreset(id: TwinMotionPresetId) {
+  activePreset.value = id
+  replayTick.value += 1
+}
 
 function replayTransition() {
   replayTick.value += 1
-  stageVisible.value = false
-  setTimeout(() => {
-    stageVisible.value = true
-  }, 40)
 }
 
 function burstNumberUpdate() {
@@ -57,8 +100,8 @@ function cycleState() {
 <template>
   <div class="motion-showcase" data-testid="section-motion">
     <TwinPanel
-      title="UI-12 · TwinUI 公共动效预设实验室（纯 CSS/SVG/Vue Transition/rAF · 零 GSAP 依赖）"
-      subtitle="统一 duration/easing tokens，全面支持 prefers-reduced-motion、快速重复触发中断与后台标签自动暂停"
+      title="UI-12 · TwinUI 公共动效预设实验室（零 GSAP 依赖）"
+      subtitle="纯 CSS/SVG/Vue Transition/rAF · 支持降级动效与快速触发中断"
       frame-style="P04"
       title-style="T06"
       :animated="borderFlow"
@@ -83,38 +126,61 @@ function cycleState() {
         <!-- Left: Interactive Transition Sandbox -->
         <div class="lab-box">
           <div class="lab-bar">
-            <TwinButton
-              v-for="p in motionPreviewPresets"
-              :key="p.id"
-              variant="wireframe"
-              size="sm"
-              :selected="activePreset === p.id"
-              @click="activePreset = p.id; replayTransition()"
-            >
-              {{ p.label }}
-            </TwinButton>
-            <TwinButton variant="chamfer" size="sm" data-testid="motion-replay-btn" @click="replayTransition">
-              <template #icon><Play :size="12" /></template>
-              重放动效
-            </TwinButton>
+            <div class="preset-pills">
+              <TwinButton
+                v-for="p in motionPreviewPresets"
+                :key="p.id"
+                variant="wireframe"
+                size="sm"
+                :selected="activePreset === p.id"
+                :data-motion-btn="p.id"
+                @click="selectPreset(p.id)"
+              >
+                {{ p.label }}
+              </TwinButton>
+            </div>
+            <div class="lab-bar-actions">
+              <TwinSwitch v-model="slowMotion" label="0.35× 慢放对照" size="sm" />
+              <TwinButton variant="chamfer" size="sm" data-testid="motion-replay-btn" @click="replayTransition">
+                <template #icon><Play :size="12" /></template>
+                重放动效
+              </TwinButton>
+            </div>
           </div>
 
-          <div class="stage-area">
-            <TwinMotion :preset="activePreset">
+          <div class="trajectory-strip twin-tabular">
+            <span class="trajectory-code">{{ activeMeta.code }}</span>
+            <span>{{ activeMeta.trajectory }}</span>
+            <span class="trajectory-speed">{{ slowMotion ? '慢放 0.35×' : '实时 1.0×' }}</span>
+          </div>
+
+          <div
+            class="stage-area"
+            :style="{ '--twin-motion-scale': slowMotion ? '2.8' : '1' }"
+            data-testid="motion-stage"
+          >
+            <TwinMotion :preset="activePreset" mode="out-in">
               <TwinPanel
-                v-if="stageVisible"
                 :key="`${activePreset}-${replayTick}`"
-                :title="`当前演示：${activePreset}`"
+                :title="`当前演示：${activeMeta.label} (${activePreset})`"
                 frame-style="P03"
                 title-style="T04"
+                :badge="`#${replayTick + 1}`"
                 :animated="borderFlow"
                 collapsible
                 v-model:collapsed="panelCollapsed"
                 :loading="statePhase === 'loading'"
               >
-                <p class="lab-note">
-                  可快速连点上方“重放动效”或折叠按钮，观察 Vue Transition 中断前序过渡并无缝衔接。
-                </p>
+                <TwinMotion preset="state-fade" mode="out-in">
+                  <div v-if="statePhase === 'error'" key="err" class="state-alert">
+                    <AlertTriangle :size="15" aria-hidden="true" />
+                    <span>FX09 模拟可恢复异常态：数据源心跳超时，支持原地无位移淡入恢复。</span>
+                  </div>
+                  <p v-else key="ok" class="lab-note">
+                    点击上方不同动效按钮或“重放动效”即可直接对比离场与入场轨迹；开启“0.35× 慢放对照”可逐帧观察展开、滑入与交接差异。
+                  </p>
+                </TwinMotion>
+
                 <template #footer>
                   <div class="foot-actions">
                     <TwinButton variant="wireframe" size="sm" @click="panelCollapsed = !panelCollapsed">
@@ -193,7 +259,19 @@ function cycleState() {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.preset-pills {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
+}
+
+.lab-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .lab-title {
@@ -202,11 +280,41 @@ function cycleState() {
   color: var(--twin-color-highlight);
 }
 
+.trajectory-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  font-size: 11.5px;
+  color: var(--twin-color-text);
+  background: rgba(var(--twin-color-accent-rgb), 0.08);
+  border-left: 2px solid var(--twin-color-accent);
+}
+
+.trajectory-code {
+  padding: 1px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--twin-color-on-accent);
+  background: var(--twin-color-accent);
+}
+
+.trajectory-speed {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--twin-color-highlight);
+  white-space: nowrap;
+}
+
 .stage-area {
-  min-height: 165px;
+  min-height: 190px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  overflow: hidden;
+  border: 1px dashed rgba(var(--twin-color-structure-rgb), 0.85);
+  background: radial-gradient(circle at 50% 50%, rgba(var(--twin-color-accent-rgb), 0.05), transparent 72%);
 }
 
 .lab-note {
@@ -214,6 +322,17 @@ function cycleState() {
   font-size: 12.5px;
   color: var(--twin-color-muted);
   line-height: 1.55;
+}
+
+.state-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--twin-color-danger);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.1);
 }
 
 .foot-actions {
