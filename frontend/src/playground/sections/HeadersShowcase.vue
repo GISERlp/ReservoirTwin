@@ -74,8 +74,8 @@ async function copyCode() {
 <template>
   <div class="headers-showcase" data-testid="section-headers">
     <TwinPanel
-      title="UI-02 顶部标题栏十三款风格库（4 全幅科技翼 + 6 简约居中 + 3 左锚定/分栏）"
-      subtitle="完整保留克制简约系，新增 4 款左右全幅科技翼（自动感知左右槽位宽距、零碰撞），全部基于 1:1 像素级一体化 SVG 并实时跟随换肤"
+      title="UI-02 顶部标题栏十三款风格库（4 全幅对称双翼 + 6 简约居中 + 3 左锚定/分栏）"
+      subtitle="严格还原 UI-02 / H-C03 设计稿：4 款全幅科技双翼 100% 左右镜像对称（不受左右内容宽窄破坏），完整保留 6 款简约系与 3 款分栏系，实时跟随换肤"
       variant="structural"
       badge="13 STYLES"
     >

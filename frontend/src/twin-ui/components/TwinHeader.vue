@@ -8,15 +8,21 @@ const uid = useId()
 const ids = {
   hullBg: `hdr-hull-${uid}`,
   metal: `hdr-metal-${uid}`,
+  steelBevel: `hdr-steel-${uid}`,
+  wingTray: `hdr-wing-${uid}`,
   pillar: `hdr-pillar-${uid}`,
   coreGlow: `hdr-glow-${uid}`,
+  coreBloom: `hdr-bloom-${uid}`,
+  jointGlow: `hdr-jglow-${uid}`,
   leftGlow: `hdr-lglow-${uid}`,
   beam: `hdr-beam-${uid}`,
   railL: `hdr-rail-l-${uid}`,
   railR: `hdr-rail-r-${uid}`,
   barGrad: `hdr-bar-${uid}`,
   gridPat: `hdr-grid-${uid}`,
+  techGrid: `hdr-tgrid-${uid}`,
   softGlow: `hdr-f-glow-${uid}`,
+  wideGlow: `hdr-f-wide-${uid}`,
 }
 
 export interface TwinHeaderProps {
@@ -44,13 +50,11 @@ const props = withDefaults(defineProps<TwinHeaderProps>(), {
 
 const headerRef = ref<HTMLElement | null>(null)
 const brandRef = ref<HTMLElement | null>(null)
-const leftRef = ref<HTMLElement | null>(null)
 const rightRef = ref<HTMLElement | null>(null)
 
 const boxW = ref(1560)
 const boxH = ref(72)
 const brandW = ref(420)
-const leftW = ref(0)
 const rightW = ref(340)
 
 let resizeObserver: ResizeObserver | null = null
@@ -69,7 +73,6 @@ function measure() {
       brandW.value = Math.round(r.width)
     }
   }
-  leftW.value = leftRef.value ? Math.round(leftRef.value.getBoundingClientRect().width) : 0
   rightW.value = rightRef.value ? Math.round(rightRef.value.getBoundingClientRect().width) : 0
 }
 
@@ -79,7 +82,6 @@ function bindObserver() {
   resizeObserver = new ResizeObserver(() => measure())
   if (headerRef.value) resizeObserver.observe(headerRef.value)
   if (brandRef.value) resizeObserver.observe(brandRef.value)
-  if (leftRef.value) resizeObserver.observe(leftRef.value)
   if (rightRef.value) resizeObserver.observe(rightRef.value)
 }
 
@@ -88,7 +90,7 @@ onMounted(() => {
   bindObserver()
 })
 
-watch([headerRef, brandRef, leftRef, rightRef], () => {
+watch([headerRef, brandRef, rightRef], () => {
   bindObserver()
   measure()
 }, { flush: 'post' })
@@ -105,25 +107,35 @@ const isCentered = computed(
     props.variant !== 'beacon-deck',
 )
 
+const isWingTech = computed(
+  () =>
+    props.variant === 'wing-armada' ||
+    props.variant === 'telemetry-circuit' ||
+    props.variant === 'radar-horizon' ||
+    props.variant === 'cyber-turbine',
+)
+
 const hasMetaRight = computed(() => Boolean(props.timestamp || props.statusLabel || props.status))
 
 /**
- * 1:1 Pixel-Exact Geometry Model (Zero stretching, zero rectangular div seams!)
- * Every polygon, bevel, rivet, conduit, and volumetric glow shares exact pixel coordinates.
+ * 1:1 Pixel-Exact Geometry Model (100% Mirror-Symmetrical about cx, zero rectangular seams!)
+ * Every centered wing architecture satisfies xLeft + xRight === W strictly, independent of slot widths.
  */
 const geom = computed(() => {
   const W = Math.max(480, boxW.value)
   const H = Math.max(54, boxH.value)
   const cx = Math.round(W / 2)
-  const midY = Math.round(H * 0.48)
-  const topY = 3
+  const topY = H <= 62 ? 5 : 6
+  const wingTop = H <= 62 ? 10 : 12
+  const wingBot = H - 14
+  const midY = Math.round((wingTop + wingBot) / 2)
   const railY = H - 14
   const floorY = H - 5
 
-  // Centered core half-width adapts organically to real title width
-  const half = Math.round(Math.min(W * 0.34, Math.max(150, brandW.value / 2 + 40)))
+  // Centered core half-width adapts organically to real title width; L + R === W strictly!
+  const half = Math.round(Math.min(W * 0.31, Math.max(162, brandW.value / 2 + 42)))
   const L = cx - half
-  const R = cx + half
+  const R = W - L
 
   // Left-anchored forged chassis width adapts organically to real left brand width
   const leftEnd = Math.round(Math.min(W * 0.44, Math.max(260, brandW.value + 66)))
@@ -131,21 +143,14 @@ const geom = computed(() => {
   const bayL = leftEnd + 28
   const bayR = Math.max(bayL + 80, rightStart - 16)
 
-  // Open wing safe spans for full-span sci-fi wing styles (never collide with #left or #right slots!)
-  const wL0 = leftW.value > 4 ? Math.min(L - 44, 22 + leftW.value + 16) : 26
-  const wL1 = L - 40
-  const wLSpan = Math.max(0, wL1 - wL0)
-
-  const wR0 = R + 40
-  const wR1 = rightW.value > 4 ? Math.max(wR0, W - 22 - rightW.value - 16) : W - 26
-  const wRSpan = Math.max(0, wR1 - wR0)
-
   return {
     W,
     H,
     cx,
-    midY,
     topY,
+    wingTop,
+    wingBot,
+    midY,
     railY,
     floorY,
     half,
@@ -155,86 +160,7 @@ const geom = computed(() => {
     rightStart,
     bayL,
     bayR,
-    wL0,
-    wL1,
-    wLSpan,
-    wR0,
-    wR1,
-    wRSpan,
   }
-})
-
-/** Dynamically generated 1:1 chevron positions filling each open wing naturally */
-const armadaChevrons = computed(() => {
-  const { wL0, wL1, wLSpan, wR0, wR1, wRSpan } = geom.value
-  const left: { x: number; opacity: number }[] = []
-  const right: { x: number; opacity: number }[] = []
-
-  if (wLSpan >= 60) {
-    const reserveOuter = wLSpan >= 230 ? 84 : 18
-    const usable = Math.max(0, wLSpan - reserveOuter - 16)
-    const count = Math.min(12, Math.max(3, Math.floor(usable / 19)))
-    for (let i = 0; i < count; i += 1) {
-      const x = wL1 - 14 - i * 18
-      if (x <= wL0 + reserveOuter) break
-      left.push({ x, opacity: Number((0.82 - (i / Math.max(1, count)) * 0.56).toFixed(2)) })
-    }
-  }
-  if (wRSpan >= 60) {
-    const reserveOuter = wRSpan >= 230 ? 84 : 18
-    const usable = Math.max(0, wRSpan - reserveOuter - 16)
-    const count = Math.min(12, Math.max(3, Math.floor(usable / 19)))
-    for (let i = 0; i < count; i += 1) {
-      const x = wR0 + 14 + i * 18
-      if (x >= wR1 - reserveOuter) break
-      right.push({ x, opacity: Number((0.82 - (i / Math.max(1, count)) * 0.56).toFixed(2)) })
-    }
-  }
-  return { left, right }
-})
-
-/** 1:1 Aerospace HUD ruler calibration ticks along left & right wing horizons */
-const horizonTicks = computed(() => {
-  const { wL0, wL1, wLSpan, wR0, wR1, wRSpan } = geom.value
-  const ticks: { x: number; major: boolean }[] = []
-  if (wLSpan >= 48) {
-    for (let x = wL1 - 8, idx = 0; x >= wL0 + 8; x -= 12, idx += 1) {
-      ticks.push({ x, major: idx % 5 === 0 })
-    }
-  }
-  if (wRSpan >= 48) {
-    for (let x = wR0 + 8, idx = 0; x <= wR1 - 8; x += 12, idx += 1) {
-      ticks.push({ x, major: idx % 5 === 0 })
-    }
-  }
-  return ticks
-})
-
-/** Symmetrical hydraulic turbine telemetry wave bars for H-13 Cyber Turbine */
-const turbineBars = computed(() => {
-  const { wL0, wL1, wLSpan, wR0, wR1, wRSpan } = geom.value
-  const pattern = [24, 18, 28, 14, 22, 30, 16, 20, 12, 24, 15, 19, 11, 16, 13, 21, 14, 18, 10, 15]
-  const left: { x: number; h: number; opacity: number }[] = []
-  const right: { x: number; h: number; opacity: number }[] = []
-  if (wLSpan >= 56) {
-    const reserveOuter = wLSpan >= 210 ? 64 : 14
-    const maxBars = Math.max(4, Math.floor((wLSpan - reserveOuter - 14) / 11))
-    let idx = 0
-    for (let x = wL1 - 12; x >= wL0 + reserveOuter && idx < maxBars; x -= 11, idx += 1) {
-      const fade = Math.max(0.22, 0.88 - (idx / Math.max(1, maxBars)) * 0.62)
-      left.push({ x, h: pattern[idx % pattern.length], opacity: Number(fade.toFixed(2)) })
-    }
-  }
-  if (wRSpan >= 56) {
-    const reserveOuter = wRSpan >= 210 ? 64 : 14
-    const maxBars = Math.max(4, Math.floor((wRSpan - reserveOuter - 14) / 11))
-    let idx = 0
-    for (let x = wR0 + 10; x <= wR1 - reserveOuter - 5 && idx < maxBars; x += 11, idx += 1) {
-      const fade = Math.max(0.22, 0.88 - (idx / Math.max(1, maxBars)) * 0.62)
-      right.push({ x, h: pattern[idx % pattern.length], opacity: Number(fade.toFixed(2)) })
-    }
-  }
-  return { left, right }
 })
 
 const matrixOffsets = [12, 20, 28, 36, 44, 52]
@@ -250,6 +176,7 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
       `twin-header--${variant}`,
       {
         'twin-header--centered': isCentered,
+        'twin-header--wing-tech': isWingTech,
         'twin-header--left-split': !isCentered,
         'twin-header--compact': compact,
         'twin-header--animated': animated,
@@ -272,14 +199,29 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
     >
       <defs>
         <linearGradient :id="ids.hullBg" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" style="stop-color: var(--twin-color-canvas); stop-opacity: 0.94" />
-          <stop offset="100%" style="stop-color: var(--twin-color-bg); stop-opacity: 0.88" />
+          <stop offset="0%" style="stop-color: var(--twin-color-canvas); stop-opacity: 0.96" />
+          <stop offset="100%" style="stop-color: var(--twin-color-bg); stop-opacity: 0.92" />
         </linearGradient>
 
         <linearGradient :id="ids.metal" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" style="stop-color: var(--twin-color-panel-elevated); stop-opacity: 0.98" />
-          <stop offset="54%" style="stop-color: var(--twin-color-panel); stop-opacity: 0.96" />
+          <stop offset="48%" style="stop-color: var(--twin-color-panel); stop-opacity: 0.96" />
           <stop offset="100%" style="stop-color: var(--twin-color-bg); stop-opacity: 0.98" />
+        </linearGradient>
+
+        <!-- Brushed 3D machined steel bevel gradient (gives real metallic thickness!) -->
+        <linearGradient :id="ids.steelBevel" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color: var(--twin-color-highlight); stop-opacity: 0.36" />
+          <stop offset="16%" style="stop-color: var(--twin-color-panel-elevated); stop-opacity: 0.98" />
+          <stop offset="56%" style="stop-color: var(--twin-color-structure); stop-opacity: 0.96" />
+          <stop offset="100%" style="stop-color: var(--twin-color-bg); stop-opacity: 0.98" />
+        </linearGradient>
+
+        <!-- Recessed dark metallic left/right wing tray fill -->
+        <linearGradient :id="ids.wingTray" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color: var(--twin-color-panel-elevated); stop-opacity: 0.68" />
+          <stop offset="50%" style="stop-color: var(--twin-color-canvas); stop-opacity: 0.82" />
+          <stop offset="100%" style="stop-color: var(--twin-color-panel); stop-opacity: 0.78" />
         </linearGradient>
 
         <linearGradient :id="ids.pillar" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -288,10 +230,25 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
           <stop offset="100%" style="stop-color: var(--twin-color-bg); stop-opacity: 0.98" />
         </linearGradient>
 
-        <!-- Seamless polygon-clipped volumetric core aura (replaces rectangular CSS div glow!) -->
+        <!-- Seamless polygon-clipped volumetric core aura -->
         <radialGradient :id="ids.coreGlow" cx="50%" cy="100%" r="62%" fx="50%" fy="98%">
           <stop offset="0%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.34" />
           <stop offset="46%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.12" />
+          <stop offset="100%" style="stop-color: var(--twin-color-accent); stop-opacity: 0" />
+        </radialGradient>
+
+        <!-- Richer multi-stop atmospheric bottom bloom for architectural full-wing styles -->
+        <radialGradient :id="ids.coreBloom" cx="50%" cy="100%" r="68%" fx="50%" fy="98%">
+          <stop offset="0%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.44" />
+          <stop offset="36%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.18" />
+          <stop offset="72%" style="stop-color: var(--twin-color-primary); stop-opacity: 0.06" />
+          <stop offset="100%" style="stop-color: var(--twin-color-accent); stop-opacity: 0" />
+        </radialGradient>
+
+        <!-- Soft luminous sheen at symmetrical shoulder joints -->
+        <radialGradient :id="ids.jointGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.42" />
+          <stop offset="55%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.12" />
           <stop offset="100%" style="stop-color: var(--twin-color-accent); stop-opacity: 0" />
         </radialGradient>
 
@@ -311,15 +268,15 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
         </linearGradient>
 
         <linearGradient :id="ids.railL" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.08" />
-          <stop offset="55%" style="stop-color: var(--twin-color-highlight); stop-opacity: 0.45" />
-          <stop offset="100%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.92" />
+          <stop offset="0%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.12" />
+          <stop offset="55%" style="stop-color: var(--twin-color-highlight); stop-opacity: 0.52" />
+          <stop offset="100%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.95" />
         </linearGradient>
 
         <linearGradient :id="ids.railR" x1="100%" y1="0%" x2="0%" y2="0%">
-          <stop offset="0%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.08" />
-          <stop offset="55%" style="stop-color: var(--twin-color-highlight); stop-opacity: 0.45" />
-          <stop offset="100%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.92" />
+          <stop offset="0%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.12" />
+          <stop offset="55%" style="stop-color: var(--twin-color-highlight); stop-opacity: 0.52" />
+          <stop offset="100%" style="stop-color: var(--twin-color-accent); stop-opacity: 0.95" />
         </linearGradient>
 
         <linearGradient :id="ids.barGrad" x1="0%" y1="100%" x2="0%" y2="0%">
@@ -332,8 +289,20 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
           <circle cx="2" cy="2" r="0.85" fill="var(--twin-color-highlight)" fill-opacity="0.14" />
         </pattern>
 
+        <pattern :id="ids.techGrid" width="14" height="14" patternUnits="userSpaceOnUse">
+          <path d="M 14 0 L 0 0 0 14" fill="none" stroke="var(--twin-color-highlight)" stroke-opacity="0.07" stroke-width="0.8" />
+        </pattern>
+
         <filter :id="ids.softGlow" filterUnits="userSpaceOnUse" x="0" y="0" :width="geom.W" :height="geom.H">
-          <feGaussianBlur stdDeviation="2.6" result="blur" />
+          <feGaussianBlur stdDeviation="2.4" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <filter :id="ids.wideGlow" filterUnits="userSpaceOnUse" x="0" y="0" :width="geom.W" :height="geom.H">
+          <feGaussianBlur stdDeviation="4.8" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
@@ -342,479 +311,661 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
       </defs>
 
       <!-- =========================================================
-           H-10: WING ARMADA — Full-Span Armored Wing Pods + Kinetic Chevron Arrays
+           H-10: CROWN WING DECK — Faithful to Mockup UI-02 #01 Crown Spine
+           100% Mirror-Symmetrical (xLeft + xRight === W strictly!)
            ========================================================= -->
       <g v-if="variant === 'wing-armada'">
-        <!-- Full-width stepped battleship hull -->
+        <!-- Full-width stepped chassis hull -->
         <polygon
-          :points="`0,0 ${geom.W},0 ${geom.W},${geom.railY - 4} ${geom.W - 18},${geom.railY + 2} ${geom.R + 34},${geom.railY + 2} ${geom.R + 14},${geom.floorY} ${geom.L - 14},${geom.floorY} ${geom.L - 34},${geom.railY + 2} 18,${geom.railY + 2} 0,${geom.railY - 4}`"
+          :points="`0,0 ${geom.W},0 ${geom.W},${geom.wingBot + 2} ${geom.W - 18},${geom.wingBot + 7} ${geom.R + 36},${geom.wingBot + 7} ${geom.R + 14},${geom.floorY + 2} ${geom.L - 14},${geom.floorY + 2} ${geom.L - 36},${geom.wingBot + 7} 18,${geom.wingBot + 7} 0,${geom.wingBot + 2}`"
           :fill="`url(#${ids.hullBg})`"
         />
         <line x1="0" y1="0.5" :x2="geom.W" y2="0.5" stroke="var(--hdr-rim-hi)" stroke-width="1" />
 
-        <!-- Far-left & far-right armored corner claw brackets (strictly inside 16px outer margin) -->
-        <polygon
-          :points="`0,0 18,0 11,14 11,${geom.railY - 8} 16,${geom.railY + 2} 12,${geom.railY + 2} 0,${geom.railY - 4}`"
-          fill="rgba(var(--twin-color-accent-rgb), 0.22)"
-          stroke="var(--twin-color-border-strong)"
-          stroke-width="1"
-        />
-        <polygon
-          :points="`${geom.W},0 ${geom.W - 18},0 ${geom.W - 11},14 ${geom.W - 11},${geom.railY - 8} ${geom.W - 16},${geom.railY + 2} ${geom.W - 12},${geom.railY + 2} ${geom.W},${geom.railY - 4}`"
-          fill="rgba(var(--twin-color-accent-rgb), 0.22)"
-          stroke="var(--twin-color-border-strong)"
-          stroke-width="1"
-        />
-
-        <!-- Left & Right recessed armored wing pods spanning available open wings -->
-        <g v-if="geom.wLSpan >= 60">
+        <!-- Symmetrical Left & Right Beveled Wing Armor Decks (100% Exact Mirrors) -->
+        <g v-if="geom.L > 96">
+          <!-- Left Wing Deck -->
           <polygon
-            :points="`${geom.wL0 + 10},10 ${geom.wL1 - 4},10 ${geom.wL1 + 10},${geom.midY} ${geom.wL1 - 4},${geom.railY - 5} ${geom.wL0 + 10},${geom.railY - 5} ${geom.wL0},${geom.midY}`"
-            fill="rgba(var(--twin-color-panel-rgb), 0.56)"
+            :points="`12,${geom.wingTop} ${geom.L - 56},${geom.wingTop} ${geom.L - 32},${geom.wingBot} 20,${geom.wingBot} 12,${geom.wingBot - 8}`"
+            :fill="`url(#${ids.wingTray})`"
             stroke="var(--twin-color-border-subtle)"
+            stroke-width="1.15"
+          />
+          <line :x1="14" :y1="geom.wingTop + 0.6" :x2="geom.L - 57" :y2="geom.wingTop + 0.6" stroke="var(--hdr-rim-hi)" stroke-width="1" />
+          <!-- Left outer metallic corner accent -->
+          <polyline
+            :points="`12,${geom.wingTop + 14} 12,${geom.wingTop} 30,${geom.wingTop}`"
+            fill="none"
+            stroke="var(--twin-color-accent)"
+            stroke-opacity="0.72"
+            stroke-width="1.5"
+          />
+          <polyline
+            :points="`12,${geom.wingBot - 12} 12,${geom.wingBot - 8} 20,${geom.wingBot} 42,${geom.wingBot}`"
+            fill="none"
+            stroke="var(--twin-color-accent)"
+            stroke-opacity="0.48"
+            stroke-width="1.3"
+          />
+
+          <!-- Right Wing Deck (Exact Mirror) -->
+          <polygon
+            :points="`${geom.W - 12},${geom.wingTop} ${geom.R + 56},${geom.wingTop} ${geom.R + 32},${geom.wingBot} ${geom.W - 20},${geom.wingBot} ${geom.W - 12},${geom.wingBot - 8}`"
+            :fill="`url(#${ids.wingTray})`"
+            stroke="var(--twin-color-border-subtle)"
+            stroke-width="1.15"
+          />
+          <line :x1="geom.W - 14" :y1="geom.wingTop + 0.6" :x2="geom.R + 57" :y2="geom.wingTop + 0.6" stroke="var(--hdr-rim-hi)" stroke-width="1" />
+          <!-- Right outer metallic corner accent -->
+          <polyline
+            :points="`${geom.W - 12},${geom.wingTop + 14} ${geom.W - 12},${geom.wingTop} ${geom.W - 30},${geom.wingTop}`"
+            fill="none"
+            stroke="var(--twin-color-accent)"
+            stroke-opacity="0.72"
+            stroke-width="1.5"
+          />
+          <polyline
+            :points="`${geom.W - 12},${geom.wingBot - 12} ${geom.W - 12},${geom.wingBot - 8} ${geom.W - 20},${geom.wingBot} ${geom.W - 42},${geom.wingBot}`"
+            fill="none"
+            stroke="var(--twin-color-accent)"
+            stroke-opacity="0.48"
+            stroke-width="1.3"
+          />
+
+          <!-- Symmetrical Angled Wing-Root Shoulder Buttresses (3D Metallic Steel Joints) -->
+          <polygon
+            :points="`${geom.L - 52},${geom.wingTop} ${geom.L - 36},${geom.wingTop} ${geom.L - 14},${geom.floorY - 1} ${geom.L - 30},${geom.floorY - 1}`"
+            :fill="`url(#${ids.steelBevel})`"
+            stroke="var(--twin-color-border-strong)"
             stroke-width="1.1"
           />
-          <line :x1="geom.wL0 + 14" y1="10.5" :x2="geom.wL1 - 8" y2="10.5" stroke="var(--hdr-rim-hi)" stroke-width="1" />
-          <line :x1="geom.wL0 + 14" :y1="geom.railY - 5" :x2="geom.wL1 - 6" :y2="geom.railY - 5" :stroke="`url(#${ids.railL})`" stroke-width="1.4" />
-          <!-- Outer pod tactical conduit + status LEDs filling wide open wing spans cleanly -->
-          <g v-if="geom.wLSpan >= 230">
-            <rect :x="geom.wL0 + 16" :y="geom.midY - 3" width="12" height="6" rx="1" fill="var(--twin-color-accent)" fill-opacity="0.72" />
-            <rect :x="geom.wL0 + 32" :y="geom.midY - 3" width="7" height="6" rx="1" fill="var(--twin-color-accent)" fill-opacity="0.45" />
-            <rect :x="geom.wL0 + 43" :y="geom.midY - 3" width="4" height="6" rx="1" fill="var(--twin-color-highlight)" fill-opacity="0.32" />
-            <line
-              :x1="geom.wL0 + 52"
-              :y1="geom.midY"
-              :x2="Math.max(geom.wL0 + 62, (armadaChevrons.left[armadaChevrons.left.length - 1]?.x ?? geom.wL1 - 60) - 16)"
-              :y2="geom.midY"
-              stroke="var(--twin-color-accent)"
-              stroke-opacity="0.35"
-              stroke-width="1.2"
-              stroke-dasharray="6 4"
+          <polygon
+            :points="`${geom.R + 52},${geom.wingTop} ${geom.R + 36},${geom.wingTop} ${geom.R + 14},${geom.floorY - 1} ${geom.R + 30},${geom.floorY - 1}`"
+            :fill="`url(#${ids.steelBevel})`"
+            stroke="var(--twin-color-border-strong)"
+            stroke-width="1.1"
+          />
+          <!-- Soft luminous shoulder joint blooms -->
+          <ellipse :cx="geom.L - 26" :cy="geom.midY + 6" rx="28" ry="18" :fill="`url(#${ids.jointGlow})`" />
+          <ellipse :cx="geom.R + 26" :cy="geom.midY + 6" rx="28" ry="18" :fill="`url(#${ids.jointGlow})`" />
+
+          <!-- Glowing inner diagonal seams interlocking wings into center hexagon -->
+          <line
+            :x1="geom.L - 52"
+            :y1="geom.wingTop"
+            :x2="geom.L - 30"
+            :y2="geom.floorY - 1"
+            stroke="var(--twin-color-accent)"
+            stroke-width="1.6"
+            stroke-opacity="0.78"
+            :filter="`url(#${ids.softGlow})`"
+          />
+          <line
+            :x1="geom.R + 52"
+            :y1="geom.wingTop"
+            :x2="geom.R + 30"
+            :y2="geom.floorY - 1"
+            stroke="var(--twin-color-accent)"
+            stroke-width="1.6"
+            stroke-opacity="0.78"
+            :filter="`url(#${ids.softGlow})`"
+          />
+
+          <!-- Symmetrical Lower Outer Wing Slit Arrays (5 mirrored glowing slits on each side!) -->
+          <g v-for="i in 5" :key="`h10-slit-${i}`">
+            <polygon
+              :points="`${geom.L - 44 - i * 9},${geom.wingBot + 2} ${geom.L - 39 - i * 9},${geom.wingBot + 2} ${geom.L - 35 - i * 9},${geom.floorY} ${geom.L - 40 - i * 9},${geom.floorY}`"
+              fill="var(--twin-color-accent)"
+              :fill-opacity="(0.78 - (i - 1) * 0.13).toFixed(2)"
             />
-          </g>
-          <g class="twin-header__chevrons" fill="none" stroke-linecap="square">
-            <polyline
-              v-for="(c, idx) in armadaChevrons.left"
-              :key="`acl-${idx}`"
-              :points="`${c.x - 7},${geom.midY - 8} ${c.x + 1},${geom.midY} ${c.x - 7},${geom.midY + 8}`"
-              stroke="var(--twin-color-accent)"
-              stroke-width="1.8"
-              :stroke-opacity="c.opacity"
+            <polygon
+              :points="`${geom.R + 44 + i * 9},${geom.wingBot + 2} ${geom.R + 39 + i * 9},${geom.wingBot + 2} ${geom.R + 35 + i * 9},${geom.floorY} ${geom.R + 40 + i * 9},${geom.floorY}`"
+              fill="var(--twin-color-accent)"
+              :fill-opacity="(0.78 - (i - 1) * 0.13).toFixed(2)"
             />
           </g>
         </g>
 
-        <g v-if="geom.wRSpan >= 60">
-          <polygon
-            :points="`${geom.wR0 + 4},10 ${geom.wR1 - 10},10 ${geom.wR1},${geom.midY} ${geom.wR1 - 10},${geom.railY - 5} ${geom.wR0 + 4},${geom.railY - 5} ${geom.wR0 - 10},${geom.midY}`"
-            fill="rgba(var(--twin-color-panel-rgb), 0.56)"
-            stroke="var(--twin-color-border-subtle)"
-            stroke-width="1.1"
-          />
-          <line :x1="geom.wR0 + 8" y1="10.5" :x2="geom.wR1 - 14" y2="10.5" stroke="var(--hdr-rim-hi)" stroke-width="1" />
-          <line :x1="geom.wR1 - 14" :y1="geom.railY - 5" :x2="geom.wR0 + 6" :y2="geom.railY - 5" :stroke="`url(#${ids.railR})`" stroke-width="1.4" />
-          <g v-if="geom.wRSpan >= 230">
-            <rect :x="geom.wR1 - 28" :y="geom.midY - 3" width="12" height="6" rx="1" fill="var(--twin-color-accent)" fill-opacity="0.72" />
-            <rect :x="geom.wR1 - 39" :y="geom.midY - 3" width="7" height="6" rx="1" fill="var(--twin-color-accent)" fill-opacity="0.45" />
-            <rect :x="geom.wR1 - 47" :y="geom.midY - 3" width="4" height="6" rx="1" fill="var(--twin-color-highlight)" fill-opacity="0.32" />
-            <line
-              :x1="geom.wR1 - 52"
-              :y1="geom.midY"
-              :x2="Math.min(geom.wR1 - 62, (armadaChevrons.right[armadaChevrons.right.length - 1]?.x ?? geom.wR0 + 60) + 16)"
-              :y2="geom.midY"
-              stroke="var(--twin-color-accent)"
-              stroke-opacity="0.35"
-              stroke-width="1.2"
-              stroke-dasharray="6 4"
-            />
-          </g>
-          <g class="twin-header__chevrons" fill="none" stroke-linecap="square">
-            <polyline
-              v-for="(c, idx) in armadaChevrons.right"
-              :key="`acr-${idx}`"
-              :points="`${c.x + 7},${geom.midY - 8} ${c.x - 1},${geom.midY} ${c.x + 7},${geom.midY + 8}`"
-              stroke="var(--twin-color-accent)"
-              stroke-width="1.8"
-              :stroke-opacity="c.opacity"
-            />
-          </g>
+        <!-- Raised Stepped Metallic Crown Cap at Top Center (Mockup #01 Hallmark) -->
+        <polygon
+          :points="`${geom.cx - 64},${geom.topY + 2} ${geom.cx - 54},1.5 ${geom.cx + 54},1.5 ${geom.cx + 64},${geom.topY + 2}`"
+          :fill="`url(#${ids.steelBevel})`"
+          stroke="var(--twin-color-border-strong)"
+          stroke-width="1.1"
+        />
+        <line :x1="geom.cx - 50" y1="2" :x2="geom.cx + 50" y2="2" stroke="var(--hdr-rim-hi)" stroke-width="1" />
+        <!-- 5 precision micro-LED indicator ticks centered in the crown cap -->
+        <g fill="var(--twin-color-accent)">
+          <rect :x="geom.cx - 13" y="3.2" width="2.2" height="3.2" rx="0.4" fill-opacity="0.55" />
+          <rect :x="geom.cx - 7" y="3.2" width="2.2" height="3.2" rx="0.4" fill-opacity="0.82" />
+          <rect :x="geom.cx - 1.1" y="3.2" width="2.2" height="3.2" rx="0.4" fill-opacity="1" />
+          <rect :x="geom.cx + 4.8" y="3.2" width="2.2" height="3.2" rx="0.4" fill-opacity="0.82" />
+          <rect :x="geom.cx + 10.8" y="3.2" width="2.2" height="3.2" rx="0.4" fill-opacity="0.55" />
         </g>
 
-        <!-- ONE unified central hexagonal bridge core (zero seam!) -->
+        <!-- ONE Unified Central Hexagonal Shield (Zero Seams, Rich Multi-Layer Bloom!) -->
         <polygon
-          :points="`${geom.L - 18},${geom.topY} ${geom.R + 18},${geom.topY} ${geom.R + 38},${geom.midY} ${geom.R + 14},${geom.floorY - 1} ${geom.L - 14},${geom.floorY - 1} ${geom.L - 38},${geom.midY}`"
+          :points="`${geom.L - 18},${geom.topY + 2} ${geom.R + 18},${geom.topY + 2} ${geom.R + 36},${geom.midY} ${geom.R + 12},${geom.floorY - 1} ${geom.L - 12},${geom.floorY - 1} ${geom.L - 36},${geom.midY}`"
           :fill="`url(#${ids.metal})`"
         />
         <polygon
-          :points="`${geom.L - 18},${geom.topY} ${geom.R + 18},${geom.topY} ${geom.R + 38},${geom.midY} ${geom.R + 14},${geom.floorY - 1} ${geom.L - 14},${geom.floorY - 1} ${geom.L - 38},${geom.midY}`"
-          :fill="`url(#${ids.coreGlow})`"
+          :points="`${geom.L - 18},${geom.topY + 2} ${geom.R + 18},${geom.topY + 2} ${geom.R + 36},${geom.midY} ${geom.R + 12},${geom.floorY - 1} ${geom.L - 12},${geom.floorY - 1} ${geom.L - 36},${geom.midY}`"
+          :fill="`url(#${ids.coreBloom})`"
         />
+        <!-- Recessed inner bevel contour -->
         <polygon
-          :points="`${geom.L - 18},${geom.topY} ${geom.R + 18},${geom.topY} ${geom.R + 38},${geom.midY} ${geom.R + 14},${geom.floorY - 1} ${geom.L - 14},${geom.floorY - 1} ${geom.L - 38},${geom.midY}`"
+          :points="`${geom.L - 11},${geom.topY + 7} ${geom.R + 11},${geom.topY + 7} ${geom.R + 26},${geom.midY} ${geom.R + 7},${geom.floorY - 6} ${geom.L - 7},${geom.floorY - 6} ${geom.L - 26},${geom.midY}`"
           fill="none"
-          stroke="var(--twin-color-border-strong)"
+          stroke="rgba(var(--twin-color-accent-rgb), 0.26)"
+          stroke-width="1"
+        />
+        <!-- Outer metallic rim -->
+        <polygon
+          :points="`${geom.L - 18},${geom.topY + 2} ${geom.R + 18},${geom.topY + 2} ${geom.R + 36},${geom.midY} ${geom.R + 12},${geom.floorY - 1} ${geom.L - 12},${geom.floorY - 1} ${geom.L - 36},${geom.midY}`"
+          fill="none"
+          stroke="var(--twin-color-accent)"
+          stroke-opacity="0.78"
           stroke-width="1.45"
         />
+
+        <!-- Continuous Symmetrical Lower Architectural Conduits -->
         <polyline
-          :points="`0,${geom.railY - 4} 18,${geom.railY + 2} ${geom.L - 34},${geom.railY + 2} ${geom.L - 14},${geom.floorY}`"
+          :points="`14,${geom.wingBot + 4} ${geom.L - 36},${geom.wingBot + 4} ${geom.L - 16},${geom.floorY}`"
           fill="none"
           :stroke="`url(#${ids.railL})`"
           stroke-width="1.6"
         />
         <polyline
-          :points="`${geom.W},${geom.railY - 4} ${geom.W - 18},${geom.railY + 2} ${geom.R + 34},${geom.railY + 2} ${geom.R + 14},${geom.floorY}`"
+          :points="`${geom.W - 14},${geom.wingBot + 4} ${geom.R + 36},${geom.wingBot + 4} ${geom.R + 16},${geom.floorY}`"
           fill="none"
           :stroke="`url(#${ids.railR})`"
           stroke-width="1.6"
         />
-        <line
-          :x1="geom.cx - 66"
-          :y1="geom.topY"
-          :x2="geom.cx + 66"
-          :y2="geom.topY"
-          :stroke="`url(#${ids.beam})`"
-          stroke-width="2.4"
-          :filter="`url(#${ids.softGlow})`"
-        />
-        <line
-          :x1="geom.L - 12"
-          :y1="geom.floorY"
-          :x2="geom.R + 12"
-          :y2="geom.floorY"
-          :stroke="`url(#${ids.beam})`"
-          stroke-width="2.8"
-          :filter="`url(#${ids.softGlow})`"
-        />
-      </g>
 
-      <!-- =========================================================
-           H-11: TELEMETRY CIRCUIT — 45° Optical PCB Traces & Glowing Nodes
-           ========================================================= -->
-      <g v-else-if="variant === 'telemetry-circuit'">
-        <polygon
-          :points="`0,0 ${geom.W},0 ${geom.W},${geom.railY - 4} ${geom.W - 14},${geom.railY} ${geom.R + 30},${geom.railY} ${geom.R + 12},${geom.floorY} ${geom.L - 12},${geom.floorY} ${geom.L - 30},${geom.railY} 14,${geom.railY} 0,${geom.railY - 4}`"
-          :fill="`url(#${ids.hullBg})`"
-        />
-        <line x1="0" y1="0.5" :x2="geom.W" y2="0.5" stroke="var(--hdr-rim-hi)" stroke-width="1" />
-
-        <!-- Top aerospace micro-ruler along both open wings -->
-        <g stroke="var(--twin-color-highlight)">
-          <line
-            v-for="(tk, i) in horizonTicks"
-            :key="`tc-tk-${i}`"
-            :x1="tk.x"
-            y1="2"
-            :x2="tk.x"
-            :y2="tk.major ? 10 : 6"
-            :stroke-width="tk.major ? 1.3 : 1"
-            :stroke-opacity="tk.major ? 0.65 : 0.28"
-          />
-        </g>
-
-        <!-- Left Wing 3-Lane 45° Stepped Optical Fiber Circuitry + Nodes -->
-        <g v-if="geom.wLSpan >= 72" fill="none">
-          <!-- Lane 1 (upper) -->
-          <polyline
-            :points="`${geom.L - 28},20 ${geom.wL0 + Math.round(geom.wLSpan * 0.52)},20 ${geom.wL0 + Math.round(geom.wLSpan * 0.44)},28 ${geom.wL0 + 18},28`"
-            stroke="var(--twin-color-accent)"
-            stroke-opacity="0.58"
-            stroke-width="1.35"
-          />
-          <circle :cx="geom.wL0 + 15" cy="28" r="3.6" fill="rgba(var(--twin-color-canvas-rgb), 0.9)" stroke="var(--twin-color-accent)" stroke-width="1.3" />
-          <circle :cx="geom.wL0 + 15" cy="28" r="1.5" fill="var(--twin-color-accent)" class="twin-header__circuit-node" />
-          <!-- Lane 2 (middle main bus) -->
-          <polyline
-            :points="`${geom.L - 34},${geom.midY + 2} ${geom.wL0 + Math.round(geom.wLSpan * 0.66)},${geom.midY + 2} ${geom.wL0 + Math.round(geom.wLSpan * 0.58)},${geom.midY + 10} ${geom.wL0 + Math.round(geom.wLSpan * 0.22)},${geom.midY + 10}`"
-            stroke="var(--twin-color-highlight)"
-            stroke-opacity="0.45"
-            stroke-width="1.2"
-          />
-          <circle :cx="geom.wL0 + Math.round(geom.wLSpan * 0.22) - 3" :cy="geom.midY + 10" r="3" fill="rgba(var(--twin-color-canvas-rgb), 0.9)" stroke="var(--twin-color-highlight)" stroke-width="1.1" />
-          <!-- Lane 3 (lower short branch) -->
-          <polyline
-            :points="`${geom.L - 22},${geom.railY - 7} ${geom.wL0 + Math.round(geom.wLSpan * 0.72)},${geom.railY - 7} ${geom.wL0 + Math.round(geom.wLSpan * 0.66)},${geom.railY - 14} ${geom.wL0 + Math.round(geom.wLSpan * 0.36)},${geom.railY - 14}`"
-            stroke="var(--twin-color-accent)"
-            stroke-opacity="0.34"
-            stroke-width="1.1"
-          />
-          <rect :x="geom.wL0 + Math.round(geom.wLSpan * 0.36) - 6" :y="geom.railY - 16" width="5" height="4" fill="var(--twin-color-accent)" fill-opacity="0.65" />
-          <!-- Junction glowing node near center -->
-          <circle :cx="geom.wL0 + Math.round(geom.wLSpan * 0.66)" :cy="geom.midY + 2" r="2.2" fill="var(--twin-color-accent)" fill-opacity="0.8" />
-        </g>
-
-        <!-- Right Wing 3-Lane 45° Stepped Optical Fiber Circuitry + Nodes (Mirrored) -->
-        <g v-if="geom.wRSpan >= 72" fill="none">
-          <polyline
-            :points="`${geom.R + 28},20 ${geom.wR1 - Math.round(geom.wRSpan * 0.52)},20 ${geom.wR1 - Math.round(geom.wRSpan * 0.44)},28 ${geom.wR1 - 18},28`"
-            stroke="var(--twin-color-accent)"
-            stroke-opacity="0.58"
-            stroke-width="1.35"
-          />
-          <circle :cx="geom.wR1 - 15" cy="28" r="3.6" fill="rgba(var(--twin-color-canvas-rgb), 0.9)" stroke="var(--twin-color-accent)" stroke-width="1.3" />
-          <circle :cx="geom.wR1 - 15" cy="28" r="1.5" fill="var(--twin-color-accent)" class="twin-header__circuit-node" />
-
-          <polyline
-            :points="`${geom.R + 34},${geom.midY + 2} ${geom.wR1 - Math.round(geom.wRSpan * 0.66)},${geom.midY + 2} ${geom.wR1 - Math.round(geom.wRSpan * 0.58)},${geom.midY + 10} ${geom.wR1 - Math.round(geom.wRSpan * 0.22)},${geom.midY + 10}`"
-            stroke="var(--twin-color-highlight)"
-            stroke-opacity="0.45"
-            stroke-width="1.2"
-          />
-          <circle :cx="geom.wR1 - Math.round(geom.wRSpan * 0.22) + 3" :cy="geom.midY + 10" r="3" fill="rgba(var(--twin-color-canvas-rgb), 0.9)" stroke="var(--twin-color-highlight)" stroke-width="1.1" />
-
-          <polyline
-            :points="`${geom.R + 22},${geom.railY - 7} ${geom.wR1 - Math.round(geom.wRSpan * 0.72)},${geom.railY - 7} ${geom.wR1 - Math.round(geom.wRSpan * 0.66)},${geom.railY - 14} ${geom.wR1 - Math.round(geom.wRSpan * 0.36)},${geom.railY - 14}`"
-            stroke="var(--twin-color-accent)"
-            stroke-opacity="0.34"
-            stroke-width="1.1"
-          />
-          <rect :x="geom.wR1 - Math.round(geom.wRSpan * 0.36) + 1" :y="geom.railY - 16" width="5" height="4" fill="var(--twin-color-accent)" fill-opacity="0.65" />
-          <circle :cx="geom.wR1 - Math.round(geom.wRSpan * 0.66)" :cy="geom.midY + 2" r="2.2" fill="var(--twin-color-accent)" fill-opacity="0.8" />
-        </g>
-
-        <!-- ONE unified sleek dark-crystal core polygon -->
-        <polygon
-          :points="`${geom.L - 12},4 ${geom.R + 12},4 ${geom.R + 30},${geom.midY} ${geom.R + 14},${geom.floorY - 1} ${geom.L - 14},${geom.floorY - 1} ${geom.L - 30},${geom.midY}`"
-          :fill="`url(#${ids.metal})`"
-        />
-        <polygon
-          :points="`${geom.L - 12},4 ${geom.R + 12},4 ${geom.R + 30},${geom.midY} ${geom.R + 14},${geom.floorY - 1} ${geom.L - 14},${geom.floorY - 1} ${geom.L - 30},${geom.midY}`"
-          :fill="`url(#${ids.coreGlow})`"
-        />
-        <polygon
-          :points="`${geom.L - 12},4 ${geom.R + 12},4 ${geom.R + 30},${geom.midY} ${geom.R + 14},${geom.floorY - 1} ${geom.L - 14},${geom.floorY - 1} ${geom.L - 30},${geom.midY}`"
-          fill="none"
-          stroke="var(--twin-color-border-strong)"
-          stroke-width="1.35"
-        />
-
-        <!-- Lower continuous rails + glowing focal edges -->
-        <polyline
-          :points="`0,${geom.railY - 4} 14,${geom.railY} ${geom.L - 30},${geom.railY} ${geom.L - 12},${geom.floorY}`"
-          fill="none"
-          :stroke="`url(#${ids.railL})`"
-          stroke-width="1.5"
-        />
-        <polyline
-          :points="`${geom.W},${geom.railY - 4} ${geom.W - 14},${geom.railY} ${geom.R + 30},${geom.railY} ${geom.R + 12},${geom.floorY}`"
-          fill="none"
-          :stroke="`url(#${ids.railR})`"
-          stroke-width="1.5"
-        />
-        <line :x1="geom.L - 10" y1="4" :x2="geom.R + 10" y2="4" :stroke="`url(#${ids.beam})`" stroke-width="2" :filter="`url(#${ids.softGlow})`" />
-        <line :x1="geom.L - 10" :y1="geom.floorY" :x2="geom.R + 10" :y2="geom.floorY" :stroke="`url(#${ids.beam})`" stroke-width="2.8" :filter="`url(#${ids.softGlow})`" />
-      </g>
-
-      <!-- =========================================================
-           H-12: RADAR HORIZON — Symmetrical Radar Arcs + Calibration Tape
-           ========================================================= -->
-      <g v-else-if="variant === 'radar-horizon'">
-        <rect x="0" y="0" :width="geom.W" :height="geom.railY + 2" :fill="`url(#${ids.hullBg})`" fill-opacity="0.92" />
-        <line x1="0" y1="0.5" :x2="geom.W" y2="0.5" stroke="var(--hdr-rim-hi)" stroke-width="1" />
-
-        <!-- Soft radial title aura -->
-        <ellipse :cx="geom.cx" :cy="geom.floorY" :rx="geom.half + 64" :ry="geom.H * 0.8" :fill="`url(#${ids.coreGlow})`" />
-
-        <!-- Top-left & top-right precision reticle brackets -->
-        <polyline points="8,18 8,7 22,7" fill="none" stroke="var(--twin-color-accent)" stroke-width="1.5" stroke-opacity="0.72" />
-        <polyline :points="`${geom.W - 8},18 ${geom.W - 8},7 ${geom.W - 22},7`" fill="none" stroke="var(--twin-color-accent)" stroke-width="1.5" stroke-opacity="0.72" />
-
-        <!-- Symmetrical Radar Range Arcs + subtle sector sweep etched into outer open wings -->
-        <g v-if="geom.wLSpan >= 84" fill="none">
-          <path
-            :d="`M ${geom.wL0 + 52} ${geom.railY - 2} L ${geom.wL0 + 26} ${geom.railY - 2} A 26 26 0 0 1 ${geom.wL0 + 52} ${geom.railY - 28} Z`"
-            fill="rgba(var(--twin-color-accent-rgb), 0.08)"
-          />
-          <path
-            :d="`M ${geom.wL0 + 26} ${geom.railY - 2} A 26 26 0 0 1 ${geom.wL0 + 52} ${geom.railY - 28}`"
-            stroke="var(--twin-color-accent)"
-            stroke-opacity="0.4"
-            stroke-width="1.2"
-            stroke-dasharray="4 3"
-          />
-          <path
-            :d="`M ${geom.wL0 + 12} ${geom.railY - 2} A 40 40 0 0 1 ${geom.wL0 + 52} ${geom.railY - 42}`"
-            stroke="var(--twin-color-highlight)"
-            stroke-opacity="0.24"
-            stroke-width="1.1"
-          />
-          <!-- Radar sweep crosshair -->
-          <line :x1="geom.wL0 + 44" :y1="geom.midY - 6" :x2="geom.wL0 + 60" :y2="geom.midY - 6" stroke="var(--twin-color-accent)" stroke-opacity="0.52" stroke-width="1" />
-          <line :x1="geom.wL0 + 52" :y1="geom.midY - 14" :x2="geom.wL0 + 52" :y2="geom.midY + 2" stroke="var(--twin-color-accent)" stroke-opacity="0.52" stroke-width="1" />
-          <circle :cx="geom.wL0 + 52" :cy="geom.midY - 6" r="2.2" fill="var(--twin-color-accent)" fill-opacity="0.85" />
-          <!-- Mid-wing telemetry attitude horizon marker -->
-          <g v-if="geom.wLSpan >= 200">
-            <line :x1="geom.wL0 + 78" :y1="geom.midY - 6" :x2="geom.wL1 - 24" :y2="geom.midY - 6" stroke="var(--twin-color-highlight)" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="14 6 3 6" />
-            <polyline :points="`${geom.wL1 - 24},${geom.midY - 10} ${geom.wL1 - 18},${geom.midY - 6} ${geom.wL1 - 24},${geom.midY - 2}`" stroke="var(--twin-color-accent)" stroke-opacity="0.65" stroke-width="1.2" />
-          </g>
-        </g>
-
-        <g v-if="geom.wRSpan >= 84" fill="none">
-          <path
-            :d="`M ${geom.wR1 - 52} ${geom.railY - 2} L ${geom.wR1 - 26} ${geom.railY - 2} A 26 26 0 0 0 ${geom.wR1 - 52} ${geom.railY - 28} Z`"
-            fill="rgba(var(--twin-color-accent-rgb), 0.08)"
-          />
-          <path
-            :d="`M ${geom.wR1 - 26} ${geom.railY - 2} A 26 26 0 0 0 ${geom.wR1 - 52} ${geom.railY - 28}`"
-            stroke="var(--twin-color-accent)"
-            stroke-opacity="0.4"
-            stroke-width="1.2"
-            stroke-dasharray="4 3"
-          />
-          <path
-            :d="`M ${geom.wR1 - 12} ${geom.railY - 2} A 40 40 0 0 0 ${geom.wR1 - 52} ${geom.railY - 42}`"
-            stroke="var(--twin-color-highlight)"
-            stroke-opacity="0.24"
-            stroke-width="1.1"
-          />
-          <line :x1="geom.wR1 - 44" :y1="geom.midY - 6" :x2="geom.wR1 - 60" :y2="geom.midY - 6" stroke="var(--twin-color-accent)" stroke-opacity="0.52" stroke-width="1" />
-          <line :x1="geom.wR1 - 52" :y1="geom.midY - 14" :x2="geom.wR1 - 52" :y2="geom.midY + 2" stroke="var(--twin-color-accent)" stroke-opacity="0.52" stroke-width="1" />
-          <circle :cx="geom.wR1 - 52" :cy="geom.midY - 6" r="2.2" fill="var(--twin-color-accent)" fill-opacity="0.85" />
-          <g v-if="geom.wRSpan >= 200">
-            <line :x1="geom.wR0 + 24" :y1="geom.midY - 6" :x2="geom.wR1 - 78" :y2="geom.midY - 6" stroke="var(--twin-color-highlight)" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="14 6 3 6" />
-            <polyline :points="`${geom.wR0 + 24},${geom.midY - 10} ${geom.wR0 + 18},${geom.midY - 6} ${geom.wR0 + 24},${geom.midY - 2}`" stroke="var(--twin-color-accent)" stroke-opacity="0.65" stroke-width="1.2" />
-          </g>
-        </g>
-
-        <!-- Full-span HUD horizon calibration ticks sitting neatly above the lower horizon line -->
-        <g stroke="var(--twin-color-accent)">
-          <line
-            v-for="(tk, i) in horizonTicks"
-            :key="`rh-tk-${i}`"
-            :x1="tk.x"
-            :y1="geom.railY - 1"
-            :x2="tk.x"
-            :y2="tk.major ? geom.railY - 10 : geom.railY - 5"
-            :stroke-width="tk.major ? 1.3 : 1"
-            :stroke-opacity="tk.major ? 0.62 : 0.28"
-          />
-        </g>
-
-        <!-- Top center heading caret + micro-scale (clear of H1 ascenders) -->
-        <polygon :points="`${geom.cx - 4.5},1 ${geom.cx + 4.5},1 ${geom.cx},5.5`" fill="var(--twin-color-accent)" />
-        <line :x1="geom.cx - 88" y1="3" :x2="geom.cx - 12" y2="3" stroke="var(--twin-color-border-subtle)" stroke-width="1" stroke-dasharray="3 4" />
-        <line :x1="geom.cx + 12" y1="3" :x2="geom.cx + 88" y2="3" stroke="var(--twin-color-border-subtle)" stroke-width="1" stroke-dasharray="3 4" />
-
-        <!-- Continuous sweeping optical horizon wing curve -->
-        <path
-          :d="`M 12 ${geom.railY} L ${geom.L - 44} ${geom.railY} Q ${geom.L - 24} ${geom.railY} ${geom.L - 10} ${geom.floorY - 1} L ${geom.R + 10} ${geom.floorY - 1} Q ${geom.R + 24} ${geom.railY} ${geom.R + 44} ${geom.railY} L ${geom.W - 12} ${geom.railY}`"
-          fill="none"
-          stroke="var(--twin-color-border-strong)"
-          stroke-width="1.5"
-        />
-        <line
-          :x1="geom.L - 12"
-          :y1="geom.floorY - 1"
-          :x2="geom.R + 12"
-          :y2="geom.floorY - 1"
-          :stroke="`url(#${ids.beam})`"
-          stroke-width="2.8"
-          :filter="`url(#${ids.softGlow})`"
-        />
-      </g>
-
-      <!-- =========================================================
-           H-13: CYBER TURBINE — Heavy Hydro-Powerhouse Truss + Wave Bars + Corner Bolts
-           ========================================================= -->
-      <g v-else-if="variant === 'cyber-turbine'">
-        <rect x="0" y="0" :width="geom.W" :height="geom.H - 4" :fill="`url(#${ids.hullBg})`" />
-        <line x1="0" y1="0.5" :x2="geom.W" y2="0.5" stroke="var(--hdr-rim-hi)" stroke-width="1" />
-        <line x1="0" :y1="geom.H - 4" :x2="geom.W" :y2="geom.H - 4" stroke="var(--twin-color-border-subtle)" stroke-width="1.2" />
-
-        <!-- Far-left & far-right riveted steel mounting plates -->
-        <g>
-          <polygon :points="`0,4 16,4 16,${geom.H - 8} 0,${geom.H - 8}`" :fill="`url(#${ids.pillar})`" stroke="var(--twin-color-border-subtle)" stroke-width="1" />
-          <circle cx="8" cy="14" r="2.6" fill="var(--twin-color-canvas)" stroke="var(--twin-color-accent)" stroke-width="1" />
-          <circle cx="8" :cy="geom.H - 18" r="2.6" fill="var(--twin-color-canvas)" stroke="var(--twin-color-accent)" stroke-width="1" />
-
-          <polygon :points="`${geom.W},4 ${geom.W - 16},4 ${geom.W - 16},${geom.H - 8} ${geom.W},${geom.H - 8}`" :fill="`url(#${ids.pillar})`" stroke="var(--twin-color-border-subtle)" stroke-width="1" />
-          <circle :cx="geom.W - 8" cy="14" r="2.6" fill="var(--twin-color-canvas)" stroke="var(--twin-color-accent)" stroke-width="1" />
-          <circle :cx="geom.W - 8" :cy="geom.H - 18" r="2.6" fill="var(--twin-color-canvas)" stroke="var(--twin-color-accent)" stroke-width="1" />
-        </g>
-
-        <!-- Left & Right Heavy Girder Channels + Outer Louvers + Symmetrical Telemetry Wave Bars -->
-        <g v-if="geom.wLSpan >= 64">
-          <polygon
-            :points="`${geom.wL0 + 6},12 ${geom.wL1 - 2},12 ${geom.wL1 + 8},${geom.railY - 2} ${geom.wL0},${geom.railY - 2}`"
-            fill="rgba(var(--twin-color-panel-rgb), 0.45)"
-            stroke="var(--twin-color-border-subtle)"
-            stroke-width="1"
-          />
-          <!-- Outer slanted hydraulic cooling louvers when channel is wide -->
-          <g v-if="geom.wLSpan >= 210">
-            <polygon :points="`${geom.wL0 + 14},18 ${geom.wL0 + 21},18 ${geom.wL0 + 15},${geom.railY - 8} ${geom.wL0 + 8},${geom.railY - 8}`" fill="var(--twin-color-accent)" fill-opacity="0.46" />
-            <polygon :points="`${geom.wL0 + 26},18 ${geom.wL0 + 33},18 ${geom.wL0 + 27},${geom.railY - 8} ${geom.wL0 + 20},${geom.railY - 8}`" fill="var(--twin-color-accent)" fill-opacity="0.3" />
-            <polygon :points="`${geom.wL0 + 38},18 ${geom.wL0 + 44},18 ${geom.wL0 + 38},${geom.railY - 8} ${geom.wL0 + 32},${geom.railY - 8}`" fill="var(--twin-color-highlight)" fill-opacity="0.18" />
-          </g>
-          <g class="twin-header__matrix-bars">
-            <rect
-              v-for="(bar, idx) in turbineBars.left"
-              :key="`tbl-${idx}`"
-              :x="bar.x"
-              :y="geom.railY - 5 - bar.h"
-              width="5"
-              :height="bar.h"
-              rx="0.5"
-              :fill="`url(#${ids.barGrad})`"
-              :fill-opacity="bar.opacity"
-            />
-          </g>
-        </g>
-
-        <g v-if="geom.wRSpan >= 64">
-          <polygon
-            :points="`${geom.wR0 + 2},12 ${geom.wR1 - 6},12 ${geom.wR1},${geom.railY - 2} ${geom.wR0 - 8},${geom.railY - 2}`"
-            fill="rgba(var(--twin-color-panel-rgb), 0.45)"
-            stroke="var(--twin-color-border-subtle)"
-            stroke-width="1"
-          />
-          <g v-if="geom.wRSpan >= 210">
-            <polygon :points="`${geom.wR1 - 14},18 ${geom.wR1 - 21},18 ${geom.wR1 - 15},${geom.railY - 8} ${geom.wR1 - 8},${geom.railY - 8}`" fill="var(--twin-color-accent)" fill-opacity="0.46" />
-            <polygon :points="`${geom.wR1 - 26},18 ${geom.wR1 - 33},18 ${geom.wR1 - 27},${geom.railY - 8} ${geom.wR1 - 20},${geom.railY - 8}`" fill="var(--twin-color-accent)" fill-opacity="0.3" />
-            <polygon :points="`${geom.wR1 - 38},18 ${geom.wR1 - 44},18 ${geom.wR1 - 38},${geom.railY - 8} ${geom.wR1 - 32},${geom.railY - 8}`" fill="var(--twin-color-highlight)" fill-opacity="0.18" />
-          </g>
-          <g class="twin-header__matrix-bars">
-            <rect
-              v-for="(bar, idx) in turbineBars.right"
-              :key="`tbr-${idx}`"
-              :x="bar.x"
-              :y="geom.railY - 5 - bar.h"
-              width="5"
-              :height="bar.h"
-              rx="0.5"
-              :fill="`url(#${ids.barGrad})`"
-              :fill-opacity="bar.opacity"
-            />
-          </g>
-        </g>
-
-        <!-- ONE unified turbine center housing (metal + microgrid + volumetric core glow) -->
-        <polygon
-          :points="`${geom.L - 22},3 ${geom.R + 22},3 ${geom.R + 10},${geom.floorY} ${geom.L - 10},${geom.floorY}`"
-          :fill="`url(#${ids.metal})`"
-        />
-        <polygon
-          :points="`${geom.L - 22},3 ${geom.R + 22},3 ${geom.R + 10},${geom.floorY} ${geom.L - 10},${geom.floorY}`"
-          :fill="`url(#${ids.gridPat})`"
-        />
-        <polygon
-          :points="`${geom.L - 22},3 ${geom.R + 22},3 ${geom.R + 10},${geom.floorY} ${geom.L - 10},${geom.floorY}`"
-          :fill="`url(#${ids.coreGlow})`"
-        />
-        <polygon
-          :points="`${geom.L - 22},3 ${geom.R + 22},3 ${geom.R + 10},${geom.floorY} ${geom.L - 10},${geom.floorY}`"
-          fill="none"
-          stroke="var(--twin-color-border-strong)"
-          stroke-width="1.4"
-        />
-        <!-- Slanted steel hydraulic flanking fins -->
-        <polygon :points="`${geom.L - 36},5 ${geom.L - 24},5 ${geom.L - 12},${geom.floorY - 1} ${geom.L - 24},${geom.floorY - 1}`" :fill="`url(#${ids.pillar})`" stroke="var(--twin-color-accent)" stroke-opacity="0.6" stroke-width="1" />
-        <polygon :points="`${geom.R + 36},5 ${geom.R + 24},5 ${geom.R + 12},${geom.floorY - 1} ${geom.R + 24},${geom.floorY - 1}`" :fill="`url(#${ids.pillar})`" stroke="var(--twin-color-accent)" stroke-opacity="0.6" stroke-width="1" />
-
+        <!-- Wide Atmospheric Floor Glow + White-Hot Energy Spine -->
         <line
           :x1="geom.L - 10"
           :y1="geom.floorY"
           :x2="geom.R + 10"
           :y2="geom.floorY"
+          :stroke="`url(#${ids.beam})`"
+          stroke-width="5.5"
+          stroke-opacity="0.45"
+          :filter="`url(#${ids.wideGlow})`"
+        />
+        <line
+          :x1="geom.L - 10"
+          :y1="geom.floorY - 0.5"
+          :x2="geom.R + 10"
+          :y2="geom.floorY - 0.5"
+          :stroke="`url(#${ids.beam})`"
+          stroke-width="2.6"
+          :filter="`url(#${ids.softGlow})`"
+        />
+      </g>
+
+      <!-- =========================================================
+           H-11: DUAL WING BLADES — Faithful to Mockup UI-02 #02 Dual Wings
+           100% Mirror-Symmetrical V-Trapezoid Shield + Swept Steel Wing Blades + Thruster Louvers
+           ========================================================= -->
+      <g v-else-if="variant === 'telemetry-circuit'">
+        <!-- Full-width recessed backdrop hull -->
+        <polygon
+          :points="`0,0 ${geom.W},0 ${geom.W},${geom.wingBot + 2} ${geom.W - 14},${geom.wingBot + 6} ${geom.R + 32},${geom.wingBot + 6} ${geom.R + 10},${geom.floorY + 1} ${geom.L - 10},${geom.floorY + 1} ${geom.L - 32},${geom.wingBot + 6} 14,${geom.wingBot + 6} 0,${geom.wingBot + 2}`"
+          :fill="`url(#${ids.hullBg})`"
+        />
+        <line x1="0" y1="0.5" :x2="geom.W" y2="0.5" stroke="var(--hdr-rim-hi)" stroke-width="1" />
+
+        <!-- Symmetrical Twin Swept Wing Decks with Thick Machined Steel Top Bezel -->
+        <g v-if="geom.L > 104">
+          <!-- Left Wing Deck -->
+          <polygon
+            :points="`10,${geom.wingTop} ${geom.L - 62},${geom.wingTop} ${geom.L - 38},${geom.wingBot} 18,${geom.wingBot} 10,${geom.wingBot - 7}`"
+            :fill="`url(#${ids.wingTray})`"
+            stroke="var(--twin-color-border-subtle)"
+            stroke-width="1.15"
+          />
+          <!-- Left Thick Brushed-Steel Upper Wing Blade -->
+          <polygon
+            :points="`10,${geom.wingTop - 3} ${geom.L - 58},${geom.wingTop - 3} ${geom.L - 54},${geom.wingTop + 2} 10,${geom.wingTop + 2}`"
+            :fill="`url(#${ids.steelBevel})`"
+            stroke="var(--twin-color-border-strong)"
+            stroke-width="0.9"
+          />
+          <line :x1="12" :y1="geom.wingTop - 2.5" :x2="geom.L - 60" :y2="geom.wingTop - 2.5" stroke="var(--hdr-rim-hi)" stroke-width="1" />
+          <line :x1="geom.L - 62" :y1="geom.wingTop" :x2="geom.L - 38" :y2="geom.wingBot" stroke="var(--twin-color-accent)" stroke-width="1.6" stroke-opacity="0.82" />
+
+          <!-- Right Wing Deck (Exact Mirror) -->
+          <polygon
+            :points="`${geom.W - 10},${geom.wingTop} ${geom.R + 62},${geom.wingTop} ${geom.R + 38},${geom.wingBot} ${geom.W - 18},${geom.wingBot} ${geom.W - 10},${geom.wingBot - 7}`"
+            :fill="`url(#${ids.wingTray})`"
+            stroke="var(--twin-color-border-subtle)"
+            stroke-width="1.15"
+          />
+          <!-- Right Thick Brushed-Steel Upper Wing Blade -->
+          <polygon
+            :points="`${geom.W - 10},${geom.wingTop - 3} ${geom.R + 58},${geom.wingTop - 3} ${geom.R + 54},${geom.wingTop + 2} ${geom.W - 10},${geom.wingTop + 2}`"
+            :fill="`url(#${ids.steelBevel})`"
+            stroke="var(--twin-color-border-strong)"
+            stroke-width="0.9"
+          />
+          <line :x1="geom.W - 12" :y1="geom.wingTop - 2.5" :x2="geom.R + 60" :y2="geom.wingTop - 2.5" stroke="var(--hdr-rim-hi)" stroke-width="1" />
+          <line :x1="geom.R + 62" :y1="geom.wingTop" :x2="geom.R + 38" :y2="geom.wingBot" stroke="var(--twin-color-accent)" stroke-width="1.6" stroke-opacity="0.82" />
+
+          <!-- Symmetrical 4 Bold Diagonal Thruster Louver Blades Locked Between Wing & V-Shield (100% In-Phase Mirror!) -->
+          <g class="twin-header__thrusters">
+            <polygon
+              v-for="i in 4"
+              :key="`h11-thl-${i}`"
+              :points="`${geom.L - 56 + (i - 1) * 7},${geom.wingTop + 5} ${geom.L - 52 + (i - 1) * 7},${geom.wingTop + 5} ${geom.L - 36 + (i - 1) * 7},${geom.wingBot - 4} ${geom.L - 40 + (i - 1) * 7},${geom.wingBot - 4}`"
+              fill="var(--twin-color-accent)"
+              :fill-opacity="(0.34 + i * 0.16).toFixed(2)"
+            />
+          </g>
+          <g class="twin-header__thrusters">
+            <polygon
+              v-for="i in 4"
+              :key="`h11-thr-${i}`"
+              :points="`${geom.R + 56 - (i - 1) * 7},${geom.wingTop + 5} ${geom.R + 52 - (i - 1) * 7},${geom.wingTop + 5} ${geom.R + 36 - (i - 1) * 7},${geom.wingBot - 4} ${geom.R + 40 - (i - 1) * 7},${geom.wingBot - 4}`"
+              fill="var(--twin-color-accent)"
+              :fill-opacity="(0.34 + i * 0.16).toFixed(2)"
+            />
+          </g>
+
+          <!-- Symmetrical Segmented Under-Wing Light Bars (5 Mirrored Segments) -->
+          <g>
+            <rect :x="geom.L - 66" :y="geom.wingBot + 3" width="26" height="2.4" rx="0.6" fill="var(--twin-color-accent)" fill-opacity="0.88" />
+            <rect :x="geom.L - 92" :y="geom.wingBot + 3" width="20" height="2.4" rx="0.6" fill="var(--twin-color-accent)" fill-opacity="0.68" />
+            <rect :x="geom.L - 114" :y="geom.wingBot + 3" width="16" height="2.4" rx="0.6" fill="var(--twin-color-accent)" fill-opacity="0.48" />
+            <rect :x="geom.L - 132" :y="geom.wingBot + 3" width="12" height="2.4" rx="0.6" fill="var(--twin-color-highlight)" fill-opacity="0.34" />
+            <rect :x="geom.L - 146" :y="geom.wingBot + 3" width="8" height="2.4" rx="0.6" fill="var(--twin-color-highlight)" fill-opacity="0.22" />
+
+            <rect :x="geom.R + 40" :y="geom.wingBot + 3" width="26" height="2.4" rx="0.6" fill="var(--twin-color-accent)" fill-opacity="0.88" />
+            <rect :x="geom.R + 72" :y="geom.wingBot + 3" width="20" height="2.4" rx="0.6" fill="var(--twin-color-accent)" fill-opacity="0.68" />
+            <rect :x="geom.R + 98" :y="geom.wingBot + 3" width="16" height="2.4" rx="0.6" fill="var(--twin-color-accent)" fill-opacity="0.48" />
+            <rect :x="geom.R + 120" :y="geom.wingBot + 3" width="12" height="2.4" rx="0.6" fill="var(--twin-color-highlight)" fill-opacity="0.34" />
+            <rect :x="geom.R + 138" :y="geom.wingBot + 3" width="8" height="2.4" rx="0.6" fill="var(--twin-color-highlight)" fill-opacity="0.22" />
+          </g>
+        </g>
+
+        <!-- Wide V-Tapered Central Trapezoid Shield (Iconic Mockup #02 Silhouette!) -->
+        <polygon
+          :points="`${geom.L - 30},${geom.topY} ${geom.R + 30},${geom.topY} ${geom.R + 8},${geom.floorY - 1} ${geom.L - 8},${geom.floorY - 1}`"
+          :fill="`url(#${ids.metal})`"
+        />
+        <polygon
+          :points="`${geom.L - 30},${geom.topY} ${geom.R + 30},${geom.topY} ${geom.R + 8},${geom.floorY - 1} ${geom.L - 8},${geom.floorY - 1}`"
+          :fill="`url(#${ids.coreBloom})`"
+        />
+        <!-- Inner recessed V-contour -->
+        <polygon
+          :points="`${geom.L - 21},${geom.topY + 5} ${geom.R + 21},${geom.topY + 5} ${geom.R + 3},${geom.floorY - 6} ${geom.L - 3},${geom.floorY - 6}`"
+          fill="none"
+          stroke="rgba(var(--twin-color-accent-rgb), 0.25)"
+          stroke-width="1"
+        />
+        <polygon
+          :points="`${geom.L - 30},${geom.topY} ${geom.R + 30},${geom.topY} ${geom.R + 8},${geom.floorY - 1} ${geom.L - 8},${geom.floorY - 1}`"
+          fill="none"
+          stroke="var(--twin-color-accent)"
+          stroke-opacity="0.8"
+          stroke-width="1.45"
+        />
+        <!-- Sleek metallic top-center notch -->
+        <polygon
+          :points="`${geom.cx - 48},${geom.topY} ${geom.cx - 42},2 ${geom.cx + 42},2 ${geom.cx + 48},${geom.topY}`"
+          :fill="`url(#${ids.steelBevel})`"
+          stroke="var(--twin-color-border-strong)"
+          stroke-width="1"
+        />
+
+        <!-- Continuous Symmetrical Lower Rails + Wide Floor Bloom -->
+        <polyline
+          :points="`14,${geom.wingBot + 4} ${geom.L - 32},${geom.wingBot + 4} ${geom.L - 10},${geom.floorY}`"
+          fill="none"
+          :stroke="`url(#${ids.railL})`"
+          stroke-width="1.4"
+        />
+        <polyline
+          :points="`${geom.W - 14},${geom.wingBot + 4} ${geom.R + 32},${geom.wingBot + 4} ${geom.R + 10},${geom.floorY}`"
+          fill="none"
+          :stroke="`url(#${ids.railR})`"
+          stroke-width="1.4"
+        />
+        <line
+          :x1="geom.L - 8"
+          :y1="geom.floorY"
+          :x2="geom.R + 8"
+          :y2="geom.floorY"
+          :stroke="`url(#${ids.beam})`"
+          stroke-width="5.5"
+          stroke-opacity="0.46"
+          :filter="`url(#${ids.wideGlow})`"
+        />
+        <line
+          :x1="geom.L - 8"
+          :y1="geom.floorY - 0.5"
+          :x2="geom.R + 8"
+          :y2="geom.floorY - 0.5"
+          :stroke="`url(#${ids.beam})`"
+          stroke-width="2.6"
+          :filter="`url(#${ids.softGlow})`"
+        />
+      </g>
+
+      <!-- =========================================================
+           H-12: COMMAND WING CONSOLE — Faithful to Mockup UI-02 #03 Command Console
+           100% Mirror-Symmetrical Heavy Riveted Steel C-Clamps + Tech-Grid Wing Trays + Vents
+           ========================================================= -->
+      <g v-else-if="variant === 'radar-horizon'">
+        <!-- Heavy full-width armored steel chassis -->
+        <rect x="0" y="0" :width="geom.W" :height="geom.H - 3" :fill="`url(#${ids.hullBg})`" />
+        <line x1="0" y1="0.5" :x2="geom.W" y2="0.5" stroke="var(--hdr-rim-hi)" stroke-width="1.2" />
+        <line x1="0" :y1="geom.H - 3.5" :x2="geom.W" :y2="geom.H - 3.5" stroke="var(--twin-color-border-subtle)" stroke-width="1.2" />
+
+        <!-- Symmetrical Recessed Command Trays with Subtle Engineering Micro-Grid -->
+        <g v-if="geom.L > 96">
+          <!-- Left Command Tray -->
+          <polygon
+            :points="`12,${geom.wingTop} ${geom.L - 44},${geom.wingTop} ${geom.L - 30},${geom.wingBot} 18,${geom.wingBot} 12,${geom.wingBot - 6}`"
+            :fill="`url(#${ids.wingTray})`"
+          />
+          <polygon
+            :points="`12,${geom.wingTop} ${geom.L - 44},${geom.wingTop} ${geom.L - 30},${geom.wingBot} 18,${geom.wingBot} 12,${geom.wingBot - 6}`"
+            :fill="`url(#${ids.techGrid})`"
+            stroke="var(--twin-color-border-subtle)"
+            stroke-width="1.2"
+          />
+          <line :x1="14" :y1="geom.wingTop + 0.6" :x2="geom.L - 45" :y2="geom.wingTop + 0.6" stroke="var(--hdr-rim-hi)" stroke-width="1" />
+          <!-- Left machined edge armor cap -->
+          <polygon
+            :points="`0,${geom.wingTop - 2} 10,${geom.wingTop - 2} 10,${geom.wingBot + 2} 0,${geom.wingBot + 2}`"
+            :fill="`url(#${ids.steelBevel})`"
+            stroke="var(--twin-color-border-subtle)"
+            stroke-width="1"
+          />
+
+          <!-- Right Command Tray (Exact Mirror) -->
+          <polygon
+            :points="`${geom.W - 12},${geom.wingTop} ${geom.R + 44},${geom.wingTop} ${geom.R + 30},${geom.wingBot} ${geom.W - 18},${geom.wingBot} ${geom.W - 12},${geom.wingBot - 6}`"
+            :fill="`url(#${ids.wingTray})`"
+          />
+          <polygon
+            :points="`${geom.W - 12},${geom.wingTop} ${geom.R + 44},${geom.wingTop} ${geom.R + 30},${geom.wingBot} ${geom.W - 18},${geom.wingBot} ${geom.W - 12},${geom.wingBot - 6}`"
+            :fill="`url(#${ids.techGrid})`"
+            stroke="var(--twin-color-border-subtle)"
+            stroke-width="1.2"
+          />
+          <line :x1="geom.W - 14" :y1="geom.wingTop + 0.6" :x2="geom.R + 45" :y2="geom.wingTop + 0.6" stroke="var(--hdr-rim-hi)" stroke-width="1" />
+          <!-- Right machined edge armor cap -->
+          <polygon
+            :points="`${geom.W},${geom.wingTop - 2} ${geom.W - 10},${geom.wingTop - 2} ${geom.W - 10},${geom.wingBot + 2} ${geom.W},${geom.wingBot + 2}`"
+            :fill="`url(#${ids.steelBevel})`"
+            stroke="var(--twin-color-border-subtle)"
+            stroke-width="1"
+          />
+
+          <!-- Symmetrical Diagonal Cooling Louver Vents Along Lower Outer Ledges -->
+          <g v-for="i in 5" :key="`h12-vent-${i}`">
+            <polygon
+              :points="`${geom.L - 40 - i * 8},${geom.wingBot + 2} ${geom.L - 36 - i * 8},${geom.wingBot + 2} ${geom.L - 33 - i * 8},${geom.floorY + 1} ${geom.L - 37 - i * 8},${geom.floorY + 1}`"
+              fill="var(--twin-color-highlight)"
+              :fill-opacity="(0.58 - (i - 1) * 0.08).toFixed(2)"
+            />
+            <polygon
+              :points="`${geom.R + 40 + i * 8},${geom.wingBot + 2} ${geom.R + 36 + i * 8},${geom.wingBot + 2} ${geom.R + 33 + i * 8},${geom.floorY + 1} ${geom.R + 37 + i * 8},${geom.floorY + 1}`"
+              fill="var(--twin-color-highlight)"
+              :fill-opacity="(0.58 - (i - 1) * 0.08).toFixed(2)"
+            />
+          </g>
+        </g>
+
+        <!-- Central Recessed Tactical Chamber (Clamped Between Heavy Steel Pillars) -->
+        <polygon
+          :points="`${geom.L - 22},${geom.topY + 1} ${geom.R + 22},${geom.topY + 1} ${geom.R + 8},${geom.floorY - 1} ${geom.L - 8},${geom.floorY - 1}`"
+          :fill="`url(#${ids.metal})`"
+        />
+        <polygon
+          :points="`${geom.L - 22},${geom.topY + 1} ${geom.R + 22},${geom.topY + 1} ${geom.R + 8},${geom.floorY - 1} ${geom.L - 8},${geom.floorY - 1}`"
+          :fill="`url(#${ids.gridPat})`"
+        />
+        <polygon
+          :points="`${geom.L - 22},${geom.topY + 1} ${geom.R + 22},${geom.topY + 1} ${geom.R + 8},${geom.floorY - 1} ${geom.L - 8},${geom.floorY - 1}`"
+          :fill="`url(#${ids.coreBloom})`"
+        />
+        <polygon
+          :points="`${geom.L - 22},${geom.topY + 1} ${geom.R + 22},${geom.topY + 1} ${geom.R + 8},${geom.floorY - 1} ${geom.L - 8},${geom.floorY - 1}`"
+          fill="none"
+          stroke="var(--twin-color-border-strong)"
+          stroke-width="1.35"
+        />
+
+        <!-- Heavy Machined Steel Angled C-Clamp Pillars with 3 True 1:1 Round Glowing Rivets Each -->
+        <!-- Left Steel Clamp Pillar -->
+        <polygon
+          :points="`${geom.L - 44},${geom.topY - 2} ${geom.L - 22},${geom.topY - 2} ${geom.L - 8},${geom.floorY + 1} ${geom.L - 30},${geom.floorY + 1}`"
+          :fill="`url(#${ids.steelBevel})`"
+          stroke="var(--twin-color-border-strong)"
+          stroke-width="1.25"
+        />
+        <line :x1="geom.L - 24" :y1="geom.topY" :x2="geom.L - 10" :y2="geom.floorY - 1" stroke="var(--twin-color-accent)" stroke-opacity="0.72" stroke-width="1.3" />
+        <g>
+          <circle :cx="geom.L - 31" :cy="geom.topY + 8" r="2.7" fill="var(--twin-color-canvas)" stroke="var(--twin-color-accent)" stroke-width="1.05" />
+          <circle :cx="geom.L - 31" :cy="geom.topY + 8" r="1.1" fill="var(--twin-color-accent)" />
+          <circle :cx="geom.L - 25" :cy="geom.midY + 2" r="2.7" fill="var(--twin-color-canvas)" stroke="var(--twin-color-accent)" stroke-width="1.05" />
+          <circle :cx="geom.L - 25" :cy="geom.midY + 2" r="1.1" fill="var(--twin-color-accent)" />
+          <circle :cx="geom.L - 19" :cy="geom.floorY - 8" r="2.7" fill="var(--twin-color-canvas)" stroke="var(--twin-color-accent)" stroke-width="1.05" />
+          <circle :cx="geom.L - 19" :cy="geom.floorY - 8" r="1.1" fill="var(--twin-color-accent)" />
+        </g>
+
+        <!-- Right Steel Clamp Pillar (100% Exact Mirror) -->
+        <polygon
+          :points="`${geom.R + 44},${geom.topY - 2} ${geom.R + 22},${geom.topY - 2} ${geom.R + 8},${geom.floorY + 1} ${geom.R + 30},${geom.floorY + 1}`"
+          :fill="`url(#${ids.steelBevel})`"
+          stroke="var(--twin-color-border-strong)"
+          stroke-width="1.25"
+        />
+        <line :x1="geom.R + 24" :y1="geom.topY" :x2="geom.R + 10" :y2="geom.floorY - 1" stroke="var(--twin-color-accent)" stroke-opacity="0.72" stroke-width="1.3" />
+        <g>
+          <circle :cx="geom.R + 31" :cy="geom.topY + 8" r="2.7" fill="var(--twin-color-canvas)" stroke="var(--twin-color-accent)" stroke-width="1.05" />
+          <circle :cx="geom.R + 31" :cy="geom.topY + 8" r="1.1" fill="var(--twin-color-accent)" />
+          <circle :cx="geom.R + 25" :cy="geom.midY + 2" r="2.7" fill="var(--twin-color-canvas)" stroke="var(--twin-color-accent)" stroke-width="1.05" />
+          <circle :cx="geom.R + 25" :cy="geom.midY + 2" r="1.1" fill="var(--twin-color-accent)" />
+          <circle :cx="geom.R + 19" :cy="geom.floorY - 8" r="2.7" fill="var(--twin-color-canvas)" stroke="var(--twin-color-accent)" stroke-width="1.05" />
+          <circle :cx="geom.R + 19" :cy="geom.floorY - 8" r="1.1" fill="var(--twin-color-accent)" />
+        </g>
+
+        <!-- Locked Heavy Luminous Floor Bar -->
+        <line
+          :x1="geom.L - 8"
+          :y1="geom.floorY"
+          :x2="geom.R + 8"
+          :y2="geom.floorY"
+          :stroke="`url(#${ids.beam})`"
+          stroke-width="5.5"
+          stroke-opacity="0.44"
+          :filter="`url(#${ids.wideGlow})`"
+        />
+        <line
+          :x1="geom.L - 8"
+          :y1="geom.floorY - 0.5"
+          :x2="geom.R + 8"
+          :y2="geom.floorY - 0.5"
+          :stroke="`url(#${ids.beam})`"
+          stroke-width="2.6"
+          :filter="`url(#${ids.softGlow})`"
+        />
+      </g>
+
+      <!-- =========================================================
+           H-13: CROWN PRISM REACTOR — Faithful to Mockup H-C03 Crown Reactor & H-C05 Command Prism
+           100% Mirror-Symmetrical 2-Tier Crown + Layered Terraced Wing Armor + Twin Fiber Rails
+           ========================================================= -->
+      <g v-else-if="variant === 'cyber-turbine'">
+        <!-- Full-width terraced flagship hull -->
+        <polygon
+          :points="`0,0 ${geom.W},0 ${geom.W},${geom.wingBot + 2} ${geom.W - 16},${geom.wingBot + 7} ${geom.R + 38},${geom.wingBot + 7} ${geom.R + 16},${geom.floorY + 2} ${geom.L - 16},${geom.floorY + 2} ${geom.L - 38},${geom.wingBot + 7} 16,${geom.wingBot + 7} 0,${geom.wingBot + 2}`"
+          :fill="`url(#${ids.hullBg})`"
+        />
+        <line x1="0" y1="0.5" :x2="geom.W" y2="0.5" stroke="var(--hdr-rim-hi)" stroke-width="1" />
+
+        <!-- 2-Tier Layered Symmetrical Wing Armor Decks -->
+        <g v-if="geom.L > 108">
+          <!-- Left Outer Swept Wing Bay -->
+          <polygon
+            :points="`14,${geom.wingTop + 1} ${geom.L - 60},${geom.wingTop + 1} ${geom.L - 40},${geom.wingBot} 22,${geom.wingBot} 14,${geom.wingBot - 7}`"
+            :fill="`url(#${ids.wingTray})`"
+            stroke="var(--twin-color-border-subtle)"
+            stroke-width="1.15"
+          />
+          <line :x1="18" :y1="geom.wingTop + 1.5" :x2="geom.L - 62" :y2="geom.wingTop + 1.5" :stroke="`url(#${ids.railL})`" stroke-width="1.35" />
+          <!-- Left Outer Corner Armor Cap -->
+          <polygon
+            :points="`0,${geom.wingTop - 1} 12,${geom.wingTop - 1} 8,${geom.midY} 12,${geom.wingBot + 2} 0,${geom.wingBot - 2}`"
+            :fill="`url(#${ids.steelBevel})`"
+            stroke="var(--twin-color-border-strong)"
+            stroke-width="0.9"
+          />
+
+          <!-- Right Outer Swept Wing Bay (Exact Mirror) -->
+          <polygon
+            :points="`${geom.W - 14},${geom.wingTop + 1} ${geom.R + 60},${geom.wingTop + 1} ${geom.R + 40},${geom.wingBot} ${geom.W - 22},${geom.wingBot} ${geom.W - 14},${geom.wingBot - 7}`"
+            :fill="`url(#${ids.wingTray})`"
+            stroke="var(--twin-color-border-subtle)"
+            stroke-width="1.15"
+          />
+          <line :x1="geom.W - 18" :y1="geom.wingTop + 1.5" :x2="geom.R + 62" :y2="geom.wingTop + 1.5" :stroke="`url(#${ids.railR})`" stroke-width="1.35" />
+          <!-- Right Outer Corner Armor Cap -->
+          <polygon
+            :points="`${geom.W},${geom.wingTop - 1} ${geom.W - 12},${geom.wingTop - 1} ${geom.W - 8},${geom.midY} ${geom.W - 12},${geom.wingBot + 2} ${geom.W},${geom.wingBot - 2}`"
+            :fill="`url(#${ids.steelBevel})`"
+            stroke="var(--twin-color-border-strong)"
+            stroke-width="0.9"
+          />
+
+          <!-- Inner Terraced Prism Shoulder Wings Stepping Up Into Center Reactor -->
+          <polygon
+            :points="`${geom.L - 58},${geom.wingTop + 1} ${geom.L - 36},${geom.topY + 2} ${geom.L - 18},${geom.floorY - 1} ${geom.L - 40},${geom.wingBot}`"
+            :fill="`url(#${ids.steelBevel})`"
+            stroke="var(--twin-color-accent)"
+            stroke-opacity="0.62"
+            stroke-width="1.15"
+          />
+          <polygon
+            :points="`${geom.R + 58},${geom.wingTop + 1} ${geom.R + 36},${geom.topY + 2} ${geom.R + 18},${geom.floorY - 1} ${geom.R + 40},${geom.wingBot}`"
+            :fill="`url(#${ids.steelBevel})`"
+            stroke="var(--twin-color-accent)"
+            stroke-opacity="0.62"
+            stroke-width="1.15"
+          />
+          <!-- Soft luminous elbow blooms -->
+          <ellipse :cx="geom.L - 34" :cy="geom.midY + 4" rx="26" ry="16" :fill="`url(#${ids.jointGlow})`" />
+          <ellipse :cx="geom.R + 34" :cy="geom.midY + 4" rx="26" ry="16" :fill="`url(#${ids.jointGlow})`" />
+
+          <!-- Twin Mirrored Diagonal Luminous Accent Fins inside shoulder joint -->
+          <polygon
+            :points="`${geom.L - 52},${geom.wingTop + 5} ${geom.L - 46},${geom.wingTop + 5} ${geom.L - 36},${geom.wingBot - 5} ${geom.L - 42},${geom.wingBot - 5}`"
+            fill="var(--twin-color-accent)"
+            fill-opacity="0.72"
+          />
+          <polygon
+            :points="`${geom.R + 52},${geom.wingTop + 5} ${geom.R + 46},${geom.wingTop + 5} ${geom.R + 36},${geom.wingBot - 5} ${geom.R + 42},${geom.wingBot - 5}`"
+            fill="var(--twin-color-accent)"
+            fill-opacity="0.72"
+          />
+        </g>
+
+        <!-- 2-Tier Stepped Crown Superstructure Above Central Chamber -->
+        <polygon
+          :points="`${geom.L + 10},${geom.topY + 4} ${geom.L + 24},${geom.topY - 1} ${geom.R - 24},${geom.topY - 1} ${geom.R - 10},${geom.topY + 4}`"
+          :fill="`url(#${ids.steelBevel})`"
+          stroke="var(--twin-color-border-strong)"
+          stroke-width="1"
+        />
+        <polygon
+          :points="`${geom.cx - 56},${geom.topY - 1} ${geom.cx - 46},1 ${geom.cx + 46},1 ${geom.cx + 56},${geom.topY - 1}`"
+          :fill="`url(#${ids.metal})`"
+          stroke="var(--twin-color-accent)"
+          stroke-opacity="0.75"
+          stroke-width="1.1"
+        />
+        <line
+          :x1="geom.cx - 42"
+          y1="1.5"
+          :x2="geom.cx + 42"
+          y2="1.5"
+          :stroke="`url(#${ids.beam})`"
+          stroke-width="2"
+          :filter="`url(#${ids.softGlow})`"
+        />
+
+        <!-- Unified Central Prism Core -->
+        <polygon
+          :points="`${geom.L - 28},${geom.topY + 3} ${geom.R + 28},${geom.topY + 3} ${geom.R + 40},${geom.midY} ${geom.R + 14},${geom.floorY - 1} ${geom.L - 14},${geom.floorY - 1} ${geom.L - 40},${geom.midY}`"
+          :fill="`url(#${ids.metal})`"
+        />
+        <polygon
+          :points="`${geom.L - 28},${geom.topY + 3} ${geom.R + 28},${geom.topY + 3} ${geom.R + 40},${geom.midY} ${geom.R + 14},${geom.floorY - 1} ${geom.L - 14},${geom.floorY - 1} ${geom.L - 40},${geom.midY}`"
+          :fill="`url(#${ids.coreBloom})`"
+        />
+        <polygon
+          :points="`${geom.L - 20},${geom.topY + 8} ${geom.R + 20},${geom.topY + 8} ${geom.R + 30},${geom.midY} ${geom.R + 9},${geom.floorY - 6} ${geom.L - 9},${geom.floorY - 6} ${geom.L - 30},${geom.midY}`"
+          fill="none"
+          stroke="rgba(var(--twin-color-accent-rgb), 0.28)"
+          stroke-width="1"
+        />
+        <polygon
+          :points="`${geom.L - 28},${geom.topY + 3} ${geom.R + 28},${geom.topY + 3} ${geom.R + 40},${geom.midY} ${geom.R + 14},${geom.floorY - 1} ${geom.L - 14},${geom.floorY - 1} ${geom.L - 40},${geom.midY}`"
+          fill="none"
+          stroke="var(--twin-color-accent)"
+          stroke-opacity="0.82"
+          stroke-width="1.5"
+        />
+
+        <!-- Twin Continuous Luminous Under-Rail Energy Conduits -->
+        <polyline
+          :points="`14,${geom.wingBot + 3} ${geom.L - 40},${geom.wingBot + 3} ${geom.L - 16},${geom.floorY}`"
+          fill="none"
+          :stroke="`url(#${ids.railL})`"
+          stroke-width="1.6"
+        />
+        <polyline
+          :points="`22,${geom.wingBot + 6.5} ${geom.L - 42},${geom.wingBot + 6.5} ${geom.L - 18},${geom.floorY + 3}`"
+          fill="none"
+          stroke="var(--twin-color-accent)"
+          stroke-opacity="0.32"
+          stroke-width="1"
+        />
+        <polyline
+          :points="`${geom.W - 14},${geom.wingBot + 3} ${geom.R + 40},${geom.wingBot + 3} ${geom.R + 16},${geom.floorY}`"
+          fill="none"
+          :stroke="`url(#${ids.railR})`"
+          stroke-width="1.6"
+        />
+        <polyline
+          :points="`${geom.W - 22},${geom.wingBot + 6.5} ${geom.R + 42},${geom.wingBot + 6.5} ${geom.R + 18},${geom.floorY + 3}`"
+          fill="none"
+          stroke="var(--twin-color-accent)"
+          stroke-opacity="0.32"
+          stroke-width="1"
+        />
+
+        <!-- Wide Atmospheric Floor Glow + White-Hot Energy Core -->
+        <line
+          :x1="geom.L - 12"
+          :y1="geom.floorY"
+          :x2="geom.R + 12"
+          :y2="geom.floorY"
+          :stroke="`url(#${ids.beam})`"
+          stroke-width="5.5"
+          stroke-opacity="0.46"
+          :filter="`url(#${ids.wideGlow})`"
+        />
+        <line
+          :x1="geom.L - 12"
+          :y1="geom.floorY - 0.5"
+          :x2="geom.R + 12"
+          :y2="geom.floorY - 0.5"
           :stroke="`url(#${ids.beam})`"
           stroke-width="2.8"
           :filter="`url(#${ids.softGlow})`"
@@ -1452,7 +1603,7 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
          ========================================================================= -->
     <div v-if="isCentered" class="twin-header__grid-centered">
       <div class="twin-header__wing twin-header__wing--left">
-        <div ref="leftRef" class="twin-header__wing-tray">
+        <div v-if="$slots.left" class="twin-header__wing-tray">
           <slot name="left" />
         </div>
       </div>
@@ -1633,6 +1784,10 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   min-width: 0;
 }
 
+.twin-header--wing-tech .twin-header__grid-centered {
+  padding: 0 26px 2px;
+}
+
 .twin-header__wing {
   display: flex;
   align-items: center;
@@ -1664,6 +1819,10 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   max-width: min(740px, 52vw);
   padding: 2px 14px;
   background: transparent;
+}
+
+.twin-header--wing-tech .twin-header__center-brand {
+  padding-top: 4px;
 }
 
 /* =========================================================
@@ -1736,7 +1895,7 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   flex-direction: column;
   gap: 1px;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .twin-header__title-stack--center {
@@ -1751,13 +1910,19 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   margin: 0;
   font-size: var(--twin-font-size-header-title);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.18;
   letter-spacing: 0.08em;
   color: var(--twin-color-text);
   white-space: nowrap;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 0 20px rgba(var(--twin-color-accent-rgb), 0.26);
+  /* Crisp subtle drop shadow only — avoids rectangular blur clipping against h1 bounding box */
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.48);
+}
+
+:global([data-twin-mode='light']) .twin-header__title {
+  text-shadow: none;
 }
 
 .twin-header--compact .twin-header__title {
@@ -1806,9 +1971,12 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   box-shadow: inset 0 1px 0 var(--hdr-rim-hi);
 }
 
-.twin-header--minimal-tactical .twin-header__meta {
+.twin-header--minimal-tactical .twin-header__meta,
+.twin-header--wing-tech .twin-header__meta {
   background: transparent;
+  border-color: transparent;
   box-shadow: none;
+  padding: 2px 4px;
 }
 
 .twin-header__timestamp {
@@ -1834,20 +2002,19 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
 }
 
 .twin-header--animated .twin-header__matrix-bars rect:nth-child(odd),
-.twin-header--animated .twin-header__chevrons polyline:nth-child(odd),
-.twin-header--animated .twin-header__circuit-node {
+.twin-header--animated .twin-header__thrusters polygon:nth-child(odd) {
   animation: twinMatrixBreath 2.8s ease-in-out infinite;
 }
 
 .twin-header--animated .twin-header__matrix-bars rect:nth-child(even),
-.twin-header--animated .twin-header__chevrons polyline:nth-child(even) {
+.twin-header--animated .twin-header__thrusters polygon:nth-child(even) {
   animation: twinMatrixBreath 2.8s ease-in-out 1.4s infinite;
 }
 
 @media (max-width: 1440px) {
   .twin-header__grid-centered,
   .twin-header__flex-left {
-    padding: 0 12px 5px;
+    padding: 0 16px 4px;
     gap: 8px;
   }
 
@@ -1861,8 +2028,7 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
 @media (prefers-reduced-motion: reduce) {
   .twin-header__scan-trace,
   .twin-header--animated .twin-header__matrix-bars rect,
-  .twin-header--animated .twin-header__chevrons polyline,
-  .twin-header--animated .twin-header__circuit-node {
+  .twin-header--animated .twin-header__thrusters polygon {
     animation: none;
   }
 
@@ -1873,8 +2039,7 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
 
 [data-twin-motion='reduced'] .twin-header__scan-trace,
 [data-twin-motion='reduced'] .twin-header--animated .twin-header__matrix-bars rect,
-[data-twin-motion='reduced'] .twin-header--animated .twin-header__chevrons polyline,
-[data-twin-motion='reduced'] .twin-header--animated .twin-header__circuit-node {
+[data-twin-motion='reduced'] .twin-header--animated .twin-header__thrusters polygon {
   animation: none;
 }
 
