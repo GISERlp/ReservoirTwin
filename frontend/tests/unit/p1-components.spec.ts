@@ -105,12 +105,13 @@ describe('UI-02 TwinHeader Thirteen Monolithic 1:1 SVG Variants', () => {
     expect(wrapper.classes()).toContain('twin-header--overhang')
     expect(wrapper.find('.twin-header__ambient-spill').exists()).toBe(true)
     expect(wrapper.find('.twin-header__pod-sheen').exists()).toBe(false)
+    expect(wrapper.find('.twin-header__single-pulse').exists()).toBe(false)
 
     await wrapper.setProps({ fx: 'full' })
     expect(wrapper.classes()).toContain('twin-header--overhang')
     expect(wrapper.find('.twin-header__ambient-spill').exists()).toBe(true)
     expect(wrapper.find('.twin-header__pod-sheen').exists()).toBe(true)
-    expect(wrapper.find('.twin-header__energy-pulse').exists()).toBe(false)
+    expect(wrapper.findAll('.twin-header__single-pulse')).toHaveLength(1)
   })
 })
 

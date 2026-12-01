@@ -222,6 +222,24 @@ const podClipPoints = computed(() => {
   }
 })
 
+/** Single continuous bottom rail contour path for one calm slow pulse (left -> right) */
+const singlePulsePath = computed(() => {
+  const g = geom.value
+  if (isWingTech.value) {
+    const stepX = props.variant === 'cyber-turbine' ? 42 : props.variant === 'radar-horizon' ? 32 : 38
+    const podEdge = props.variant === 'radar-horizon' ? 8 : props.variant === 'telemetry-circuit' ? 10 : 14
+    const yOut = g.wingOuterBot + 3
+    const yIn = g.wingBot + 4
+    const x1 = Math.round(g.L * 0.42)
+    const x2 = Math.round(g.L * 0.48)
+    return `M 14 ${yOut} L ${x1} ${yOut} L ${x2} ${yIn} L ${g.L - stepX} ${yIn} L ${g.L - podEdge} ${g.podY} L ${g.R + podEdge} ${g.podY} L ${g.R + stepX} ${yIn} L ${g.W - x2} ${yIn} L ${g.W - x1} ${yOut} L ${g.W - 14} ${yOut}`
+  }
+  if (isCentered.value && props.variant !== 'minimal-tactical') {
+    return `M 14 ${g.railY} L ${g.L - 30} ${g.railY} L ${g.L - 12} ${g.floorY} L ${g.R + 12} ${g.floorY} L ${g.R + 30} ${g.railY} L ${g.W - 14} ${g.railY}`
+  }
+  return ''
+})
+
 const matrixOffsets = [12, 20, 28, 36, 44, 52]
 const matrixHeights = [40, 34, 28, 22, 16, 11]
 const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
@@ -1857,11 +1875,24 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
           :fill="`url(#${ids.sheenGrad})`"
         />
       </g>
+
+      <!-- Single calm slow contour energy pulse along the actual bottom rail (8.5s cycle with rest) -->
+      <path
+        v-if="fxFull && singlePulsePath"
+        :d="singlePulsePath"
+        pathLength="100"
+        fill="none"
+        stroke="var(--twin-color-accent)"
+        stroke-width="1.9"
+        stroke-linecap="round"
+        class="twin-header__single-pulse"
+        :filter="`url(#${ids.softGlow})`"
+      />
     </svg>
 
-    <!-- Restrained animated sweep trace along baseline for flat non-overhang variants (honors reduced motion) -->
+    <!-- Single calm baseline sweep trace for left-split variants (honors reduced motion) -->
     <span
-      v-if="animated && fx === 'full' && variant !== 'minimal-tactical' && !hasOverhang"
+      v-if="animated && fx === 'full' && variant !== 'minimal-tactical' && !isCentered"
       class="twin-header__scan-trace"
       aria-hidden="true"
     />
@@ -2044,13 +2075,13 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   position: absolute;
   bottom: 4px;
   left: 0;
-  width: 18%;
+  width: 14%;
   height: 2px;
   z-index: 1;
   background: linear-gradient(90deg, transparent, var(--twin-color-accent), transparent);
   opacity: 0.72;
   pointer-events: none;
-  animation: twinScanSweep 5.8s linear infinite;
+  animation: twinScanSweep 8.5s linear infinite;
 }
 
 /* =========================================================
@@ -2366,6 +2397,27 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   }
 }
 
+@keyframes twinSinglePulse {
+  0% {
+    stroke-dashoffset: 8;
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.82;
+  }
+  66% {
+    opacity: 0.82;
+  }
+  72% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+
 .twin-header--fx-full .twin-header__matrix-bars rect:nth-child(odd),
 .twin-header--fx-full .twin-header__thrusters polygon:nth-child(odd) {
   animation: twinMatrixBreath 2.8s ease-in-out infinite;
@@ -2382,7 +2434,13 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
 }
 
 .twin-header__pod-sheen {
-  animation: twinPodSheen 7.2s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+  animation: twinPodSheen 8.8s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+
+.twin-header__single-pulse {
+  stroke-dasharray: 8 112;
+  stroke-dashoffset: 8;
+  animation: twinSinglePulse 8.5s linear infinite;
 }
 
 @media (max-width: 1440px) {
@@ -2406,12 +2464,14 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   .twin-header--fx-full .twin-header__thrusters polygon,
   .twin-header--fx-full .twin-header__ambient-spill,
   .twin-header--fx-full .twin-header__core-bloom,
-  .twin-header__pod-sheen {
+  .twin-header__pod-sheen,
+  .twin-header__single-pulse {
     animation: none;
   }
 
   .twin-header__scan-trace,
-  .twin-header__pod-sheen {
+  .twin-header__pod-sheen,
+  .twin-header__single-pulse {
     display: none;
   }
 }
@@ -2422,12 +2482,14 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__thrusters polygon,
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__ambient-spill,
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__core-bloom,
-[data-twin-motion='reduced'] .twin-header__pod-sheen {
+[data-twin-motion='reduced'] .twin-header__pod-sheen,
+[data-twin-motion='reduced'] .twin-header__single-pulse {
   animation: none;
 }
 
 [data-twin-motion='reduced'] .twin-header__scan-trace,
-[data-twin-motion='reduced'] .twin-header__pod-sheen {
+[data-twin-motion='reduced'] .twin-header__pod-sheen,
+[data-twin-motion='reduced'] .twin-header__single-pulse {
   display: none;
 }
 </style>
