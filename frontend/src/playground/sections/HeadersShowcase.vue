@@ -15,9 +15,21 @@ const showBrandMark = ref(true)
 const animated = ref(true)
 const compact = ref(false)
 const showLeftSlot = ref(true)
-const categoryFilter = ref<'all' | 'centered' | 'left-split'>('all')
-const selectedVariant = ref<TwinHeaderVariant>('reactor-spine')
+const categoryFilter = ref<'all' | 'wing-tech' | 'centered' | 'left-split'>('all')
+const selectedVariant = ref<TwinHeaderVariant>('wing-armada')
 const copied = ref(false)
+
+function categoryTagStatus(category: 'wing-tech' | 'centered' | 'left-split') {
+  if (category === 'wing-tech') return 'normal' as const
+  if (category === 'centered') return 'demo' as const
+  return 'unknown' as const
+}
+
+function categoryTagLabel(category: 'wing-tech' | 'centered' | 'left-split') {
+  if (category === 'wing-tech') return '全幅科技翼'
+  if (category === 'centered') return '简约居中'
+  return '左锚定分栏'
+}
 
 const filteredVariants = computed(() => {
   if (categoryFilter.value === 'all') return TWIN_HEADER_VARIANTS
@@ -62,10 +74,10 @@ async function copyCode() {
 <template>
   <div class="headers-showcase" data-testid="section-headers">
     <TwinPanel
-      title="UI-02 顶部标题栏九款精密重设计（6 款居中对称机甲 + 3 款左锚定/分栏桥）"
-      subtitle="1:1 非拉伸精密护肩与铆钉 + 金属拉丝渐变 + 体积光晕，所有元素自然咬合、零变形并实时跟随换肤"
+      title="UI-02 顶部标题栏十三款风格库（4 全幅科技翼 + 6 简约居中 + 3 左锚定/分栏）"
+      subtitle="完整保留克制简约系，新增 4 款左右全幅科技翼（自动感知左右槽位宽距、零碰撞），全部基于 1:1 像素级一体化 SVG 并实时跟随换肤"
       variant="structural"
-      badge="9 STYLES"
+      badge="13 STYLES"
     >
       <div class="controls-grid">
         <label class="ctrl-field">
@@ -84,7 +96,16 @@ async function copyCode() {
             data-testid="header-filter-all"
             @click="categoryFilter = 'all'"
           >
-            全部 (9)
+            全部 (13)
+          </button>
+          <button
+            type="button"
+            class="toggle-chip twin-focus-ring"
+            :class="{ 'toggle-chip--on': categoryFilter === 'wing-tech' }"
+            data-testid="header-filter-wing-tech"
+            @click="categoryFilter = 'wing-tech'"
+          >
+            全幅科技翼 (4)
           </button>
           <button
             type="button"
@@ -93,7 +114,7 @@ async function copyCode() {
             data-testid="header-filter-centered"
             @click="categoryFilter = 'centered'"
           >
-            居中对称 (6)
+            简约居中 (6)
           </button>
           <button
             type="button"
@@ -140,7 +161,7 @@ async function copyCode() {
       </div>
     </TwinPanel>
 
-    <!-- All 10 Redesigned Header Variants Rendered Full-Width Live -->
+    <!-- All 13 Monolithic 1:1 Header Variants Rendered Full-Width Live -->
     <div class="header-gallery" data-testid="header-variants-gallery">
       <article
         v-for="(item, idx) in filteredVariants"
@@ -157,8 +178,8 @@ async function copyCode() {
             <span class="header-card__id twin-tabular">{{ item.id }}</span>
             <strong>{{ item.name }} · {{ item.englishName }}</strong>
             <TwinStatusTag
-              :status="item.align === 'center' ? 'demo' : 'unknown'"
-              :label="item.align === 'center' ? '居中对称' : '左锚定分栏'"
+              :status="categoryTagStatus(item.category)"
+              :label="categoryTagLabel(item.category)"
               compact
             />
             <span v-if="item.recommended" class="header-card__rec">

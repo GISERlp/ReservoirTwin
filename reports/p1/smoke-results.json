@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-12-01T06:06:22.011Z",
+  "executedAt": "2026-12-01T08:56:55.490Z",
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "dpr": 1,
@@ -13,9 +13,9 @@
       "detail": "Verified 10 dist assets; zero Studio/playground leaks."
     },
     {
-      "name": "ui02-nine-machined-header-styles-and-centering",
+      "name": "ui02-thirteen-header-styles-and-centering",
       "status": "PASS",
-      "detail": "All 9 machined header styles rendered (6 centered + 3 left/split); reactor-spine delta=0px."
+      "detail": "All 13 header styles rendered (4 wing-tech + 6 clean centered + 3 left/split); wing-armada delta=0px, reactor-spine delta=0px."
     },
     {
       "name": "live-theme-customizer-dark-amber-light",
@@ -25,7 +25,7 @@
     {
       "name": "ui01-layouts-l01-to-l06",
       "status": "PASS",
-      "detail": "L01/L02 primary layouts (incl. fullscreen + Esc exit) and L03-L06 candidates verified with reactor-spine header & fixed C06."
+      "detail": "L01/L02 primary layouts (incl. fullscreen + Esc exit) and L03-L06 candidates verified with wing-armada header & fixed C06."
     },
     {
       "name": "metrics-raf-tween-and-quality-states",
@@ -55,6 +55,10 @@
   ],
   "screenshots": [
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_headers_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_header_h10_closeup.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_header_h11_closeup.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_header_h12_closeup.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_header_h13_closeup.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_header_h01_closeup.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_header_h03_closeup.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_headers_left_1920x1080.png",

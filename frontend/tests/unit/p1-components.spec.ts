@@ -33,8 +33,12 @@ afterEach(() => {
   resetTwinTheme()
 })
 
-describe('UI-02 TwinHeader Nine Machined Architectural Variants', () => {
+describe('UI-02 TwinHeader Thirteen Monolithic 1:1 SVG Variants', () => {
   const variants: TwinHeaderVariant[] = [
+    'wing-armada',
+    'telemetry-circuit',
+    'radar-horizon',
+    'cyber-turbine',
     'reactor-spine',
     'crown-reactor',
     'command-console',
@@ -46,11 +50,15 @@ describe('UI-02 TwinHeader Nine Machined Architectural Variants', () => {
     'beacon-deck',
   ]
 
-  it('registers 6 centered styles and 3 left-anchored/split styles', () => {
-    const centered = TWIN_HEADER_VARIANTS.filter((v) => v.align === 'center').map((v) => v.id)
-    const left = TWIN_HEADER_VARIANTS.filter((v) => v.align === 'left').map((v) => v.id)
+  it('registers 4 full-span wing-tech, 6 clean centered, and 3 left-anchored/split styles', () => {
+    const wingTech = TWIN_HEADER_VARIANTS.filter((v) => v.category === 'wing-tech').map((v) => v.id)
+    const centered = TWIN_HEADER_VARIANTS.filter((v) => v.category === 'centered').map((v) => v.id)
+    const left = TWIN_HEADER_VARIANTS.filter((v) => v.category === 'left-split').map((v) => v.id)
+    const alignCenter = TWIN_HEADER_VARIANTS.filter((v) => v.align === 'center')
+    expect(wingTech).toEqual(['wing-armada', 'telemetry-circuit', 'radar-horizon', 'cyber-turbine'])
     expect(centered).toHaveLength(6)
     expect(left).toEqual(['left-forge', 'chassis-bridge', 'beacon-deck'])
+    expect(alignCenter).toHaveLength(10)
   })
 
   it.each(variants)('renders TwinHeader variant "%s" cleanly with title, slots, and animation toggle', (variant) => {

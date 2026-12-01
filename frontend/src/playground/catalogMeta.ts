@@ -23,7 +23,7 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
   v-model:right-collapsed="rightCollapsed"
   :show-timeline="showTimeline"
 >
-  <template #header><TwinHeader title="示例标题" variant="reactor-spine" /></template>
+  <template #header><TwinHeader title="示例标题" variant="wing-armada" /></template>
   <template #scene><!-- 空间画布插槽 --></template>
   <template #left><!-- 左侧等高悬浮栏 --></template>
   <template #right><!-- 右侧等高悬浮栏 --></template>
@@ -31,14 +31,14 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
 </TwinLayout>`,
   },
   headers: {
-    component: 'TwinHeader (9 Machined Architectural Styles)',
-    props: 'title, subtitle, variant (reactor-spine|crown-reactor|command-console|horizon-wings|matrix-beam|minimal-tactical|left-forge|chassis-bridge|beacon-deck), timestamp, status, statusLabel, showBrandMark, compact, animated',
-    events: '— (单向展示 + 交互插槽，全量随主题动态换色)',
+    component: 'TwinHeader (13 Monolithic 1:1 SVG Styles: 4 Full-Span Wing-Tech + 6 Clean Centered + 3 Left-Split)',
+    props: 'title, subtitle, variant (wing-armada|telemetry-circuit|radar-horizon|cyber-turbine|reactor-spine|crown-reactor|command-console|horizon-wings|matrix-beam|minimal-tactical|left-forge|chassis-bridge|beacon-deck), timestamp, status, statusLabel, showBrandMark, compact, animated',
+    events: '— (单向展示 + 交互插槽，左右科技翼自动测量槽位避让，全量随主题动态换色)',
     slots: 'brand, left, center, actions, right',
     snippet: `<TwinHeader
   title="黄河上游智慧水库数字孪生平台"
   subtitle="RESERVOIR TWIN · UPPER YELLOW RIVER"
-  variant="reactor-spine"
+  variant="wing-armada"
   timestamp="2026.12.01 11:00:00"
   status="normal"
   status-label="系统运行正常"

@@ -26,7 +26,7 @@ const props = defineProps<{
 }>()
 
 const activeLayout = ref<TwinLayoutId>('L01')
-const activeHeaderVariant = ref<TwinHeaderVariant>('reactor-spine')
+const activeHeaderVariant = ref<TwinHeaderVariant>('wing-armada')
 const leftCollapsed = ref(false)
 const rightCollapsed = ref(false)
 const showTimeline = ref(true)

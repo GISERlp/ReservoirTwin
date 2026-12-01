@@ -138,36 +138,53 @@ async function run() {
       }
     })
 
-    // 2. UI-02 Nine Machined Header Variants Showcase + mathematical centering check
+    // 2. UI-02 Thirteen Monolithic Header Variants Showcase + mathematical centering check
     await page.waitForSelector('[data-testid="section-headers"]')
     await page.waitForTimeout(350)
     const headerCardCount = await page.locator('[data-testid="header-variants-gallery"] article').count()
-    assert(headerCardCount === 9, `Expected 9 redesigned header variants, got ${headerCardCount}`)
+    assert(headerCardCount === 13, `Expected 13 header variants (4 wing-tech + 6 clean + 3 left), got ${headerCardCount}`)
 
     const centeringCheck = await page.evaluate(() => {
-      const header = document.querySelector('[data-testid="header-card-reactor-spine"] header')
-      const title = document.querySelector('[data-testid="header-card-reactor-spine"] .twin-header__center-brand')
-      if (!header || !title) return { ok: false, delta: 999 }
-      const hr = header.getBoundingClientRect()
-      const tr = title.getBoundingClientRect()
-      const delta = Math.abs(hr.left + hr.width / 2 - (tr.left + tr.width / 2))
-      return { ok: delta <= 4, delta: Number(delta.toFixed(1)) }
+      const checkVariant = (id) => {
+        const header = document.querySelector(`[data-testid="header-card-${id}"] header`)
+        const title = document.querySelector(`[data-testid="header-card-${id}"] .twin-header__center-brand`)
+        if (!header || !title) return { ok: false, delta: 999 }
+        const hr = header.getBoundingClientRect()
+        const tr = title.getBoundingClientRect()
+        const delta = Math.abs(hr.left + hr.width / 2 - (tr.left + tr.width / 2))
+        return { ok: delta <= 4, delta: Number(delta.toFixed(1)) }
+      }
+      return {
+        wingArmada: checkVariant('wing-armada'),
+        reactorSpine: checkVariant('reactor-spine'),
+      }
     })
-    assert(centeringCheck.ok, `reactor-spine title is not centered (delta=${centeringCheck.delta}px)`)
+    assert(centeringCheck.wingArmada.ok, `wing-armada title is not centered (delta=${centeringCheck.wingArmada.delta}px)`)
+    assert(centeringCheck.reactorSpine.ok, `reactor-spine title is not centered (delta=${centeringCheck.reactorSpine.delta}px)`)
 
     const headersPath = path.join(screenshotDir, 'p1_studio_headers_1920x1080.png')
     await page.screenshot({ path: headersPath })
     results.screenshots.push(headersPath)
 
-    // Tight 1:1 close-up screenshots of flagship headers to verify zero rectangular div seams
-    const h01Closeup = path.join(screenshotDir, 'p1_header_h01_closeup.png')
-    await page.locator('[data-testid="header-card-reactor-spine"] header').screenshot({ path: h01Closeup })
-    results.screenshots.push(h01Closeup)
-    const h03Closeup = path.join(screenshotDir, 'p1_header_h03_closeup.png')
-    await page.locator('[data-testid="header-card-command-console"] header').screenshot({ path: h03Closeup })
-    results.screenshots.push(h03Closeup)
+    // Tight 1:1 close-up screenshots of all 4 new Full-Span Wing-Tech headers (H-10..H-13) + H-01 / H-03
+    for (const [slug, id] of [
+      ['h10', 'wing-armada'],
+      ['h11', 'telemetry-circuit'],
+      ['h12', 'radar-horizon'],
+      ['h13', 'cyber-turbine'],
+      ['h01', 'reactor-spine'],
+      ['h03', 'command-console'],
+    ]) {
+      const cardHeader = page.locator(`[data-testid="header-card-${id}"] header`)
+      await cardHeader.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(140)
+      const closeupPath = path.join(screenshotDir, `p1_header_${slug}_closeup.png`)
+      await cardHeader.screenshot({ path: closeupPath })
+      results.screenshots.push(closeupPath)
+    }
 
     // Filter to left-anchored / split-bay 3 styles and screenshot
+    await page.locator('[data-testid="header-filter-left"]').scrollIntoViewIfNeeded()
     await page.click('[data-testid="header-filter-left"]')
     await page.waitForTimeout(260)
     const headersLeftPath = path.join(screenshotDir, 'p1_studio_headers_left_1920x1080.png')
@@ -176,9 +193,9 @@ async function run() {
     await page.click('[data-testid="header-filter-all"]')
     await page.waitForTimeout(180)
     results.checks.push({
-      name: 'ui02-nine-machined-header-styles-and-centering',
+      name: 'ui02-thirteen-header-styles-and-centering',
       status: 'PASS',
-      detail: `All 9 machined header styles rendered (6 centered + 3 left/split); reactor-spine delta=${centeringCheck.delta}px.`,
+      detail: `All 13 header styles rendered (4 wing-tech + 6 clean centered + 3 left/split); wing-armada delta=${centeringCheck.wingArmada.delta}px, reactor-spine delta=${centeringCheck.reactorSpine.delta}px.`,
     })
 
     // 3. Theme Customizer Live Restyling Verification (Tactical Amber + Light Glass + Reset)
@@ -246,7 +263,7 @@ async function run() {
     results.checks.push({
       name: 'ui01-layouts-l01-to-l06',
       status: 'PASS',
-      detail: 'L01/L02 primary layouts (incl. fullscreen + Esc exit) and L03-L06 candidates verified with reactor-spine header & fixed C06.',
+      detail: 'L01/L02 primary layouts (incl. fullscreen + Esc exit) and L03-L06 candidates verified with wing-armada header & fixed C06.',
     })
 
     // 5. Panels section
