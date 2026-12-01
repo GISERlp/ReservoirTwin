@@ -42,6 +42,8 @@ export type {
 export {
   TWIN_STYLE_SCOPE_KEY,
   applyTwinThemeToDom,
+  enterIsolatedThemeSession,
+  exitIsolatedThemeSession,
   initTwinThemeFromStorage,
   provideTwinStyleScope,
   resetTwinTheme,

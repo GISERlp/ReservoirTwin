@@ -12,6 +12,21 @@ export function createDevStudioRoute(studioLoader: () => Promise<RouteComponent>
   }
 }
 
+export function createDevStudioRoutes(studioLoader: () => Promise<RouteComponent>): RouteRecordRaw[] {
+  return [
+    createDevStudioRoute(studioLoader),
+    {
+      path: '/dev/twin-ui/:family/:category?/:component?',
+      name: 'twin-ui-studio-detail',
+      component: studioLoader,
+      meta: {
+        title: 'TwinUI Studio (DEV) | ReservoirTwin',
+        devOnly: true,
+      },
+    },
+  ]
+}
+
 export function createAppRoutes(extraRoutes: RouteRecordRaw[] = []): RouteRecordRaw[] {
   return [
     {
@@ -45,7 +60,7 @@ export function createAppRoutes(extraRoutes: RouteRecordRaw[] = []): RouteRecord
 // Static import.meta.env.DEV guard guarantees Rollup completely eliminates playground route & code in production builds.
 const appRoutes = createAppRoutes(
   import.meta.env.DEV
-    ? [createDevStudioRoute(() => import('@/playground/TwinUiStudioView.vue'))]
+    ? createDevStudioRoutes(() => import('@/playground/TwinUiStudioView.vue'))
     : [],
 )
 

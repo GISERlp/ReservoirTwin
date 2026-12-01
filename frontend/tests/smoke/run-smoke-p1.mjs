@@ -139,6 +139,7 @@ async function run() {
     })
 
     // 2. UI-02 Thirteen Monolithic Header Variants Showcase + mathematical centering check
+    await page.click('[data-testid="studio-nav-headers"]')
     await page.waitForSelector('[data-testid="section-headers"]')
     await page.waitForTimeout(350)
     const headerCardCount = await page.locator('[data-testid="header-variants-gallery"] article').count()
@@ -338,7 +339,7 @@ async function run() {
     })
 
     // 7. Table section
-    await page.click('[data-testid="studio-nav-table"]')
+    await page.click('[data-testid="studio-nav-tables"]')
     await page.waitForTimeout(280)
     await page.click('.twin-table__sort-btn')
     await page.waitForTimeout(160)
@@ -400,7 +401,7 @@ async function run() {
     results.screenshots.push(gisPath)
 
     // 10. Controls (TwinModuleSwitcher + TwinTimeController rAF playback)
-    await page.click('[data-testid="studio-nav-controls"]')
+    await page.click('[data-testid="studio-nav-timeline"]')
     await page.waitForTimeout(280)
     await page.click('[data-value="simulation"]')
     await page.waitForTimeout(220)
@@ -420,7 +421,7 @@ async function run() {
     })
 
     // 11. Theme Workshop / Tokens Tab Screenshot
-    await page.click('[data-testid="studio-nav-tokens"]')
+    await page.click('[data-testid="studio-nav-themes"]')
     await page.waitForSelector('[data-testid="section-tokens"]')
     await page.waitForTimeout(300)
     const tokensPath = path.join(screenshotDir, 'p1_studio_themes_1920x1080.png')

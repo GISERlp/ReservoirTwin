@@ -257,7 +257,7 @@ async function run() {
     })
 
     // 3. Batch A: UI-05 Controls Showcase + Live Click Feedback
-    await page.click('[data-testid="studio-nav-buttons"]')
+    await page.click('[data-testid="studio-nav-controls"]')
     await page.waitForSelector('[data-testid="section-ui05"]')
     await page.waitForTimeout(320)
     await page.click('[data-testid="demo-btn-chamfer"]')
@@ -307,7 +307,7 @@ async function run() {
     })
 
     // 6. Batch B: UI-08 Data Tables Six Variants
-    await page.click('[data-testid="studio-nav-table"]')
+    await page.click('[data-testid="studio-nav-tables"]')
     await page.waitForSelector('[data-testid="section-table"]')
     await page.waitForTimeout(280)
     await page.click('[data-testid="table-variant-ranking"]')
@@ -328,7 +328,7 @@ async function run() {
     await page.waitForTimeout(320)
     await shoot('p1_1_ui09_gis_controls_1920x1080.png')
 
-    await page.click('[data-testid="studio-nav-controls"]')
+    await page.click('[data-testid="studio-nav-timeline"]')
     await page.waitForSelector('[data-testid="section-timeline"]')
     await page.waitForTimeout(320)
     await shoot('p1_1_ui10_timeline_variants_1920x1080.png')

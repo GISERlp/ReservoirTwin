@@ -42,6 +42,17 @@ const activeOverrides = ref<TwinThemeOverrides>({
 const accentContrastWarning = ref<string | null>(null)
 const themeVersion = ref(0)
 
+interface SessionThemeSnapshot {
+  theme: TwinThemeName
+  family: TwinStyleFamily
+  density: TwinDensity
+  overrides: TwinThemeOverrides
+  familySnapshots: Record<TwinStyleFamily, FamilyStateSnapshot>
+}
+
+let isolatedSessionSnapshot: SessionThemeSnapshot | null = null
+let persistencePaused = false
+
 const familySnapshots: Record<TwinStyleFamily, FamilyStateSnapshot> = {
   'industrial-hud': {
     theme: 'industrial-hud',
@@ -188,6 +199,7 @@ export function applyTwinThemeToDom(tokens: TwinDesignTokens, density: TwinDensi
 }
 
 function persistState() {
+  if (persistencePaused) return
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       familySnapshots[activeFamily.value] = {
@@ -374,6 +386,57 @@ export function resetTwinTheme() {
   applyTwinThemeToDom(resolveThemeTokens(), activeDensity.value)
   themeVersion.value += 1
   persistState()
+}
+
+/**
+ * Enters an isolated theme session (used by dev-only TwinUI Studio) so experimenting
+ * with design families, themes, or custom tokens never mutates ReservoirTwin's saved
+ * formal business theme state in localStorage or across route navigation.
+ */
+export function enterIsolatedThemeSession() {
+  if (isolatedSessionSnapshot) return
+  isolatedSessionSnapshot = {
+    theme: activeThemeName.value,
+    family: activeFamily.value,
+    density: activeDensity.value,
+    overrides: { ...activeOverrides.value },
+    familySnapshots: {
+      'industrial-hud': {
+        theme: familySnapshots['industrial-hud'].theme,
+        overrides: { ...familySnapshots['industrial-hud'].overrides },
+      },
+      'scientific-pro': {
+        theme: familySnapshots['scientific-pro'].theme,
+        overrides: { ...familySnapshots['scientific-pro'].overrides },
+      },
+    },
+  }
+  persistencePaused = true
+}
+
+/**
+ * Restores the pre-session formal business theme state and re-enables storage persistence.
+ */
+export function exitIsolatedThemeSession() {
+  if (!isolatedSessionSnapshot) return
+  const snap = isolatedSessionSnapshot
+  isolatedSessionSnapshot = null
+  persistencePaused = false
+  familySnapshots['industrial-hud'] = {
+    theme: snap.familySnapshots['industrial-hud'].theme,
+    overrides: { ...snap.familySnapshots['industrial-hud'].overrides },
+  }
+  familySnapshots['scientific-pro'] = {
+    theme: snap.familySnapshots['scientific-pro'].theme,
+    overrides: { ...snap.familySnapshots['scientific-pro'].overrides },
+  }
+  activeFamily.value = snap.family
+  activeThemeName.value = snap.theme
+  activeDensity.value = snap.density
+  activeOverrides.value = { ...snap.overrides }
+  accentContrastWarning.value = null
+  applyTwinThemeToDom(resolveThemeTokens(), activeDensity.value)
+  themeVersion.value += 1
 }
 
 export interface TwinStyleScopeContext {
