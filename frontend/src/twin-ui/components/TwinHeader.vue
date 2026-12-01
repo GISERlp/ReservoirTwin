@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import TwinStatusTag from './TwinStatusTag.vue'
+import { useReducedMotion } from '../animations/useReducedMotion'
 import type { TwinStatusKind } from '../themes/tokens'
-import type { TwinHeaderFx, TwinHeaderVariant } from './headerVariants'
+import type { TwinHeaderFx, TwinHeaderPulseMode, TwinHeaderVariant } from './headerVariants'
 
 const uid = useId()
 const ids = {
@@ -34,6 +35,13 @@ const ids = {
   wingMaskR: `hdr-wmask-r-${uid}`,
   wingMaskGradL: `hdr-wmgl-${uid}`,
   wingMaskGradR: `hdr-wmgr-${uid}`,
+  pulseGradFade: `hdr-pgf-${uid}`,
+  pulseOrbGrad: `hdr-porb-${uid}`,
+  pulsePath: `hdr-ppath-${uid}`,
+  pulseMaskHead: `hdr-pmh-${uid}`,
+  pulseMaskBody: `hdr-pmb-${uid}`,
+  pulseMaskMid: `hdr-pmm-${uid}`,
+  pulseMaskTail: `hdr-pmt-${uid}`,
   softGlow: `hdr-f-glow-${uid}`,
   wideGlow: `hdr-f-wide-${uid}`,
 }
@@ -46,6 +54,7 @@ export interface TwinHeaderProps {
   statusLabel?: string
   variant?: TwinHeaderVariant
   fx?: TwinHeaderFx
+  pulseMode?: TwinHeaderPulseMode
   showBrandMark?: boolean
   compact?: boolean
   animated?: boolean
@@ -58,10 +67,13 @@ const props = withDefaults(defineProps<TwinHeaderProps>(), {
   statusLabel: '',
   variant: 'reactor-spine',
   fx: 'full',
+  pulseMode: 'single',
   showBrandMark: true,
   compact: false,
   animated: true,
 })
+
+const { isReducedMotion } = useReducedMotion()
 
 const headerRef = ref<HTMLElement | null>(null)
 const brandRef = ref<HTMLElement | null>(null)
@@ -222,9 +234,29 @@ const podClipPoints = computed(() => {
   }
 })
 
-/** Single continuous bottom rail contour path for one calm slow pulse (left -> right) */
-const singlePulsePath = computed(() => {
+const pulseEnabled = computed(
+  () =>
+    fxFull.value &&
+    !isReducedMotion.value &&
+    props.pulseMode !== 'off' &&
+    props.variant !== 'minimal-tactical',
+)
+
+const pulseDur = computed(() => (props.pulseMode === 'symmetric' ? '8.6s' : '9.4s'))
+const pulseKeyTimes = computed(() => (props.pulseMode === 'symmetric' ? '0; 0.68; 1' : '0; 0.72; 1'))
+const pulseOpacityTimes = computed(() =>
+  props.pulseMode === 'symmetric' ? '0; 0.06; 0.60; 0.68; 1' : '0; 0.05; 0.66; 0.72; 1',
+)
+
+/**
+ * DataV-inspired feathered photon pulse path(s) along the exact bottom contour:
+ * - pulseMode="single": 1 calm pale tapered comet gliding left -> right
+ * - pulseMode="symmetric": 1 mirrored pair converging gently from both outer wings -> center core
+ */
+const activePulsePaths = computed<string[]>(() => {
+  if (!pulseEnabled.value) return []
   const g = geom.value
+
   if (isWingTech.value) {
     const stepX = props.variant === 'cyber-turbine' ? 42 : props.variant === 'radar-horizon' ? 32 : 38
     const podEdge = props.variant === 'radar-horizon' ? 8 : props.variant === 'telemetry-circuit' ? 10 : 14
@@ -232,13 +264,40 @@ const singlePulsePath = computed(() => {
     const yIn = g.wingBot + 4
     const x1 = Math.round(g.L * 0.42)
     const x2 = Math.round(g.L * 0.48)
-    return `M 14 ${yOut} L ${x1} ${yOut} L ${x2} ${yIn} L ${g.L - stepX} ${yIn} L ${g.L - podEdge} ${g.podY} L ${g.R + podEdge} ${g.podY} L ${g.R + stepX} ${yIn} L ${g.W - x2} ${yIn} L ${g.W - x1} ${yOut} L ${g.W - 14} ${yOut}`
+    if (props.pulseMode === 'symmetric') {
+      return [
+        `M 14 ${yOut} L ${x1} ${yOut} L ${x2} ${yIn} L ${g.L - stepX} ${yIn} L ${g.L - podEdge} ${g.podY} L ${g.cx} ${g.podY}`,
+        `M ${g.W - 14} ${yOut} L ${g.W - x1} ${yOut} L ${g.W - x2} ${yIn} L ${g.R + stepX} ${yIn} L ${g.R + podEdge} ${g.podY} L ${g.cx} ${g.podY}`,
+      ]
+    }
+    return [
+      `M 14 ${yOut} L ${x1} ${yOut} L ${x2} ${yIn} L ${g.L - stepX} ${yIn} L ${g.L - podEdge} ${g.podY} L ${g.R + podEdge} ${g.podY} L ${g.R + stepX} ${yIn} L ${g.W - x2} ${yIn} L ${g.W - x1} ${yOut} L ${g.W - 14} ${yOut}`,
+    ]
   }
-  if (isCentered.value && props.variant !== 'minimal-tactical') {
-    return `M 14 ${g.railY} L ${g.L - 30} ${g.railY} L ${g.L - 12} ${g.floorY} L ${g.R + 12} ${g.floorY} L ${g.R + 30} ${g.railY} L ${g.W - 14} ${g.railY}`
+
+  if (isCentered.value) {
+    if (props.pulseMode === 'symmetric') {
+      return [
+        `M 14 ${g.railY} L ${g.L - 30} ${g.railY} L ${g.L - 12} ${g.floorY} L ${g.cx} ${g.floorY}`,
+        `M ${g.W - 14} ${g.railY} L ${g.R + 30} ${g.railY} L ${g.R + 12} ${g.floorY} L ${g.cx} ${g.floorY}`,
+      ]
+    }
+    return [
+      `M 14 ${g.railY} L ${g.L - 30} ${g.railY} L ${g.L - 12} ${g.floorY} L ${g.R + 12} ${g.floorY} L ${g.R + 30} ${g.railY} L ${g.W - 14} ${g.railY}`,
+    ]
   }
-  return ''
+
+  // Left-anchored / 3-bay bridge variants
+  if (props.pulseMode === 'symmetric') {
+    return [
+      `M 14 ${g.floorY} L ${g.cx} ${g.floorY}`,
+      `M ${g.W - 14} ${g.floorY} L ${g.cx} ${g.floorY}`,
+    ]
+  }
+  return [`M 14 ${g.floorY} L ${g.W - 14} ${g.floorY}`]
 })
+
+const pulseAnimKey = computed(() => `${props.variant}-${props.pulseMode}-${geom.value.W}-${geom.value.podY}`)
 
 const matrixOffsets = [12, 20, 28, 36, 44, 52]
 const matrixHeights = [40, 34, 28, 22, 16, 11]
@@ -265,6 +324,7 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
     ]"
     :data-header-variant="variant"
     :data-header-fx="fx"
+    :data-header-pulse="pulseMode"
     role="banner"
   >
     <!-- =========================================================================
@@ -454,6 +514,67 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
         <clipPath v-if="podClipPoints" :id="ids.podClip">
           <polygon :points="podClipPoints" />
         </clipPath>
+
+        <!-- DataV-inspired 5-Tier Feathered Tapered Photon Comet Gradients & Animated SVG Masks -->
+        <linearGradient :id="ids.pulseGradFade" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+          <stop offset="32%" stop-color="#ffffff" stop-opacity="0.32" />
+          <stop offset="68%" stop-color="#ffffff" stop-opacity="0.78" />
+          <stop offset="92%" stop-color="#ffffff" stop-opacity="1" />
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+        </linearGradient>
+
+        <!-- Airy pale-ice teardrop head gradient (broad soft nose tapering smoothly into the wake) -->
+        <radialGradient :id="ids.pulseOrbGrad" cx="72%" cy="50%" r="54%" fx="78%" fy="50%">
+          <stop offset="0%" style="stop-color: var(--hdr-pulse-pale); stop-opacity: 0.92" />
+          <stop offset="46%" style="stop-color: var(--hdr-pulse-tint); stop-opacity: 0.58" />
+          <stop offset="82%" style="stop-color: var(--hdr-pulse-tail); stop-opacity: 0.16" />
+          <stop offset="100%" style="stop-color: var(--hdr-pulse-tail); stop-opacity: 0" />
+        </radialGradient>
+
+        <template v-for="(p, idx) in activePulsePaths" :key="`${pulseAnimKey}-def-${idx}`">
+          <path :id="`${ids.pulsePath}-${idx}`" :d="p" />
+          <!-- Mask 1: Broad energy shoulder right behind the nose (46px) -->
+          <mask :id="`${ids.pulseMaskHead}-${idx}`" maskUnits="userSpaceOnUse" x="0" y="0" :width="geom.W" :height="geom.svgH">
+            <g>
+              <rect x="-48" y="-36" width="56" height="72" :fill="`url(#${ids.pulseGradFade})`" />
+              <animateMotion :dur="pulseDur" keyPoints="0;1;1" :keyTimes="pulseKeyTimes" calcMode="linear" rotate="auto" repeatCount="indefinite">
+                <mpath :href="`#${ids.pulsePath}-${idx}`" />
+              </animateMotion>
+              <animate attributeName="opacity" values="0;1;1;0;0" :keyTimes="pulseOpacityTimes" :dur="pulseDur" repeatCount="indefinite" />
+            </g>
+          </mask>
+          <!-- Mask 2: Upper tapered plasma body (96px) -->
+          <mask :id="`${ids.pulseMaskBody}-${idx}`" maskUnits="userSpaceOnUse" x="0" y="0" :width="geom.W" :height="geom.svgH">
+            <g>
+              <rect x="-98" y="-36" width="106" height="72" :fill="`url(#${ids.pulseGradFade})`" />
+              <animateMotion :dur="pulseDur" keyPoints="0;1;1" :keyTimes="pulseKeyTimes" calcMode="linear" rotate="auto" repeatCount="indefinite">
+                <mpath :href="`#${ids.pulsePath}-${idx}`" />
+              </animateMotion>
+              <animate attributeName="opacity" values="0;1;1;0;0" :keyTimes="pulseOpacityTimes" :dur="pulseDur" repeatCount="indefinite" />
+            </g>
+          </mask>
+          <!-- Mask 3: Slender mid-tail taper (154px) -->
+          <mask :id="`${ids.pulseMaskMid}-${idx}`" maskUnits="userSpaceOnUse" x="0" y="0" :width="geom.W" :height="geom.svgH">
+            <g>
+              <rect x="-156" y="-36" width="164" height="72" :fill="`url(#${ids.pulseGradFade})`" />
+              <animateMotion :dur="pulseDur" keyPoints="0;1;1" :keyTimes="pulseKeyTimes" calcMode="linear" rotate="auto" repeatCount="indefinite">
+                <mpath :href="`#${ids.pulsePath}-${idx}`" />
+              </animateMotion>
+              <animate attributeName="opacity" values="0;1;1;0;0" :keyTimes="pulseOpacityTimes" :dur="pulseDur" repeatCount="indefinite" />
+            </g>
+          </mask>
+          <!-- Mask 4: Long needle-fine wispy plasma wake (224px) -->
+          <mask :id="`${ids.pulseMaskTail}-${idx}`" maskUnits="userSpaceOnUse" x="0" y="0" :width="geom.W" :height="geom.svgH">
+            <g>
+              <rect x="-226" y="-36" width="234" height="72" :fill="`url(#${ids.pulseGradFade})`" />
+              <animateMotion :dur="pulseDur" keyPoints="0;1;1" :keyTimes="pulseKeyTimes" calcMode="linear" rotate="auto" repeatCount="indefinite">
+                <mpath :href="`#${ids.pulsePath}-${idx}`" />
+              </animateMotion>
+              <animate attributeName="opacity" values="0;1;1;0;0" :keyTimes="pulseOpacityTimes" :dur="pulseDur" repeatCount="indefinite" />
+            </g>
+          </mask>
+        </template>
 
         <filter :id="ids.softGlow" filterUnits="userSpaceOnUse" x="0" y="0" :width="geom.W" :height="geom.svgH">
           <feGaussianBlur stdDeviation="2.5" result="blur" />
@@ -1876,26 +1997,60 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
         />
       </g>
 
-      <!-- Single calm slow contour energy pulse along the actual bottom rail (8.5s cycle with rest) -->
-      <path
-        v-if="fxFull && singlePulsePath"
-        :d="singlePulsePath"
-        pathLength="100"
+      <!-- DataV-inspired 5-Tier Feathered Tapered Photon Comet Pulse(s): single (1) or symmetric (2) -->
+      <g
+        v-for="(p, idx) in activePulsePaths"
+        :key="`${pulseAnimKey}-render-${idx}`"
+        class="twin-header__pulse-comet"
         fill="none"
-        stroke="var(--twin-color-accent)"
-        stroke-width="1.9"
         stroke-linecap="round"
-        class="twin-header__single-pulse"
         :filter="`url(#${ids.softGlow})`"
-      />
+      >
+        <!-- Layer 1: Long needle-fine wispy plasma wake (0.85px, 224px) -->
+        <path
+          :d="p"
+          stroke="var(--hdr-pulse-tail)"
+          stroke-width="0.85"
+          stroke-opacity="0.72"
+          :mask="`url(#${ids.pulseMaskTail}-${idx})`"
+        />
+        <!-- Layer 2: Slender mid-tail taper (1.55px, 154px) -->
+        <path
+          :d="p"
+          stroke="var(--hdr-pulse-tail)"
+          stroke-width="1.55"
+          stroke-opacity="0.78"
+          :mask="`url(#${ids.pulseMaskMid}-${idx})`"
+        />
+        <!-- Layer 3: Tapering pale-ice plasma body (2.35px, 96px) -->
+        <path
+          :d="p"
+          stroke="var(--hdr-pulse-tint)"
+          stroke-width="2.35"
+          stroke-opacity="0.82"
+          :mask="`url(#${ids.pulseMaskBody}-${idx})`"
+        />
+        <!-- Layer 4: Broad luminous pale-frost front shoulder (3.3px, 46px) -->
+        <path
+          :d="p"
+          stroke="var(--hdr-pulse-pale)"
+          stroke-width="3.3"
+          stroke-opacity="0.88"
+          :mask="`url(#${ids.pulseMaskHead}-${idx})`"
+        />
+        <!-- Layer 5: Broad soft teardrop photon nose tapering smoothly into the shoulder -->
+        <g>
+          <path
+            d="M -28,0 Q -8,-3.6 4,-2.5 Q 10,0 4,2.5 Q -8,3.6 -28,0 Z"
+            :fill="`url(#${ids.pulseOrbGrad})`"
+          />
+          <animateMotion :dur="pulseDur" keyPoints="0;1;1" :keyTimes="pulseKeyTimes" calcMode="linear" rotate="auto" repeatCount="indefinite">
+            <mpath :href="`#${ids.pulsePath}-${idx}`" />
+          </animateMotion>
+          <animate attributeName="opacity" values="0;1;1;0;0" :keyTimes="pulseOpacityTimes" :dur="pulseDur" repeatCount="indefinite" />
+        </g>
+      </g>
     </svg>
-
-    <!-- Single calm baseline sweep trace for left-split variants (honors reduced motion) -->
-    <span
-      v-if="animated && fx === 'full' && variant !== 'minimal-tactical' && !isCentered"
-      class="twin-header__scan-trace"
-      aria-hidden="true"
-    />
 
     <!-- =========================================================================
          FOREGROUND CONTENT LAYER (100% transparent background — NO rectangular div!)
@@ -2024,6 +2179,9 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   --hdr-bevel-dark: rgba(0, 0, 0, 0.62);
   --hdr-drop-shadow: rgba(0, 4, 12, 0.72);
   --hdr-hot-core: #ffffff;
+  --hdr-pulse-pale: color-mix(in srgb, var(--twin-color-highlight) 32%, #ffffff 68%);
+  --hdr-pulse-tint: color-mix(in srgb, var(--twin-color-highlight) 58%, #ffffff 42%);
+  --hdr-pulse-tail: color-mix(in srgb, var(--twin-color-highlight) 78%, #ffffff 22%);
   --hdr-spill-peak: 0.42;
   --hdr-spill-mid: 0.2;
   --hdr-hot-spill: 0.52;
@@ -2045,6 +2203,9 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   --hdr-bevel-dark: rgba(15, 23, 42, 0.14);
   --hdr-drop-shadow: rgba(15, 23, 42, 0.18);
   --hdr-hot-core: var(--twin-color-accent);
+  --hdr-pulse-pale: color-mix(in srgb, var(--twin-color-accent) 56%, #ffffff 44%);
+  --hdr-pulse-tint: color-mix(in srgb, var(--twin-color-accent) 36%, #ffffff 64%);
+  --hdr-pulse-tail: color-mix(in srgb, var(--twin-color-accent) 22%, #ffffff 78%);
   --hdr-spill-peak: 0.16;
   --hdr-spill-mid: 0.08;
   --hdr-hot-spill: 0.18;
@@ -2069,19 +2230,6 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
 
 .twin-header--fx-full .twin-header__canvas {
   animation: twinHeaderUnfold 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.twin-header__scan-trace {
-  position: absolute;
-  bottom: 4px;
-  left: 0;
-  width: 14%;
-  height: 2px;
-  z-index: 1;
-  background: linear-gradient(90deg, transparent, var(--twin-color-accent), transparent);
-  opacity: 0.72;
-  pointer-events: none;
-  animation: twinScanSweep 8.5s linear infinite;
 }
 
 /* =========================================================
@@ -2397,27 +2545,6 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   }
 }
 
-@keyframes twinSinglePulse {
-  0% {
-    stroke-dashoffset: 8;
-    opacity: 0;
-  }
-  5% {
-    opacity: 0.82;
-  }
-  66% {
-    opacity: 0.82;
-  }
-  72% {
-    stroke-dashoffset: -100;
-    opacity: 0;
-  }
-  100% {
-    stroke-dashoffset: -100;
-    opacity: 0;
-  }
-}
-
 .twin-header--fx-full .twin-header__matrix-bars rect:nth-child(odd),
 .twin-header--fx-full .twin-header__thrusters polygon:nth-child(odd) {
   animation: twinMatrixBreath 2.8s ease-in-out infinite;
@@ -2437,12 +2564,6 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   animation: twinPodSheen 8.8s cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
 
-.twin-header__single-pulse {
-  stroke-dasharray: 8 112;
-  stroke-dashoffset: 8;
-  animation: twinSinglePulse 8.5s linear infinite;
-}
-
 @media (max-width: 1440px) {
   .twin-header__grid-centered,
   .twin-header__flex-left {
@@ -2459,37 +2580,31 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
 
 @media (prefers-reduced-motion: reduce) {
   .twin-header--fx-full .twin-header__canvas,
-  .twin-header__scan-trace,
   .twin-header--fx-full .twin-header__matrix-bars rect,
   .twin-header--fx-full .twin-header__thrusters polygon,
   .twin-header--fx-full .twin-header__ambient-spill,
   .twin-header--fx-full .twin-header__core-bloom,
-  .twin-header__pod-sheen,
-  .twin-header__single-pulse {
+  .twin-header__pod-sheen {
     animation: none;
   }
 
-  .twin-header__scan-trace,
   .twin-header__pod-sheen,
-  .twin-header__single-pulse {
+  .twin-header__pulse-comet {
     display: none;
   }
 }
 
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__canvas,
-[data-twin-motion='reduced'] .twin-header__scan-trace,
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__matrix-bars rect,
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__thrusters polygon,
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__ambient-spill,
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__core-bloom,
-[data-twin-motion='reduced'] .twin-header__pod-sheen,
-[data-twin-motion='reduced'] .twin-header__single-pulse {
+[data-twin-motion='reduced'] .twin-header__pod-sheen {
   animation: none;
 }
 
-[data-twin-motion='reduced'] .twin-header__scan-trace,
 [data-twin-motion='reduced'] .twin-header__pod-sheen,
-[data-twin-motion='reduced'] .twin-header__single-pulse {
+[data-twin-motion='reduced'] .twin-header__pulse-comet {
   display: none;
 }
 </style>

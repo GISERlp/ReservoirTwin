@@ -32,13 +32,14 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
   },
   headers: {
     component: 'TwinHeader (13 Monolithic 1:1 SVG Styles + 3-Tier FX Engine)',
-    props: 'title, subtitle, variant (wing-armada|telemetry-circuit|radar-horizon|cyber-turbine|reactor-spine|...), fx (none|subtle|full), timestamp, status, statusLabel, showBrandMark, compact, animated',
-    events: '— (单向展示 + 交互插槽；fx 一键切换素雅/立体凸出/满配流动光效，全量随主题动态换色)',
+    props: 'title, subtitle, variant (wing-armada|telemetry-circuit|radar-horizon|cyber-turbine|reactor-spine|...), fx (none|subtle|full), pulseMode (single|symmetric|off), timestamp, status, statusLabel, showBrandMark, compact, animated',
+    events: '— (单向展示 + 交互插槽；fx 切换素雅/立体/满配，pulseMode 切换 DataV 羽化单向/对称能量脉冲，全量随主题动态换色)',
     slots: 'brand, left, center, actions, right',
     snippet: `<TwinHeader
   title="黄河上游智慧水库数字孪生平台"
   variant="wing-armada"
   fx="full"
+  pulse-mode="single"
   timestamp="2026.12.01 11:00:00"
   status="normal"
   status-label="系统运行正常"

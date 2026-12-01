@@ -7,6 +7,7 @@ import {
   TwinPanel,
   TwinStatusTag,
   type TwinHeaderFx,
+  type TwinHeaderPulseMode,
   type TwinHeaderVariant,
 } from '@twin-ui'
 
@@ -16,6 +17,7 @@ const animated = ref(true)
 const compact = ref(false)
 const showLeftSlot = ref(true)
 const fxMode = ref<TwinHeaderFx>('full')
+const pulseMode = ref<TwinHeaderPulseMode>('single')
 const categoryFilter = ref<'all' | 'wing-tech' | 'centered' | 'left-split'>('all')
 const selectedVariant = ref<TwinHeaderVariant>('wing-armada')
 const copied = ref(false)
@@ -50,6 +52,12 @@ const fxOptions: { value: TwinHeaderFx; label: string }[] = [
   { value: 'full', label: '满配 full' },
 ]
 
+const pulseOptions: { value: TwinHeaderPulseMode; label: string }[] = [
+  { value: 'single', label: '单向' },
+  { value: 'symmetric', label: '对称' },
+  { value: 'off', label: '关' },
+]
+
 function categoryTagStatus(category: 'wing-tech' | 'centered' | 'left-split') {
   if (category === 'wing-tech') return 'normal' as const
   if (category === 'centered') return 'demo' as const
@@ -79,6 +87,7 @@ const liveCode = computed(() => {
   title="${title.value}"
   variant="${selectedVariant.value}"
   fx="${fxMode.value}"
+  pulse-mode="${pulseMode.value}"
   timestamp="2026.12.01 11:00:00"
   status="normal"
   status-label="系统运行正常"
@@ -166,6 +175,20 @@ async function copyCode() {
               {{ opt.label }}
             </button>
           </span>
+          <span class="fx-group" role="group" aria-label="能量脉冲方向">
+            <span class="fx-group__label">脉冲方向</span>
+            <button
+              v-for="opt in pulseOptions"
+              :key="opt.value"
+              type="button"
+              class="toggle-chip twin-focus-ring"
+              :class="{ 'toggle-chip--on': pulseMode === opt.value }"
+              :data-testid="`header-pulse-${opt.value}`"
+              @click="pulseMode = opt.value"
+            >
+              {{ opt.label }}
+            </button>
+          </span>
           <button
             type="button"
             class="toggle-chip twin-focus-ring"
@@ -236,6 +259,7 @@ async function copyCode() {
             :title="title"
             :variant="item.id"
             :fx="fxMode"
+            :pulse-mode="pulseMode"
             :timestamp="liveTimestamp"
             status="normal"
             status-label="系统运行正常"

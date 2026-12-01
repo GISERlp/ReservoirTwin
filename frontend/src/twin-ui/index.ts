@@ -42,7 +42,12 @@ export { default as TwinLayout } from './layouts/TwinLayout.vue'
 export { default as TwinScreenLayout } from './layouts/TwinScreenLayout.vue'
 
 export { TWIN_HEADER_VARIANTS } from './components/headerVariants'
-export type { TwinHeaderFx, TwinHeaderVariant, TwinHeaderVariantMeta } from './components/headerVariants'
+export type {
+  TwinHeaderFx,
+  TwinHeaderPulseMode,
+  TwinHeaderVariant,
+  TwinHeaderVariantMeta,
+} from './components/headerVariants'
 export { default as TwinHeader } from './components/TwinHeader.vue'
 export { default as TwinPanel } from './components/TwinPanel.vue'
 export { default as TwinStatusTag } from './components/TwinStatusTag.vue'

@@ -8,6 +8,8 @@
 
 export type TwinHeaderFx = 'none' | 'subtle' | 'full'
 
+export type TwinHeaderPulseMode = 'single' | 'symmetric' | 'off'
+
 export type TwinHeaderVariant =
   | 'wing-armada'
   | 'telemetry-circuit'

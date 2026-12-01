@@ -166,7 +166,22 @@ async function run() {
     await page.screenshot({ path: headersPath })
     results.screenshots.push(headersPath)
 
-    // Tight 1:1 close-up screenshots of stage (includes suspended overhang pod + downward ambient light spill!)
+    // Helper: wait naturally until SMIL SVG timeline lands inside active glide window
+    async function waitForPulseGlide(variantId, periodSec, minSec, maxSec) {
+      await page.waitForFunction(
+        ({ id, period, lo, hi }) => {
+          const svg = document.querySelector(`[data-testid="header-card-${id}"] svg.twin-header__canvas`)
+          if (!svg || typeof svg.getCurrentTime !== 'function') return true
+          const t = svg.getCurrentTime() % period
+          return t >= lo && t <= hi
+        },
+        { id: variantId, period: periodSec, lo: minSec, hi: maxSec },
+        { timeout: 12000, polling: 100 },
+      )
+    }
+
+    // Tight 1:1 close-up screenshots of stage (includes suspended overhang pod + DataV feathered single pulse!)
+    await waitForPulseGlide('wing-armada', 9.4, 2.2, 4.6)
     for (const [slug, id] of [
       ['h10', 'wing-armada'],
       ['h11', 'telemetry-circuit'],
@@ -182,6 +197,25 @@ async function run() {
       await cardStage.screenshot({ path: closeupPath })
       results.screenshots.push(closeupPath)
     }
+
+    // Pulse mode toggle check: switch to symmetric (2 mirrored converging comets), capture mid-glide, then restore single
+    await page.locator('[data-testid="header-pulse-symmetric"]').scrollIntoViewIfNeeded()
+    await page.click('[data-testid="header-pulse-symmetric"]')
+    await page.waitForTimeout(180)
+    const h10PulseAttr = await page
+      .locator('[data-testid="header-card-wing-armada"] header')
+      .getAttribute('data-header-pulse')
+    assert(h10PulseAttr === 'symmetric', `Expected pulseMode="symmetric" after toggle, got ${h10PulseAttr}`)
+    const h10SymCount = await page
+      .locator('[data-testid="header-card-wing-armada"] .twin-header__pulse-comet')
+      .count()
+    assert(h10SymCount === 2, `Expected 2 symmetric pulse comets, got ${h10SymCount}`)
+    await waitForPulseGlide('wing-armada', 8.6, 1.8, 3.8)
+    const h10SymPath = path.join(screenshotDir, 'p1_header_h10_pulse_symmetric.png')
+    await page.locator('[data-testid="header-card-wing-armada"] .header-card__stage').screenshot({ path: h10SymPath })
+    results.screenshots.push(h10SymPath)
+    await page.click('[data-testid="header-pulse-single"]')
+    await page.waitForTimeout(160)
 
     // Same-position FX comparison: toggle fx="none" on H-10 and capture, then restore fx="full"
     await page.locator('[data-testid="header-fx-none"]').scrollIntoViewIfNeeded()

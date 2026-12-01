@@ -86,7 +86,7 @@ describe('UI-02 TwinHeader Thirteen Monolithic 1:1 SVG Variants', () => {
     expect(wrapper.classes().includes('twin-header--centered')).toBe(expectCentered)
   })
 
-  it('switches fx levels cleanly across none, subtle, and full without bilingual subtitle by default', async () => {
+  it('switches fx levels and pulseMode cleanly across single, symmetric, and off without bilingual subtitle by default', async () => {
     const wrapper = mount(TwinHeader, {
       props: {
         title: '黄河上游智慧水库数字孪生平台',
@@ -96,22 +96,32 @@ describe('UI-02 TwinHeader Thirteen Monolithic 1:1 SVG Variants', () => {
       },
     })
     expect(wrapper.attributes('data-header-fx')).toBe('none')
+    expect(wrapper.attributes('data-header-pulse')).toBe('single')
     expect(wrapper.find('.twin-header__subtitle').exists()).toBe(false)
     expect(wrapper.classes()).not.toContain('twin-header--overhang')
     expect(wrapper.find('.twin-header__ambient-spill').exists()).toBe(false)
     expect(wrapper.find('.twin-header__pod-sheen').exists()).toBe(false)
+    expect(wrapper.findAll('.twin-header__pulse-comet')).toHaveLength(0)
 
     await wrapper.setProps({ fx: 'subtle' })
     expect(wrapper.classes()).toContain('twin-header--overhang')
     expect(wrapper.find('.twin-header__ambient-spill').exists()).toBe(true)
     expect(wrapper.find('.twin-header__pod-sheen').exists()).toBe(false)
-    expect(wrapper.find('.twin-header__single-pulse').exists()).toBe(false)
+    expect(wrapper.findAll('.twin-header__pulse-comet')).toHaveLength(0)
 
     await wrapper.setProps({ fx: 'full' })
     expect(wrapper.classes()).toContain('twin-header--overhang')
     expect(wrapper.find('.twin-header__ambient-spill').exists()).toBe(true)
     expect(wrapper.find('.twin-header__pod-sheen').exists()).toBe(true)
-    expect(wrapper.findAll('.twin-header__single-pulse')).toHaveLength(1)
+    expect(wrapper.findAll('.twin-header__pulse-comet')).toHaveLength(1)
+
+    await wrapper.setProps({ pulseMode: 'symmetric' })
+    expect(wrapper.attributes('data-header-pulse')).toBe('symmetric')
+    expect(wrapper.findAll('.twin-header__pulse-comet')).toHaveLength(2)
+
+    await wrapper.setProps({ pulseMode: 'off' })
+    expect(wrapper.attributes('data-header-pulse')).toBe('off')
+    expect(wrapper.findAll('.twin-header__pulse-comet')).toHaveLength(0)
   })
 })
 
