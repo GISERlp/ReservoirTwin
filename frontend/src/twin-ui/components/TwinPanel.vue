@@ -50,7 +50,7 @@ const props = withDefaults(defineProps<TwinPanelProps>(), {
   statusLabel: '',
   cutCorner: undefined,
   collapsible: false,
-  collapsed: false,
+  collapsed: undefined,
   opacity: undefined,
   badge: '',
   padded: true,
@@ -185,9 +185,17 @@ const clipPolygonStyle = computed(() => {
   }
 })
 
+const internalCollapsed = ref(false)
+const isCollapsed = computed(() =>
+  props.collapsed !== undefined ? props.collapsed : internalCollapsed.value,
+)
+
 function handleToggleCollapse() {
   if (!props.collapsible) return
-  const next = !props.collapsed
+  const next = !isCollapsed.value
+  if (props.collapsed === undefined) {
+    internalCollapsed.value = next
+  }
   emit('update:collapsed', next)
   emit('toggle', next)
 }
@@ -201,7 +209,7 @@ function handleToggleCollapse() {
       `twin-panel--${variant}`,
       isScientificMode ? `twin-panel--sp twin-panel--sp-${resolvedScientificSurface}` : `twin-panel--frame-${resolvedFrame}`,
       {
-        'twin-panel--collapsed': collapsed,
+        'twin-panel--collapsed': isCollapsed,
         'twin-panel--interactive': interactive,
         'twin-panel--loading': loading,
         'twin-panel--sweep': !isScientificMode && sweep,
@@ -211,7 +219,7 @@ function handleToggleCollapse() {
     :data-variant="variant"
     :data-frame-style="isScientificMode ? resolvedScientificSurface : resolvedFrame"
     :data-title-style="resolvedTitleStyle"
-    :data-collapsed="collapsed ? 'true' : 'false'"
+    :data-collapsed="isCollapsed ? 'true' : 'false'"
     :aria-busy="loading ? 'true' : undefined"
   >
     <!-- Industrial HUD Chamfered Plate + 1:1 SVG Frame (skipped completely in Scientific Pro) -->
@@ -259,13 +267,13 @@ function handleToggleCollapse() {
               v-if="collapsible"
               type="button"
               class="twin-panel__collapse-btn twin-focus-ring"
-              :aria-expanded="!collapsed"
-              :aria-label="collapsed ? `展开 ${title}` : `折叠 ${title}`"
+              :aria-expanded="!isCollapsed"
+              :aria-label="isCollapsed ? `展开 ${title}` : `折叠 ${title}`"
               @click="handleToggleCollapse"
             >
               <ChevronUp
                 class="twin-panel__chevron"
-                :class="{ 'twin-panel__chevron--rotated': collapsed }"
+                :class="{ 'twin-panel__chevron--rotated': isCollapsed }"
                 :size="14"
                 aria-hidden="true"
               />
@@ -276,7 +284,7 @@ function handleToggleCollapse() {
     </header>
 
     <!-- Smooth M02 animated collapse container (CSS grid-template-rows + opacity) -->
-    <div class="twin-panel__collapsible" :class="{ 'twin-panel__collapsible--closed': collapsed }">
+    <div class="twin-panel__collapsible" :class="{ 'twin-panel__collapsible--closed': isCollapsed }">
       <div class="twin-panel__collapsible-inner">
         <div
           class="twin-panel__body"

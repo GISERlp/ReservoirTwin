@@ -287,20 +287,20 @@ onBeforeUnmount(() => {
             </template>
 
             <template #left>
-              <TwinPanel title="左侧核心信息槽" variant="highlight" collapsible>
+              <TwinPanel title="左侧核心信息槽" variant="highlight">
                 <TwinMetricGrid :columns="1" :gap="8">
                   <TwinMetric label="DEMO 指标 A" :value="128.4" unit="m" :trend="0.4" variant="compact" demo />
                   <TwinMetric label="待接入指标" :value="null" unit="m³/s" quality="missing" variant="compact" />
                 </TwinMetricGrid>
               </TwinPanel>
 
-              <TwinPanel title="图层控制槽" variant="standard" collapsible>
+              <TwinPanel title="图层控制槽" variant="standard">
                 <TwinLayerControl :layers="DEMO_GIS_LAYERS.slice(0, 4)" v-model:checked-keys="checkedLayers" />
               </TwinPanel>
             </template>
 
             <template #right>
-              <TwinPanel title="右侧状态与图表槽" variant="standard" collapsible>
+              <TwinPanel title="右侧状态与图表槽" variant="standard">
                 <TwinChart
                   kind="C01"
                   height="140px"
@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
                 />
               </TwinPanel>
 
-              <TwinPanel title="右侧扩展区" variant="structural" collapsible>
+              <TwinPanel title="右侧扩展区" variant="structural">
                 <p class="slot-desc">通用侧栏插槽，支持独立滚动、折叠与跨模板复用。</p>
               </TwinPanel>
             </template>

@@ -46,20 +46,20 @@
 | 序号 | 检查项 | 复现命令 | 状态 | 实测关键结果 |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | TypeScript 类型检查 | `npm run typecheck` | **PASS** | `vue-tsc -b --noEmit` 退出码 `0`，0 类型错误 |
-| 2 | 单元测试与 SFC 运行时验证 | `npm run test` | **PASS** | **7/7 测试文件，142/142 用例通过**（含 `p2-business-and-sfc.spec.ts` 9 项业务、`L04` `#video-float` 与 `H-11 telemetry-circuit` 验证） |
-| 3 | 生产包构建与体积隔离 | `npm run build` | **PASS** | `vite build` 耗时 `8.82s`，0 个 Studio/playground chunk 进入 `dist/` |
+| 2 | 单元测试与 SFC 运行时验证 | `npm run test` | **PASS** | **7/7 测试文件，143/143 用例通过**（含 `p2-business-and-sfc.spec.ts` 10 项测试，覆盖 `L04 #video-float`、`H-11` 与 `TwinPanel` 折叠修正） |
+| 3 | 生产包构建与体积隔离 | `npm run build` | **PASS** | `vite build` 耗时 `8.75s`，0 个 Studio/playground chunk 进入 `dist/` |
 | 4 | 依赖许可证审计 | `npm run audit:licenses` | **PASS** | 锁定依赖共 `200` 个包（MIT 175 / ISC 9 / BlueOak-1.0.0 5 / Apache-2.0 4 / BSD 6 / 0BSD 1），无传染或未明许可 |
 | 5 | P0 主路由与安全门禁烟测 | `npm run test:smoke` | **PASS** | **10/10** 项通过（WebGL2 RTX 5070 Ti、等高侧栏、中央可见 `61.8%`、生产预览屏蔽 Studio） |
 | 6 | P1 顶栏/主题/ECharts 烟测 | `npm run test:smoke:p1` | **PASS** | **9/9** 项通过（13 款顶栏、16 种 ECharts 动态预设、`TwinTimeController` rAF 播放） |
 | 7 | P1.1 视觉打磨与压测烟测 | `npm run test:smoke:p1.1` | **PASS** | **10/10** 项通过（20 次循环压测后帧率 `144 FPS`，`longTaskCount = 0`） |
 | 8 | P1.2A Scientific Pro 烟测 | `npm run test:smoke:scientific` | **PASS** | **9/9** 项通过（独立浅色样式隔离与对比度守卫验证） |
 | 9 | P1.3 Studio 架构重构烟测 | `npm run test:smoke:p1.3` | **PASS** | **7/7** 项通过（文档白壳、Ctrl+K 检索、跨系列路由与主题作用域防污染） |
-| 10 | **P2 业务烟测、双进程隔离与录屏** | `npm run test:smoke:p2` | **PASS** | **9/9** 通过（`appServer` 与 `studioServer` 独立进程校验、`localStorage` 注入浅色抗污染校验、`L04 #video-float`、录制 `345` 帧生成 `3,879,984` 字节录像、**`0` console/page errors**） |
+| 10 | **P2 业务烟测、双进程隔离与录屏** | `npm run test:smoke:p2` | **PASS** | **9/9** 通过（`appServer` 与 `studioServer` 独立进程校验、`localStorage` 注入浅色抗污染校验、0 侧栏折叠按钮、`L04 #video-float`、录制 `377` 帧生成 `4,139,441` 字节录像、**`0` console/page errors**） |
 | 11 | **人工视觉终验门禁** | 人工审查 `:5173` 与 `:5174` | **PENDING_USER_REVIEW** | 待用户在两独立端口页面确认 `H-11` + `L01`/`L04` 深色工业展示及后续规划 |
 
 ## 4. 交互录像与关键视觉截图索引
 
-- **P2 全流程交互录像**：[p2_interaction_walkthrough.webm](file:///D:/a_lp/ReservoirTwin/reports/p2/p2_interaction_walkthrough.webm)（`1280×720` VP8，`3,879,984` 字节）
+- **P2 全流程交互录像**：[p2_interaction_walkthrough.webm](file:///D:/a_lp/ReservoirTwin/reports/p2/p2_interaction_walkthrough.webm)（`1280×720` VP8，`4,139,441` 字节）
 - **核心截图集合**：
   - [p2_overview_1920x1080.png](file:///D:/a_lp/ReservoirTwin/reports/p2/screenshots/p2_overview_1920x1080.png) / [p2_overview_1366x768.png](file:///D:/a_lp/ReservoirTwin/reports/p2/screenshots/p2_overview_1366x768.png) / [p2_overview_2560x1440.png](file:///D:/a_lp/ReservoirTwin/reports/p2/screenshots/p2_overview_2560x1440.png) / [p2_overview_3840x2160.png](file:///D:/a_lp/ReservoirTwin/reports/p2/screenshots/p2_overview_3840x2160.png)
   - [p2_reservoir_monitor_1920x1080.png](file:///D:/a_lp/ReservoirTwin/reports/p2/screenshots/p2_reservoir_monitor_1920x1080.png)

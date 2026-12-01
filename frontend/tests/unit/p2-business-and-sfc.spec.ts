@@ -68,6 +68,24 @@ describe('P2 TwinUI Enhancements & Theme Boundary', () => {
     expect(header.attributes('data-header-pulse')).toBe('symmetric')
   })
 
+  it('omits collapse button on TwinPanel by default and toggles internally when collapsible is uncontrolled', async () => {
+    const fixedPanel = mount(TwinPanel, {
+      props: { title: '侧栏固定面板' },
+      slots: { default: '<p>正文</p>' },
+    })
+    expect(fixedPanel.find('.twin-panel__collapse-btn').exists()).toBe(false)
+
+    const uncontrolled = mount(TwinPanel, {
+      props: { title: '非受控折叠面板', collapsible: true },
+      slots: { default: '<p>正文</p>' },
+    })
+    expect(uncontrolled.attributes('data-collapsed')).toBe('false')
+    await uncontrolled.find('.twin-panel__collapse-btn').trigger('click')
+    expect(uncontrolled.attributes('data-collapsed')).toBe('true')
+    await uncontrolled.find('.twin-panel__collapse-btn').trigger('click')
+    expect(uncontrolled.attributes('data-collapsed')).toBe('false')
+  })
+
   it('renders custom testId on TwinModuleSwitcher options and emits updates', async () => {
     const wrapper = mount(TwinModuleSwitcher, {
       props: {

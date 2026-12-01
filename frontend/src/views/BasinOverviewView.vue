@@ -236,7 +236,6 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
         title="水库群概况"
         subtitle="目录结构骨架（非实测统计）"
         variant="highlight"
-        collapsible
         badge="DEMO"
       >
         <TwinMetricGrid :columns="1" :gap="8">
@@ -267,7 +266,6 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
         title="水库搜索与筛选"
         subtitle="单击选择联动点位与详情，不直接跳转"
         variant="standard"
-        collapsible
       >
         <div class="search-stack">
           <div class="search-input-wrap">
@@ -328,7 +326,6 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
         title="流域口径说明与图例"
         subtitle="严格数据边界声明"
         variant="structural"
-        collapsible
       >
         <p class="scope-note">
           依工程规范：不汇总未经核定口径的全流域平均水位、梯级累计入出流或上游影响百分比；实测数据接入前统一标示“— / 待接入”。
@@ -350,7 +347,6 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
         title="当前选中水库详情"
         subtitle="列表 / 点位 / 详情共享同一选中状态"
         variant="highlight"
-        collapsible
         data-testid="selected-reservoir-panel"
       >
         <template #extra>
@@ -430,7 +426,6 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
         title="梯级关系骨架"
         subtitle="上游 → 下游拓扑序列（点击切换选中）"
         variant="standard"
-        collapsible
         data-testid="cascade-chain-panel"
       >
         <div class="cascade-chain">
@@ -455,7 +450,6 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
         title="单库模式快捷入口"
         subtitle="按指定业务模式直达单库（平级切换）"
         variant="structural"
-        collapsible
       >
         <div class="mode-entry-grid">
           <TwinButton variant="chamfer" size="sm" @click="enterSingleReservoir('monitor')">

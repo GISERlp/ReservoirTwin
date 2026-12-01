@@ -250,7 +250,11 @@ async function run() {
       ],
       { stdio: 'pipe' },
     )
-    fs.rmSync(videoTempDir, { recursive: true, force: true })
+    try {
+      fs.rmSync(videoTempDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 })
+    } catch {
+      // ignore transient Windows file lock on temp video frames
+    }
     assert(fs.existsSync(finalVideoPath) && fs.statSync(finalVideoPath).size > 1000, 'Video recording missing/empty')
     results.videoPath = finalVideoPath
     results.checks.push({
@@ -308,6 +312,10 @@ async function run() {
         overviewThemeAndHeader.headerPulse === 'symmetric' &&
         !overviewThemeAndHeader.hasStudioText,
       `Header mismatch or Studio link leaked into /overview: ${JSON.stringify(overviewThemeAndHeader)}`,
+    )
+    assert(
+      (await page.locator('.twin-panel__collapse-btn').count()) === 0,
+      'Unexpected sidebar TwinPanel collapse buttons found on /overview',
     )
 
     await page.locator('[data-testid="basin-reservoir-table"] tbody tr:has-text("拉西瓦")').click()
@@ -377,6 +385,10 @@ async function run() {
         resHdr.pulse === 'symmetric' &&
         !resHdr.hasStudioText,
       `Reservoir header mismatch or Studio leaked: ${JSON.stringify(resHdr)}`,
+    )
+    assert(
+      (await page.locator('.twin-panel__collapse-btn').count()) === 0,
+      'Unexpected sidebar TwinPanel collapse buttons found on /reservoir (monitor)',
     )
 
     // Monitor mode + history timeline toggle + station selection

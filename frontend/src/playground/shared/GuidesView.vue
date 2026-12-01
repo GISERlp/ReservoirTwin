@@ -68,7 +68,7 @@ const p2PatternSnippet = computed(() =>
       <TwinHeader title="数字孪生双侧悬浮 GIS 通用样板（DEMO）" variant="wing-armada" fx="subtle" status="demo" status-label="DEMO" />
     </template>
     <template #left>
-      <TwinPanel title="测站检索列表" frame-style="P01" title-style="T01" collapsible>
+      <TwinPanel title="测站检索列表" variant="standard">
         <TwinTable :columns="cols" :rows="rows" row-key="id" :selected-key="selectedId" @select="(k) => (selectedId = String(k))" />
       </TwinPanel>
     </template>

@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-12-01T20:39:43.302Z",
+  "executedAt": "2026-12-01T20:57:23.151Z",
   "checks": [
     {
       "name": "prod-bundle-excludes-studio-strings",
@@ -9,7 +9,7 @@
     {
       "name": "interactive-walkthrough-video",
       "status": "PASS",
-      "detail": "Recorded 345 CDP screencast frames -> D:\\a_lp\\ReservoirTwin\\reports\\p2\\p2_interaction_walkthrough.webm (3879984 bytes)."
+      "detail": "Recorded 377 CDP screencast frames -> D:\\a_lp\\ReservoirTwin\\reports\\p2\\p2_interaction_walkthrough.webm (4139441 bytes)."
     },
     {
       "name": "overview-sync-layers-pick-empty-state",

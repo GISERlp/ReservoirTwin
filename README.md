@@ -27,6 +27,7 @@ ReservoirTwin/
 ├── .nvmrc                          # 锁定 Node.js 版本（NVM 自动识别）
 ├── AGENTS.md                       # 工程代理开发与合规约束
 ├── README.md
+├── docs/                           # 后续后端架构、真实数据融合与 Codex 交付指南
 ├── ReservoirTwin_Handoff_20261130/ # 原始需求与设计交接资料（只读基准）
 ├── reports/                        # 分阶段验收报告、许可证审计与实拍截图证据（p0..p2）
 └── frontend/                       # Vue 3 + TypeScript + Vite 前端工程

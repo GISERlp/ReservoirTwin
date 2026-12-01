@@ -702,7 +702,6 @@ function handleSimReset() {
           title="单库工程概况与核心水情"
           subtitle="缺失项统一显式标注“— / 待接入”"
           variant="highlight"
-          collapsible
           badge="DEMO"
         >
           <TwinMetricGrid :columns="1" :gap="8">
@@ -746,7 +745,6 @@ function handleSimReset() {
           title="水位与出入流时序占位"
           subtitle="DEMO 示例过程（含缺失断点 · 非实测）"
           variant="standard"
-          collapsible
         >
           <TwinChart
             kind="C01"
@@ -768,7 +766,6 @@ function handleSimReset() {
           title="单库监测图例"
           subtitle="空间要素标识说明"
           variant="structural"
-          collapsible
         >
           <TwinLegend :items="RESERVOIR_LEGEND_ITEMS" :columns="2" compact />
         </TwinPanel>
@@ -780,7 +777,6 @@ function handleSimReset() {
           title="摄像头检索与分区列表"
           subtitle="点击列表联动高亮场景点位与只读窗"
           variant="highlight"
-          collapsible
           badge="READ-ONLY"
         >
           <div class="search-stack">
@@ -844,7 +840,6 @@ function handleSimReset() {
           title="虚拟仿真初始快照与参数设定"
           subtitle="严格隔离真实监测 · 非水动力预测"
           variant="highlight"
-          collapsible
           badge="DEMO"
           data-testid="sim-snapshot-panel"
         >
@@ -947,7 +942,6 @@ function handleSimReset() {
           title="监测站点与工程设施骨架"
           subtitle="点击测点联动场景焦点（禁止虚构在线状态）"
           variant="standard"
-          collapsible
         >
           <TwinTable
             :columns="monitorStationColumns"
@@ -1000,7 +994,6 @@ function handleSimReset() {
           title="视频展示形式（非破坏性叠层）"
           subtitle="多画面叠层时中央三维/地形画布保持挂载"
           variant="standard"
-          collapsible
         >
           <TwinSegmented
             v-model="shellStore.videoPresentation"
@@ -1035,7 +1028,6 @@ function handleSimReset() {
           title="基准实测 vs 虚拟参数对照"
           subtitle="实测待接入与虚拟设定严格分列"
           variant="structural"
-          collapsible
         >
           <dl class="kv-list">
             <div class="kv-list__row">
@@ -1059,7 +1051,6 @@ function handleSimReset() {
           title="仿真播放控制与边界声明"
           subtitle="联动底部相对仿真时间轴（T+00:00:00）"
           variant="standard"
-          collapsible
         >
           <div class="sim-controls-row">
             <TwinButton
