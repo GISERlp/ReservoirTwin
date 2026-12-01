@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { findComponentEntry, getCategoryComponents } from '../../catalog/registry'
 import type { StudioComponentCategoryId, StudioPreviewBackdrop } from '../../catalog/types'
-import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
 import ChartGalleryView from '../../shared/ChartGalleryView.vue'
 import ThemeWorkshopView from '../../shared/ThemeWorkshopView.vue'
 import LayoutsShowcase from '../../sections/LayoutsShowcase.vue'
@@ -19,7 +18,6 @@ import MotionShowcase from '../../sections/MotionShowcase.vue'
 export interface IndustrialCategoryViewProps {
   category: StudioComponentCategoryId
   componentSlug?: string
-  lightBackdrop?: boolean
   backdrop?: StudioPreviewBackdrop
 }
 
@@ -52,9 +50,8 @@ const activeEntry = computed(() => {
     family="industrial-hud"
   />
 
-  <!-- Standard Component Detail Wrapper preserving 100% of Industrial HUD interactive showcases -->
+  <!-- Each showcase renders its own white website controls ABOVE the themed preview stage -->
   <div v-else-if="activeEntry" class="hud-cat-wrap">
-    <!-- Multi-component switcher strip when category holds multiple individual components -->
     <div v-if="categoryItems.length > 1" class="subcat-pills">
       <button
         v-for="item in categoryItems"
@@ -68,24 +65,66 @@ const activeEntry = computed(() => {
       </button>
     </div>
 
-    <ComponentDetailLayout
+    <LayoutsShowcase
+      v-if="category === 'layouts'"
       :entry="activeEntry"
-      :backdrop="backdrop ?? 'deep-console'"
+      :backdrop="backdrop"
       @navigate-overview="emit('navigate-overview')"
-    >
-      <div v-if="category === 'layouts'" data-testid="section-layouts">
-        <LayoutsShowcase :light-backdrop="lightBackdrop" />
-      </div>
-      <HeadersShowcase v-else-if="category === 'headers'" />
-      <PanelsShowcase v-else-if="category === 'panels' || category === 'decorations'" />
-      <ControlsShowcase v-else-if="category === 'controls'" />
-      <MetricsShowcase v-else-if="category === 'metrics'" />
-      <TablesShowcase v-else-if="category === 'tables'" />
-      <GisShowcase v-else-if="category === 'gis'" />
-      <TimelineShowcase v-else-if="category === 'timeline'" />
-      <SpatialShowcase v-else-if="category === 'spatial'" />
-      <MotionShowcase v-else-if="category === 'motion'" />
-    </ComponentDetailLayout>
+    />
+    <HeadersShowcase
+      v-else-if="category === 'headers'"
+      :entry="activeEntry"
+      :backdrop="backdrop"
+      @navigate-overview="emit('navigate-overview')"
+    />
+    <PanelsShowcase
+      v-else-if="category === 'panels' || category === 'decorations'"
+      :entry="activeEntry"
+      :backdrop="backdrop"
+      @navigate-overview="emit('navigate-overview')"
+    />
+    <ControlsShowcase
+      v-else-if="category === 'controls'"
+      :entry="activeEntry"
+      :backdrop="backdrop"
+      @navigate-overview="emit('navigate-overview')"
+    />
+    <MetricsShowcase
+      v-else-if="category === 'metrics'"
+      :entry="activeEntry"
+      :backdrop="backdrop"
+      @navigate-overview="emit('navigate-overview')"
+    />
+    <TablesShowcase
+      v-else-if="category === 'tables'"
+      :entry="activeEntry"
+      :backdrop="backdrop"
+      @navigate-overview="emit('navigate-overview')"
+    />
+    <GisShowcase
+      v-else-if="category === 'gis'"
+      :entry="activeEntry"
+      :backdrop="backdrop"
+      @navigate-overview="emit('navigate-overview')"
+    />
+    <TimelineShowcase
+      v-else-if="category === 'timeline'"
+      :entry="activeEntry"
+      :backdrop="backdrop"
+      @navigate-overview="emit('navigate-overview')"
+    />
+    <SpatialShowcase
+      v-else-if="category === 'spatial'"
+      :entry="activeEntry"
+      :backdrop="backdrop"
+      @navigate-overview="emit('navigate-overview')"
+    />
+    <MotionShowcase
+      v-else-if="category === 'motion'"
+      :entry="activeEntry"
+      :backdrop="backdrop"
+      @navigate-overview="emit('navigate-overview')"
+    />
   </div>
 </template>
 
@@ -114,10 +153,15 @@ const activeEntry = computed(() => {
   cursor: pointer;
 }
 
+.subcat-pill:hover {
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
 .subcat-pill--active {
-  background: #0f172a;
-  border-color: #0f172a;
-  color: #ffffff;
+  background: #eff6ff;
+  border-color: #245db5;
+  color: #245db5;
   font-weight: 600;
 }
 </style>

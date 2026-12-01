@@ -258,12 +258,17 @@ export const TWIN_THEME_PRESETS: Record<TwinThemeName, Readonly<TwinDesignTokens
   'scientific-pro-blue': SCIENTIFIC_PRO_BLUE_TOKENS,
 })
 
-/** Legacy 5 Industrial HUD family presets (preserved intact for backward compatibility). */
-export const TWIN_THEME_LIST: readonly Readonly<TwinDesignTokens>[] = [
+/** Pure Industrial HUD dark presets (excludes legacy light-glass). */
+export const TWIN_INDUSTRIAL_THEME_LIST: readonly Readonly<TwinDesignTokens>[] = [
   TWIN_THEME_PRESETS['industrial-hud'],
   TWIN_THEME_PRESETS['emerald-hydro'],
   TWIN_THEME_PRESETS['tactical-amber'],
   TWIN_THEME_PRESETS['dark-glass'],
+]
+
+/** Legacy 5 Industrial HUD family presets (preserved intact for backward compatibility). */
+export const TWIN_THEME_LIST: readonly Readonly<TwinDesignTokens>[] = [
+  ...TWIN_INDUSTRIAL_THEME_LIST,
   TWIN_THEME_PRESETS['light-glass'],
 ]
 

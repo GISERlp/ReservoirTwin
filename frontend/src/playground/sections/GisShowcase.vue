@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import {
   TwinBasemapPicker,
-  TwinButton,
   TwinLayerControl,
   TwinLegend,
   TwinMapToolbar,
@@ -11,6 +10,18 @@ import {
   type TwinLayerLayout,
 } from '@twin-ui'
 import { DEMO_GIS_LAYERS, DEMO_LEGEND_ITEMS, DEMO_MAP_ACTIONS } from '../catalogMeta'
+import type { StudioComponentEntry, StudioPreviewBackdrop } from '../catalog/types'
+import ComponentDetailLayout from '../shared/ComponentDetailLayout.vue'
+import DocsSegmented from '../shared/DocsSegmented.vue'
+
+defineProps<{
+  entry: StudioComponentEntry
+  backdrop?: StudioPreviewBackdrop
+}>()
+
+const emit = defineEmits<{
+  'navigate-overview': []
+}>()
 
 const layerLayout = ref<TwinLayerLayout>('tree')
 const checkedLayers = ref<string[]>(['terrain', 'waterway', 'stations'])
@@ -19,6 +30,7 @@ const activeBasemap = ref('dark-vector')
 const activeViewPreset = ref('basin-overview')
 const eventLog = ref<string[]>(['等待 GIS 引擎无关语义事件…'])
 
+// Strictly Industrial HUD dark basemap options (zero light-glass / scientific basemap mixing)
 const basemapOptions = [
   {
     id: 'dark-vector',
@@ -39,10 +51,10 @@ const basemapOptions = [
     previewBackground: 'linear-gradient(135deg, #273447 0%, #43556b 50%, #64748b 100%)',
   },
   {
-    id: 'light-carto',
-    label: '科研浅色底图',
-    subtitle: 'Light Glass',
-    previewBackground: 'linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 60%, #93c5fd 100%)',
+    id: 'radar-blueprint',
+    label: '工程雷达蓝图',
+    subtitle: 'Tactical Grid',
+    previewBackground: 'linear-gradient(135deg, #091526 0%, #102a46 60%, #1e4b73 100%)',
   },
 ]
 
@@ -90,91 +102,75 @@ function onViewSelect(id: string) {
 </script>
 
 <template>
-  <div class="gis-showcase" data-testid="section-gis">
-    <div class="three-col">
-      <TwinPanel
-        title="TwinLayerControl 图层控制"
-        frame-style="P01"
-        title-style="T01"
-      >
-        <template #extra>
-          <div class="mini-pills">
-            <TwinButton variant="wireframe" size="sm" :selected="layerLayout === 'tree'" @click="layerLayout = 'tree'">
-              树状
-            </TwinButton>
-            <TwinButton variant="wireframe" size="sm" :selected="layerLayout === 'compact'" @click="layerLayout = 'compact'">
-              紧凑
-            </TwinButton>
-            <TwinButton variant="wireframe" size="sm" :selected="layerLayout === 'pills'" @click="layerLayout = 'pills'">
-              胶囊
-            </TwinButton>
+  <div data-testid="section-gis">
+    <ComponentDetailLayout
+      :entry="entry"
+      :backdrop="backdrop ?? 'deep-console'"
+      @navigate-overview="emit('navigate-overview')"
+    >
+      <!-- Pure White Website-Level Controls (OUTSIDE live preview!) -->
+      <template #controls>
+        <div class="docs-ctrl-row docs-ctrl-row--between">
+          <div class="docs-ctrl-field">
+            <span>图层控制形态</span>
+            <DocsSegmented
+              :model-value="layerLayout"
+              :options="[
+                { value: 'tree', label: '树状目录' },
+                { value: 'compact', label: '紧凑列表' },
+                { value: 'pills', label: '胶囊切换' },
+              ]"
+              aria-label="选择图层控制形态"
+              @update:model-value="(v) => (layerLayout = v as TwinLayerLayout)"
+            />
           </div>
-        </template>
-        <TwinLayerControl
-          :layers="DEMO_GIS_LAYERS"
-          :layout="layerLayout"
-          v-model:checked-keys="checkedLayers"
-          @toggle="onLayerToggle"
-        />
-      </TwinPanel>
-
-      <TwinPanel
-        title="TwinLegend 空间图例与色带"
-        subtitle="连续渐变色带 + 离散分类符号"
-        frame-style="P07"
-        title-style="T04"
-        badge="COLORBAR"
-      >
-        <TwinLegend
-          title="矢量与专题图例（DEMO）"
-          :colorbar="colorbarDemo"
-          :items="DEMO_LEGEND_ITEMS"
-          :columns="1"
-        />
-      </TwinPanel>
-
-      <TwinPanel
-        title="TwinMapToolbar & 语义契约日志"
-        subtitle="零 Cesium / Three.js 依赖，纯事件输出"
-        frame-style="P05"
-        title-style="T03"
-        badge="ENGINE-FREE"
-      >
-        <div class="toolbar-stack">
-          <TwinMapToolbar
-            :actions="DEMO_MAP_ACTIONS"
-            :active-ids="activeMapTools"
-            orientation="horizontal"
-            @action="onMapAction"
-          />
-          <div class="event-log twin-tabular">
-            <div class="event-log__title">语义交互事件流（供引擎适配器消费）</div>
-            <div v-for="(line, i) in eventLog" :key="i" class="event-log__line">{{ line }}</div>
-          </div>
+          <span class="docs-ctrl-tag">
+            已勾选 {{ checkedLayers.length }} 层 · 底图 {{ activeBasemap }} · 视角 {{ activeViewPreset }}
+          </span>
         </div>
-      </TwinPanel>
-    </div>
+      </template>
 
-    <div class="two-col">
-      <TwinPanel title="TwinBasemapPicker 底图选择控件" frame-style="P06" title-style="T05" badge="BASEMAP">
-        <TwinBasemapPicker
-          v-model="activeBasemap"
-          :options="basemapOptions"
-          @change="onBasemapChange"
-        />
-      </TwinPanel>
+      <!-- Pure Industrial HUD GIS Controls Preview ONLY -->
+      <div class="gis-showcase">
+        <div class="three-col">
+          <TwinPanel title="TwinLayerControl 图层控制" frame-style="P01" title-style="T01">
+            <TwinLayerControl
+              :layers="DEMO_GIS_LAYERS"
+              :layout="layerLayout"
+              v-model:checked-keys="checkedLayers"
+              @toggle="onLayerToggle"
+            />
+          </TwinPanel>
 
-      <TwinPanel title="TwinViewPresetBar 空间视角预设栏" frame-style="P09" title-style="T06" badge="CAMERA">
-        <TwinViewPresetBar
-          :presets="viewPresets"
-          :active-id="activeViewPreset"
-          @select="onViewSelect"
-        />
-        <template #footer>
-          <span class="twin-tabular">当前激活视角预设：{{ activeViewPreset }}（仅输出语义 ID，相机飞行由 P4 引擎适配器响应）</span>
-        </template>
-      </TwinPanel>
-    </div>
+          <TwinPanel title="TwinLegend 空间图例与色带" subtitle="连续渐变色带 + 离散分类符号" frame-style="P07" title-style="T04" badge="COLORBAR">
+            <TwinLegend title="矢量与专题图例（DEMO）" :colorbar="colorbarDemo" :items="DEMO_LEGEND_ITEMS" :columns="1" />
+          </TwinPanel>
+
+          <TwinPanel title="TwinMapToolbar & 语义契约日志" subtitle="零 Cesium / Three.js 依赖，纯事件输出" frame-style="P05" title-style="T03" badge="ENGINE-FREE">
+            <div class="toolbar-stack">
+              <TwinMapToolbar :actions="DEMO_MAP_ACTIONS" :active-ids="activeMapTools" orientation="horizontal" @action="onMapAction" />
+              <div class="event-log twin-tabular">
+                <div class="event-log__title">语义交互事件流（供引擎适配器消费）</div>
+                <div v-for="(line, i) in eventLog" :key="i" class="event-log__line">{{ line }}</div>
+              </div>
+            </div>
+          </TwinPanel>
+        </div>
+
+        <div class="two-col">
+          <TwinPanel title="TwinBasemapPicker 底图选择控件" frame-style="P06" title-style="T05" badge="BASEMAP">
+            <TwinBasemapPicker v-model="activeBasemap" :options="basemapOptions" @change="onBasemapChange" />
+          </TwinPanel>
+
+          <TwinPanel title="TwinViewPresetBar 空间视角预设栏" frame-style="P09" title-style="T06" badge="CAMERA">
+            <TwinViewPresetBar :presets="viewPresets" :active-id="activeViewPreset" @select="onViewSelect" />
+            <template #footer>
+              <span class="twin-tabular">当前激活视角预设：{{ activeViewPreset }}（仅输出语义 ID，相机飞行由引擎适配器响应）</span>
+            </template>
+          </TwinPanel>
+        </div>
+      </div>
+    </ComponentDetailLayout>
   </div>
 </template>
 
@@ -195,11 +191,6 @@ function onViewSelect(id: string) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
-}
-
-.mini-pills {
-  display: inline-flex;
-  gap: 4px;
 }
 
 .toolbar-stack {

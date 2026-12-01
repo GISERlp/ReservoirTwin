@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { TwinStatusTag, TwinSwitch, TwinTable, type TwinSortOrder } from '@twin-ui'
+import { TwinStatusTag, TwinTable, type TwinSortOrder } from '@twin-ui'
 import { findComponentEntry } from '../../catalog/registry'
 import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
+import DocsSwitch from '../../shared/DocsSwitch.vue'
 import { SP_DEMO_TABLE_COLUMNS, SP_DEMO_TABLE_ROWS } from './scientificFixtures'
 
 const emit = defineEmits<{
@@ -36,8 +37,8 @@ const sortedRows = computed(() => {
 <template>
   <ComponentDetailLayout :entry="entry" @navigate-overview="emit('navigate-overview')">
     <template #controls>
-      <TwinSwitch v-model="loading" label="模拟加载态" size="sm" />
-      <TwinSwitch v-model="emptyDemo" label="模拟空表" size="sm" />
+      <DocsSwitch v-model="loading" label="模拟加载态" />
+      <DocsSwitch v-model="emptyDemo" label="模拟空表" />
       <span class="table-sel-note">当前选中行：<code>{{ selectedKey }}</code></span>
     </template>
 

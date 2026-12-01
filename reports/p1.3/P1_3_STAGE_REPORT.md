@@ -31,8 +31,8 @@ npm run dev
 2. **注册表驱动的统一语义目录**：建立 `catalog/registry.ts`（Industrial HUD 28 组件 + Scientific Pro 27 组件 = 55 独立组件详情入口），全面消除 `UI-01` / `P1.2A` 内部任务前缀，所有目录数、角标与 `Ctrl+K` 全局搜索均自动派生，永不同步漂移。
 3. **彻底拆分 1501 行 `ScientificProShowcase.vue`**：拆解为 11 个按类别独立的视图文件（`families/scientific-pro/`），并删除原单体文件；`TwinUiStudioView.vue` 从 795 行精简至 285 行轻量编排器。
 4. **开发者级组件详情体验**：通过 `ComponentDetailLayout`、`CodeSnippetViewer`、`ApiDocTable` 提供面包屑、用途与适用场景、5 档测试底板、交互式参数配置器（如 `TwinPanel` 样式/标题/宽度/不透明度/折叠/加载/空态）、与预览实时一致的调用片段与完整可编译 SFC、组件独立 Props/Events/Slots/TypeScript 类型与限制说明，以及一键复制分享链接。
-5. **ECharts 官方案例库式图表浏览**：新建 `ChartGalleryView.vue`，显式正交区分「图表类型 × 设计系列 × 视觉方案」，支持缩略图网格总览与单图独立详情页（含 ECharts Option JSON 查看），并对 Scientific Pro 清晰标注 3 类首批重点验证与 13 类实验性支持。
-6. **主题会话隔离与业务保护**：在 `useTwinTheme.ts` 新增 `enterIsolatedThemeSession` / `exitIsolatedThemeSession`，在 `TwinUiStudioView` `setup()` 同步启用，确保浏览和定制 Studio 样式时预览区与导出 JSON 100% 同步，而离开返回 `/overview` 时正式 ReservoirTwin 主题与 `localStorage` 丝毫不受污染。
+5. **ECharts 官方案例库式图表浏览**：新建 `ChartGalleryView.vue`，显式正交区分「图表类型 × 设计系列 × 视觉方案」，Industrial HUD 仅显示工业/监测 2 套方案（不含科研分析风），Scientific Pro 仅显示科研/监测 2 套方案，并清晰标注 3 类首批重点验证与 13 类实验性支持。
+6. **双系列主题彻底解耦与全站白色文档风格**：在 `useTwinTheme.ts` 为 Industrial HUD 与 Scientific Pro 建立完全独立的主题、密度与高亮派生状态（互不污染），从 Industrial HUD 主题面板、底板选择、底图选择与图表方案中彻底移除 `浅色实景`（`light-glass`）及科研风要素；全部网站导航、侧栏、主题抽屉、主题工坊与组件交互配置器均放在实时预览区外侧并固定为网站白色文档风格，仅预览容器内部随当前系列主题切换。同时保留 `enterIsolatedThemeSession` / `exitIsolatedThemeSession` 保护 `/overview` 正式业务路由。
 
 ---
 
@@ -41,10 +41,10 @@ npm run dev
 | 序号 | 命令 / 验证项 | 退出码 | 结果摘要 | 状态 |
 | :---: | :--- | :---: | :--- | :---: |
 | 1 | `npm run typecheck` | `0` | `vue-tsc -b --noEmit` 零错误 | **PASS** |
-| 2 | `npm run test` | `0` | 6 个测试文件，**132 / 132** PASS（含 P1.3 7 项单测 + `@vue/compiler-sfc` 编译全部 55 个注册 SFC 及 4 个实时生成器 SFC，零 Vue Router 警告） | **PASS** |
+| 2 | `npm run test` | `0` | 6 个测试文件，**133 / 133** PASS（含 P1.3 8 项单测：双系列独立主题隔离、`light-glass` 剔除、`docs-light` 外观 + `@vue/compiler-sfc` 编译全部 55 个注册 SFC 及 4 个实时生成器 SFC，零 Vue Router 警告） | **PASS** |
 | 3 | `npm run build` | `0` | 11 个 `dist/assets`，0 Studio/playground 代码块泄漏 | **PASS** |
 | 4 | `npm run audit:licenses` | `0` | 200 个已解析依赖，0 copyleft，0 新增依赖 | **PASS** |
-| 5 | `npm run test:smoke:p1.3` | `0` | **6 / 6** PASS：文档壳层解耦、双系列隔离、直达/刷新/前进后退、实时配置→代码同步、跨系列对等切换与回退提示、`Ctrl+K` 搜索跳转 `C10`、`.twin-sp-popper` 隔离、主题工坊 `#0F6A68` 预览↔JSON 同步、返回 `/overview` 正式业务主题零污染、1366×768 零溢出 | **PASS** |
+| 5 | `npm run test:smoke:p1.3` | `0` | **7 / 7** PASS：白色文档壳层解耦、双系列隔离、工业布局控件外置白色化与零浅色底板、工业主题抽屉纯白且仅含 4 套深色主题（无浅色实景/无科研混入）、切换战术琥珀不改变网站底色、直达/刷新/前进后退、`Ctrl+K` 跳转 `C10`、主题工坊 `#0F6A68` 同步、返回 `/overview` 正式主题零污染、1366×768 零溢出 | **PASS** |
 | 6 | `npm run test:smoke:scientific`（P1.2A 回归） | `0` | **9 / 9** PASS（144 FPS / 0 Long Tasks / 全部视觉与对比度断言通过） | **PASS** |
 | 7 | `npm run test:smoke:p1.1`（P1.1 回归） | `0` | **10 / 10** PASS（10 边框 × 8 标题 × 16 图表 × FX01–09 零退化） | **PASS** |
 | 8 | `npm run test:smoke:p1`（P1 回归） | `0` | **9 / 9** PASS（13 款工业顶栏 0px 居中、6 布局、16/16 图表全过） | **PASS** |

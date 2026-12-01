@@ -249,7 +249,75 @@ async function run() {
       detail: 'Verified Ctrl+K search jump to C10 single-chart detail & ECharts thumbnail gallery (3 verified + 13 experimental).',
     })
 
-    // 6. Element Plus Popper Isolation under Scientific Pro Select
+    // 6. Industrial HUD Layouts: Website White Controls OUTSIDE Preview + Zero Light Backdrops / Zero Light-Glass / Zero Scientific Coupling
+    await page.goto(`${devBaseUrl}/dev/twin-ui/industrial-hud/layouts/twin-layout`, { waitUntil: 'networkidle' })
+    await page.waitForSelector('[data-testid="section-layouts"]')
+    await page.waitForTimeout(350)
+
+    const hudLayoutCheck = await page.evaluate(() => {
+      const ctrl = document.querySelector('[data-testid="component-configurator"]')
+      const stage = document.querySelector('[data-testid="component-preview-stage"]')
+      const ctrlInsideStage = Boolean(ctrl && stage && stage.contains(ctrl))
+      const ctrlBg = ctrl ? getComputedStyle(ctrl).backgroundColor : ''
+      const backdropBtns = [...document.querySelectorAll('.playground-bar__right .bp-btn')].map((el) =>
+        el.textContent?.trim() || '',
+      )
+      return { ctrlExists: Boolean(ctrl), ctrlInsideStage, ctrlBg, backdropBtns }
+    })
+    assert(
+      hudLayoutCheck.ctrlExists && !hudLayoutCheck.ctrlInsideStage && hudLayoutCheck.ctrlBg === 'rgb(255, 255, 255)',
+      `Industrial HUD controls must be pure white OUTSIDE preview stage: ${JSON.stringify(hudLayoutCheck)}`,
+    )
+    assert(
+      !hudLayoutCheck.backdropBtns.some((t) => /纯白纸面|浅灰工作区|浅色地图/.test(t)),
+      `Industrial HUD leaked light backdrop buttons: ${JSON.stringify(hudLayoutCheck.backdropBtns)}`,
+    )
+    await shoot('after_studio_hud_layouts_1920x1080.png')
+
+    // Open Industrial HUD Theme Drawer: verify pure white website UI, ONLY 4 dark industrial themes (NO light-glass, NO scientific-pro),
+    // and switching to tactical-amber updates preview WITHOUT turning website white controls dark!
+    await page.click('[data-testid="studio-theme-drawer-btn"]')
+    await page.waitForSelector('[data-testid="studio-theme-drawer"]')
+    await page.waitForTimeout(180)
+    await page.click('[data-testid="theme-preset-tactical-amber"]')
+    await page.waitForTimeout(220)
+
+    const hudDrawerCheck = await page.evaluate(() => {
+      const drawer = document.querySelector('[data-testid="studio-theme-drawer"]')
+      const presetIds = [...document.querySelectorAll('[data-testid^="theme-preset-"]')].map(
+        (el) => el.getAttribute('data-testid') || '',
+      )
+      const hasFamilyMix = Boolean(document.querySelector('[data-testid="family-switch-scientific-pro"]'))
+      return {
+        drawerBg: drawer ? getComputedStyle(drawer).backgroundColor : '',
+        presetIds,
+        hasFamilyMix,
+      }
+    })
+    assert(hudDrawerCheck.drawerBg === 'rgb(255, 255, 255)', `Theme drawer must stay white: ${hudDrawerCheck.drawerBg}`)
+    assert(
+      hudDrawerCheck.presetIds.length === 4 &&
+        !hudDrawerCheck.presetIds.includes('theme-preset-light-glass') &&
+        !hudDrawerCheck.presetIds.includes('theme-preset-scientific-pro-blue') &&
+        !hudDrawerCheck.hasFamilyMix,
+      `Industrial HUD theme drawer must ONLY show 4 dark industrial presets: ${JSON.stringify(hudDrawerCheck)}`,
+    )
+    await shoot('after_studio_hud_theme_drawer_1920x1080.png')
+    await page.click('[data-testid="studio-theme-drawer-btn"]')
+
+    // Verify Industrial HUD Charts exclude Scientific Visualization
+    await page.goto(`${devBaseUrl}/dev/twin-ui/industrial-hud/charts`, { waitUntil: 'networkidle' })
+    await page.waitForSelector('[data-testid="p1-chart-matrix"]')
+    const hasSpChartInHud = await page.locator('[data-testid="chart-theme-scientific-visualization"]').count()
+    assert(hasSpChartInHud === 0, 'Industrial HUD charts must not expose Scientific Visualization scheme')
+
+    results.checks.push({
+      name: 'industrial-scientific-strict-decoupling-and-white-website-controls',
+      status: 'PASS',
+      detail: 'Verified Industrial HUD controls live outside preview in white docs style, zero light-glass/scientific coupling, and white theme drawer unaffected by tactical-amber.',
+    })
+
+    // 7. Element Plus Popper Isolation under Scientific Pro Select
     await page.goto(`${devBaseUrl}/dev/twin-ui/scientific-pro/controls/twin-select`, { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid="component-detail-twin-select"]')
     await page.locator('.el-select__wrapper').click()
@@ -264,23 +332,40 @@ async function run() {
     assert(popperCheck.exists && popperCheck.bg === 'rgb(255, 255, 255)', `SP select popper isolation failed: ${JSON.stringify(popperCheck)}`)
     await page.keyboard.press('Escape')
 
-    // 7. Theme Workshop Live Preview <-> Exported JSON Consistency + Business Route Isolation (/overview)
+    // 8. Theme Workshop Live Preview <-> Exported JSON Consistency + Cross-Family State Independence + Business Route Isolation (/overview)
     await page.goto(`${devBaseUrl}/dev/twin-ui/scientific-pro/themes`, { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid="section-tokens"]')
     await page.waitForTimeout(250)
+    // Verify Scientific Pro theme workshop stayed clean (unaffected by Industrial HUD tactical-amber!) and stays pure white controls
+    const spWorkshopInit = await page.evaluate(() => ({
+      controlsBg: getComputedStyle(document.querySelector('[data-testid="theme-workshop-controls"]')).backgroundColor,
+      hasHudPreset: Boolean(document.querySelector('[data-testid="theme-preset-industrial-hud"]')),
+      hasLightGlass: Boolean(document.querySelector('[data-testid="theme-preset-light-glass"]')),
+      jsonText: document.querySelector('[data-testid="theme-export-json-preview"]')?.textContent || '',
+    }))
+    assert(
+      spWorkshopInit.controlsBg === 'rgb(255, 255, 255)' &&
+        !spWorkshopInit.hasHudPreset &&
+        !spWorkshopInit.hasLightGlass &&
+        spWorkshopInit.jsonText.includes('"scientific-pro-blue"'),
+      `Scientific Pro theme workshop not isolated or not white: ${JSON.stringify(spWorkshopInit)}`,
+    )
+
     await page.click('[data-testid="accent-swatch-sp-teal"]')
     await page.waitForTimeout(220)
 
     const themeSync = await page.evaluate(() => {
       const btn = document.querySelector('[data-testid="theme-live-primary-btn"]')
+      const controlsBg = getComputedStyle(document.querySelector('[data-testid="theme-workshop-controls"]')).backgroundColor
       const jsonText = document.querySelector('[data-testid="theme-export-json-preview"]')?.textContent || ''
       return {
         btnBg: btn ? getComputedStyle(btn).backgroundColor : '',
+        controlsBg,
         jsonHasAccent: jsonText.toLowerCase().includes('#0f6a68'),
       }
     })
     assert(
-      themeSync.btnBg === 'rgb(15, 106, 104)' && themeSync.jsonHasAccent,
+      themeSync.btnBg === 'rgb(15, 106, 104)' && themeSync.controlsBg === 'rgb(255, 255, 255)' && themeSync.jsonHasAccent,
       `Theme Workshop preview/JSON out of sync: ${JSON.stringify(themeSync)}`,
     )
     await shoot('after_studio_sp_theme_workshop_1920x1080.png')

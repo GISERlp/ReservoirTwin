@@ -3,15 +3,14 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Info, X } from '@lucide/vue'
 import {
-  TwinStyleScope,
   TwinThemeCustomizer,
   enterIsolatedThemeSession,
   exitIsolatedThemeSession,
   setGlobalMotionMode,
   useReducedMotion,
   useTwinTheme,
-  type TwinThemeName,
 } from '@twin-ui'
+import './shared/docsControls.css'
 import {
   STUDIO_CATEGORY_MAP,
   STUDIO_FAMILIES,
@@ -35,19 +34,13 @@ import GuidesView from './shared/GuidesView.vue'
 import IndustrialCategoryView from './families/industrial-hud/IndustrialCategoryView.vue'
 import ScientificCategoryView from './families/scientific-pro/ScientificCategoryView.vue'
 
-type GlobalBackdropCycle = 'dark' | 'light' | 'map'
-
 const route = useRoute()
 const router = useRouter()
 
-const {
-  family: themeFamily,
-  themeName,
-  density,
-  overrides,
-  tokens,
-  setTwinFamily,
-} = useTwinTheme()
+// Strictly decoupled per-family theme stores: Industrial HUD and Scientific Pro never couple
+const globalTheme = useTwinTheme()
+const industrialTheme = useTwinTheme('industrial-hud')
+const scientificTheme = useTwinTheme('scientific-pro')
 const { isReducedMotion } = useReducedMotion()
 
 // Enter isolated Studio theme session synchronously BEFORE route watchers fire,
@@ -56,7 +49,7 @@ enterIsolatedThemeSession()
 
 const themeDrawerOpen = ref(false)
 const searchOpen = ref(false)
-const backdropCycle = ref<GlobalBackdropCycle>('dark')
+const backdropIndex = ref(0)
 const fallbackNotice = ref<string | null>(null)
 const mainScrollEl = ref<HTMLElement | null>(null)
 
@@ -76,30 +69,40 @@ const activeComponentSlug = computed<string | undefined>(() => {
   return typeof raw === 'string' && raw.length > 0 ? decodeURIComponent(raw) : undefined
 })
 
-const lightBackdrop = computed(() => backdropCycle.value === 'light')
+const activeFamilyTokens = computed(() =>
+  activeFamily.value === 'scientific-pro'
+    ? scientificTheme.tokens.value
+    : industrialTheme.tokens.value,
+)
 
-const globalStageBackdrop = computed<StudioPreviewBackdrop>(() => {
-  if (backdropCycle.value === 'light') return 'light-vector'
-  if (backdropCycle.value === 'map') return 'dark-contrast'
-  return STUDIO_FAMILIES[activeFamily.value].defaultBackdrop
-})
+// Family-exclusive backdrop cycles: Industrial HUD ONLY uses dark engineering stages;
+// Scientific Pro ONLY uses scientific light/cartographic stages.
+const HUD_BACKDROPS: readonly { id: StudioPreviewBackdrop; label: string }[] = [
+  { id: 'deep-console', label: '深空控制台' },
+  { id: 'dark-contrast', label: '深色地图' },
+  { id: 'grid-radar', label: '工程网格' },
+]
 
-const backdropLabel = computed(() => {
-  if (backdropCycle.value === 'light') return '亮色底板'
-  if (backdropCycle.value === 'map') return '地图底板'
-  return '默认底板'
-})
+const SP_BACKDROPS: readonly { id: StudioPreviewBackdrop; label: string }[] = [
+  { id: 'workspace-gray', label: '浅灰工作区' },
+  { id: 'paper-white', label: '纯白纸面' },
+  { id: 'light-vector', label: '浅色地图' },
+]
 
-const drawerScopeTheme = computed<TwinThemeName>(() => {
-  if (activeFamily.value === 'scientific-pro') {
-    return themeName.value === 'scientific-pro-blue' ? themeName.value : 'scientific-pro-blue'
-  }
-  return themeName.value === 'scientific-pro-blue' ? 'industrial-hud' : themeName.value
-})
+const activeBackdrops = computed(() =>
+  activeFamily.value === 'scientific-pro' ? SP_BACKDROPS : HUD_BACKDROPS,
+)
+
+const globalStageBackdrop = computed<StudioPreviewBackdrop>(
+  () => activeBackdrops.value[backdropIndex.value % activeBackdrops.value.length].id,
+)
+
+const backdropLabel = computed(
+  () => activeBackdrops.value[backdropIndex.value % activeBackdrops.value.length].label,
+)
 
 function cycleBackdrop() {
-  backdropCycle.value =
-    backdropCycle.value === 'dark' ? 'light' : backdropCycle.value === 'light' ? 'map' : 'dark'
+  backdropIndex.value = (backdropIndex.value + 1) % activeBackdrops.value.length
 }
 
 function toggleMotionMode() {
@@ -117,9 +120,10 @@ function navigateTo(family: StudioFamilyId, category: StudioCategoryId, componen
 
 function handleSwitchFamily(targetFamily: StudioFamilyId) {
   if (targetFamily === activeFamily.value) return
+  backdropIndex.value = 0
   const resolution = resolveFamilySwitchTarget(targetFamily, activeCategory.value, activeComponentSlug.value)
   fallbackNotice.value = resolution.fallbackNotice
-  setTwinFamily(targetFamily)
+  globalTheme.setTwinFamily(targetFamily)
   router.push(resolution.routePath)
   mainScrollEl.value?.scrollTo({ top: 0 })
 }
@@ -134,14 +138,15 @@ function handleSelectComponent(category: StudioComponentCategoryId, slug: string
 
 function handleSearchSelect(hit: StudioSearchHit) {
   fallbackNotice.value = null
-  if (hit.family !== themeFamily.value) {
-    setTwinFamily(hit.family)
+  if (hit.family !== activeFamily.value) {
+    backdropIndex.value = 0
+    globalTheme.setTwinFamily(hit.family)
   }
   router.push(hit.routePath)
   mainScrollEl.value?.scrollTo({ top: 0 })
 }
 
-// Keep URL canonical & theme family synced whenever URL changes (direct visit, reload, Back/Forward)
+// Keep URL canonical & active family synced whenever URL changes (direct visit, reload, Back/Forward)
 watch(
   [() => route.params.family, () => route.params.category],
   ([rawFam, rawCat]) => {
@@ -153,8 +158,9 @@ watch(
       router.replace(buildStudioRoute(fam, cat))
       return
     }
-    if (themeFamily.value !== rawFam) {
-      setTwinFamily(rawFam)
+    if (globalTheme.family.value !== rawFam) {
+      backdropIndex.value = 0
+      globalTheme.setTwinFamily(rawFam)
     }
     if (typeof document !== 'undefined') {
       const famName = STUDIO_FAMILIES[rawFam].name
@@ -164,15 +170,6 @@ watch(
   },
   { immediate: true },
 )
-
-// When user changes family inside TwinThemeCustomizer drawer, keep Studio URL & sidebar synced!
-watch(themeFamily, (newFam) => {
-  if (newFam !== activeFamily.value) {
-    const res = resolveFamilySwitchTarget(newFam, activeCategory.value, activeComponentSlug.value)
-    fallbackNotice.value = res.fallbackNotice
-    router.push(res.routePath)
-  }
-})
 
 function onGlobalKeydown(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -193,14 +190,14 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="docs-shell" data-testid="twin-ui-studio" :data-studio-family="activeFamily">
-    <!-- Clean Element-Plus-style Documentation Top Bar (decoupled from preview theme!) -->
+    <!-- Pure White Documentation Top Bar (decoupled from preview theme!) -->
     <StudioTopNav
       :family="activeFamily"
       :active-category="activeCategory"
       :theme-drawer-open="themeDrawerOpen"
       :is-reduced-motion="isReducedMotion"
       :backdrop-label="backdropLabel"
-      :theme-label="tokens.label"
+      :theme-label="activeFamilyTokens.label"
       @switch-family="handleSwitchFamily"
       @navigate="handleSelectCategory"
       @open-search="searchOpen = true"
@@ -209,18 +206,15 @@ onBeforeUnmount(() => {
       @cycle-backdrop="cycleBackdrop"
     />
 
-    <!-- Collapsible Studio Preview Theme Drawer -->
+    <!-- Pure White Family-Isolated Preview Theme Drawer (NEVER switches with preview theme!) -->
     <div v-if="themeDrawerOpen" class="docs-theme-drawer" data-testid="studio-theme-drawer">
-      <TwinStyleScope
-        :theme="drawerScopeTheme"
-        :family="activeFamily"
-        :density="density"
-        :overrides="overrides"
-        class="docs-theme-drawer__scope"
-        :class="activeFamily === 'scientific-pro' ? 'docs-theme-drawer__scope--light' : 'docs-theme-drawer__scope--dark'"
-      >
-        <TwinThemeCustomizer compact />
-      </TwinStyleScope>
+      <div class="docs-theme-drawer__inner">
+        <TwinThemeCustomizer
+          :family="activeFamily"
+          appearance="docs-light"
+          compact
+        />
+      </div>
     </div>
 
     <!-- Main Documentation Body: Semantic Sidebar + Content Stage -->
@@ -268,7 +262,6 @@ onBeforeUnmount(() => {
             v-else
             :category="activeCategory"
             :component-slug="activeComponentSlug"
-            :light-backdrop="lightBackdrop"
             :backdrop="globalStageBackdrop"
             @navigate-overview="handleSelectCategory('overview')"
             @select-component="(slug) => handleSelectComponent(activeCategory as StudioComponentCategoryId, slug)"
@@ -300,21 +293,16 @@ onBeforeUnmount(() => {
 }
 
 .docs-theme-drawer {
-  border-bottom: 1px solid #cbd5e1;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
   z-index: 35;
 }
 
-.docs-theme-drawer__scope {
-  padding: 14px 20px;
-}
-
-.docs-theme-drawer__scope--dark {
-  background: #0b1220;
-}
-
-.docs-theme-drawer__scope--light {
-  background: #ffffff;
+.docs-theme-drawer__inner {
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 16px 24px;
 }
 
 .docs-workspace {
@@ -354,21 +342,20 @@ onBeforeUnmount(() => {
 .docs-notice__close {
   border: 0;
   background: transparent;
-  color: #3b82f6;
+  color: #1e3a8a;
   cursor: pointer;
   display: inline-flex;
   padding: 2px;
 }
 
 .docs-container {
-  max-width: 1480px;
+  max-width: 1560px;
   margin: 0 auto;
-  width: 100%;
 }
 
 @media (max-width: 1366px) {
   .docs-main {
-    padding: 18px 18px 32px;
+    padding: 18px 20px 32px;
   }
 }
 </style>

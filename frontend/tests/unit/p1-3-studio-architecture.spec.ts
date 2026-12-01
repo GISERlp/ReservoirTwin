@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
 import * as TwinUI from '@twin-ui'
 import { createAppRoutes, createDevStudioRoutes } from '@/app/router'
 import {
+  TwinThemeCustomizer,
   enterIsolatedThemeSession,
   exitIsolatedThemeSession,
   resetTwinTheme,
@@ -233,5 +235,54 @@ describe('P1.3 Studio Dual-Series Architecture & Registry Integrity', () => {
     expect(buildStudioRoute('scientific-pro', 'panels', 'twin-panel')).toBe(
       '/dev/twin-ui/scientific-pro/panels/twin-panel',
     )
+  })
+
+  it('strictly decouples Industrial HUD vs Scientific Pro theme stores and removes light-glass from Industrial UI', () => {
+    enterIsolatedThemeSession()
+    const hud = useTwinTheme('industrial-hud')
+    const sp = useTwinTheme('scientific-pro')
+
+    hud.resetTwinTheme()
+    sp.resetTwinTheme()
+
+    // Mutating Industrial HUD theme/density/accent must NEVER leak into Scientific Pro
+    hud.setTwinTheme('tactical-amber')
+    hud.setTwinDensity('compact')
+    expect(hud.themeName.value).toBe('tactical-amber')
+    expect(hud.density.value).toBe('compact')
+    expect(sp.themeName.value).toBe('scientific-pro-blue')
+    expect(sp.density.value).toBe('comfortable')
+    expect(sp.tokens.value.colors.accent.toLowerCase()).toBe('#245db5')
+
+    // Mutating Scientific Pro accent must NEVER leak into Industrial HUD
+    sp.updateTwinThemeOverrides({ accent: '#0F6A68' })
+    expect(sp.tokens.value.colors.accent.toLowerCase()).toBe('#0f6a68')
+    expect(hud.themeName.value).toBe('tactical-amber')
+    expect(hud.tokens.value.colors.accent.toLowerCase()).toBe('#f59e0b')
+
+    // Industrial HUD ThemeCustomizer shows ONLY 4 dark industrial presets (NO light-glass, NO Scientific Pro)
+    const hudWrapper = mount(TwinThemeCustomizer, {
+      props: { family: 'industrial-hud', appearance: 'docs-light' },
+    })
+    expect(hudWrapper.classes()).toContain('theme-customizer--docs-light')
+    expect(hudWrapper.find('[data-testid="theme-preset-industrial-hud"]').exists()).toBe(true)
+    expect(hudWrapper.find('[data-testid="theme-preset-emerald-hydro"]').exists()).toBe(true)
+    expect(hudWrapper.find('[data-testid="theme-preset-tactical-amber"]').exists()).toBe(true)
+    expect(hudWrapper.find('[data-testid="theme-preset-dark-glass"]').exists()).toBe(true)
+    expect(hudWrapper.find('[data-testid="theme-preset-light-glass"]').exists()).toBe(false)
+    expect(hudWrapper.find('[data-testid="theme-preset-scientific-pro-blue"]').exists()).toBe(false)
+    expect(hudWrapper.find('[data-testid="family-switch-scientific-pro"]').exists()).toBe(false)
+
+    // Scientific Pro ThemeCustomizer shows ONLY Scientific Pro presets (NO Industrial presets, NO chamfer geometry)
+    const spWrapper = mount(TwinThemeCustomizer, {
+      props: { family: 'scientific-pro', appearance: 'docs-light' },
+    })
+    expect(spWrapper.classes()).toContain('theme-customizer--docs-light')
+    expect(spWrapper.find('[data-testid="theme-preset-scientific-pro-blue"]').exists()).toBe(true)
+    expect(spWrapper.find('[data-testid="theme-preset-industrial-hud"]').exists()).toBe(false)
+    expect(spWrapper.find('[data-testid="theme-preset-light-glass"]').exists()).toBe(false)
+    expect(spWrapper.find('.geo-strip').exists()).toBe(false)
+
+    exitIsolatedThemeSession()
   })
 })

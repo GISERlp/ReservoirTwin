@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { SCIENTIFIC_PRO_VARIANTS, TwinButton, TwinMotion, TwinSegmented, TwinStatusTag } from '@twin-ui'
+import { SCIENTIFIC_PRO_VARIANTS, TwinMotion, TwinStatusTag } from '@twin-ui'
 import { findComponentEntry } from '../../catalog/registry'
 import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
+import DocsSegmented from '../../shared/DocsSegmented.vue'
 
 const emit = defineEmits<{
   'navigate-overview': []
@@ -21,15 +22,17 @@ const fxTick = ref(0)
     @select-variant="(code) => { fxPreset = code === 'SP-FX02' ? 'sp-slide' : 'sp-fade'; fxTick += 1 }"
   >
     <template #controls>
-      <TwinSegmented
-        v-model="fxPreset"
+      <DocsSegmented
+        :model-value="fxPreset"
         :options="[
           { value: 'sp-fade', label: 'SP-FX01 淡入 (180ms)' },
           { value: 'sp-slide', label: 'SP-FX02 短距滑动 (200ms)' },
         ]"
-        size="sm"
+        @update:model-value="(v) => (fxPreset = v as 'sp-fade' | 'sp-slide')"
       />
-      <TwinButton variant="sp-outline" size="sm" @click="fxTick += 1">重放实用过渡</TwinButton>
+      <button type="button" class="docs-ctrl-btn docs-ctrl-btn--primary" @click="fxTick += 1">
+        重放实用过渡
+      </button>
     </template>
 
     <div class="sp-fx-stage">

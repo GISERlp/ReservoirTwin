@@ -59,12 +59,12 @@ const quickSfc = computed(() =>
     </section>
 
     <section class="guide-card">
-      <h2>2. 两大设计系列与 Light Glass 边界说明</h2>
+      <h2>2. 两大设计系列完全隔离说明</h2>
       <div class="guide-grid">
         <div class="guide-box">
           <h3>Industrial HUD（工业科技系列）</h3>
           <ul>
-            <li>包含 5 套预设：<code>industrial-hud</code>、<code>emerald-hydro</code>、<code>tactical-amber</code>、<code>dark-glass</code> 与浅色兼容主题 <code>light-glass</code>。</li>
+            <li>独立深色工业主题存储，包含 4 套专属预设：<code>industrial-hud</code>、<code>emerald-hydro</code>、<code>tactical-amber</code>、<code>dark-glass</code>（不含浅色实景主题）。</li>
             <li>顶栏使用 <code>TwinHeader</code>（13 款一体式 SVG + 三档光效 + 单向/对称脉冲）。</li>
             <li>面板使用 <code>TwinPanel</code> 边框 <code>P01–P10</code> × 标题 <code>T01–T08</code> 完全解耦组合。</li>
           </ul>
@@ -72,7 +72,7 @@ const quickSfc = computed(() =>
         <div class="guide-box">
           <h3>Scientific Pro（现代科研系列）</h3>
           <ul>
-            <li>独立浅色设计语言，并非工业风换白；中性浅灰画布 <code>#F5F6F8</code> + 纯白纸面 <code>#FFFFFF</code> + 科研蓝 <code>#245DB5</code>（对比度 6.35:1）。</li>
+            <li>独立浅色设计语言与独立主题存储；中性浅灰画布 <code>#F5F6F8</code> + 纯白纸面 <code>#FFFFFF</code> + 科研蓝 <code>#245DB5</code>（对比度 6.35:1）。</li>
             <li>顶栏使用纯 DOM/CSS 的 <code>ScientificHeader</code>（<code>SP-H01 / SP-H02 / SP-H03</code>）。</li>
             <li>面板使用 <code>SP-P01..P04</code>（自动跳过工业 SVG），强调色修改实时执行 WCAG AA ≥ 4.5:1 校验。</li>
           </ul>

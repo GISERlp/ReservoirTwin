@@ -330,14 +330,14 @@ const topLinks: { id: StudioCategoryId; label: string; match: (cat: StudioCatego
 }
 
 .docs-family-btn--active-hud {
-  background: #0f172a;
-  color: #ffffff;
-  border-color: #0f172a;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.24);
+  background: #ffffff;
+  color: #0369a1;
+  border-color: #7dd3fc;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
 .docs-family-btn--active-hud:hover {
-  color: #ffffff;
+  color: #0369a1;
 }
 
 .docs-family-btn--active-sp {

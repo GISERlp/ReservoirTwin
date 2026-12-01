@@ -4,11 +4,11 @@ import {
   TWIN_CHART_PRESETS,
   TWIN_DIVIDER_STYLES,
   TWIN_HEADER_VARIANTS,
+  TWIN_INDUSTRIAL_THEME_LIST,
   TWIN_LAYOUT_PRESETS,
   TWIN_MOTION_PRESETS,
   TWIN_PANEL_FRAMES,
   TWIN_SCIENTIFIC_THEME_LIST,
-  TWIN_THEME_LIST,
   TWIN_TITLE_STYLES,
 } from '@twin-ui'
 import { COMPONENT_API_FACTORIES } from './apiDocs'
@@ -555,14 +555,14 @@ export const STUDIO_COMPONENT_REGISTRY: readonly StudioComponentEntry[] = [
     category: 'themes',
     name: 'ThemeCustomizer 工业主题工坊',
     component: 'TwinThemeCustomizer',
-    summary: '5 套工业与实景兼容主题（含 Light Glass 兼容预设）、高亮色派生、几何切角与 JSON 导出。',
-    useCases: ['应用实时换肤', '导出项目主题 JSON'],
+    summary: '4 套深色工业控制台专属主题、主高亮色自动派生、几何斜切角、面板不透明度与 JSON 导出（与科研系列完全隔离）。',
+    useCases: ['工业大屏实时换肤', '导出项目工业主题 JSON'],
     reviewStatus: 'Approved',
-    compatibleFamilies: ['industrial-hud', 'scientific-pro'],
-    compatibleThemes: ALL_THEMES_LABEL,
-    variants: TWIN_THEME_LIST.map((t) => ({ code: t.theme, name: t.label, description: t.description })),
+    compatibleFamilies: ['industrial-hud'],
+    compatibleThemes: '工业科技青 / 生态碧青 / 战术琥珀 / 深色沉浸',
+    variants: TWIN_INDUSTRIAL_THEME_LIST.map((t) => ({ code: t.theme, name: t.label, description: t.description })),
     counterpartSlug: 'twin-theme-customizer',
-    searchKeywords: ['主题', '换肤', 'Tokens', 'Light Glass', 'TwinThemeCustomizer', ...TWIN_THEME_LIST.map((t) => t.theme)],
+    searchKeywords: ['主题', '换肤', 'Tokens', 'TwinThemeCustomizer', ...TWIN_INDUSTRIAL_THEME_LIST.map((t) => t.theme)],
   }),
 
   // ==========================================================================

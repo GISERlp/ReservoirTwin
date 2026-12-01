@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { TwinSegmented, TwinTimeController, type TwinTimeLayout, type TwinTimeMode } from '@twin-ui'
+import { TwinTimeController, type TwinTimeLayout, type TwinTimeMode } from '@twin-ui'
 import { findComponentEntry } from '../../catalog/registry'
 import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
+import DocsSegmented from '../../shared/DocsSegmented.vue'
 
 const emit = defineEmits<{
   'navigate-overview': []
@@ -22,25 +23,25 @@ const layout = ref<TwinTimeLayout>('bottom-bar')
     <template #controls>
       <div class="ctrl-field">
         <span>时间语义</span>
-        <TwinSegmented
-          v-model="mode"
+        <DocsSegmented
+          :model-value="mode"
           :options="[
             { value: 'history', label: '历史回溯' },
             { value: 'simulation', label: '相对仿真' },
             { value: 'realtime', label: '实时监测' },
           ]"
-          size="sm"
+          @update:model-value="(v) => (mode = v as TwinTimeMode)"
         />
       </div>
       <div class="ctrl-field">
         <span>形态</span>
-        <TwinSegmented
-          v-model="layout"
+        <DocsSegmented
+          :model-value="layout"
           :options="[
             { value: 'bottom-bar', label: '标准底栏' },
             { value: 'compact', label: '紧凑条' },
           ]"
-          size="sm"
+          @update:model-value="(v) => (layout = v as TwinTimeLayout)"
         />
       </div>
     </template>

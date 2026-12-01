@@ -12,9 +12,7 @@ import {
   TwinMapToolbar,
   TwinMetric,
   TwinPanel,
-  TwinSegmented,
   TwinStyleScope,
-  TwinSwitch,
   TwinTimeController,
   TwinViewPresetBar,
   useTwinTheme,
@@ -28,6 +26,8 @@ import ScientificMapCanvas, {
 } from '../../sections/ScientificMapCanvas.vue'
 import { findComponentEntry } from '../../catalog/registry'
 import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
+import DocsSegmented from '../../shared/DocsSegmented.vue'
+import DocsSwitch from '../../shared/DocsSwitch.vue'
 import {
   SP_DEMO_LAYERS,
   SP_DEMO_LEGEND_COLORBAR,
@@ -42,11 +42,9 @@ const emit = defineEmits<{
   'navigate-overview': []
 }>()
 
-const { themeName, density, overrides } = useTwinTheme()
+const { themeName, density, overrides } = useTwinTheme('scientific-pro')
 
-const previewTheme = computed<TwinThemeName>(() =>
-  themeName.value === 'scientific-pro-blue' ? themeName.value : 'scientific-pro-blue',
-)
+const previewTheme = computed<TwinThemeName>(() => themeName.value)
 
 const entry = computed(() => findComponentEntry('scientific-pro', 'layouts', 'twin-layout')!)
 
@@ -132,74 +130,71 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeyDown))
       <div class="wb-ctrl-row" data-testid="sp-tab-workbenches">
         <div class="wb-ctrl-group">
           <span class="wb-ctrl-label">布局样板</span>
-          <TwinSegmented
-            v-model="wbLayout"
+          <DocsSegmented
+            :model-value="wbLayout"
             :options="[
               { value: 'L01', label: 'SP-L01 双侧悬浮 GIS' },
               { value: 'L03', label: 'SP-L03 单侧分析工作台' },
             ]"
-            size="sm"
             data-testid="sp-wb-layout-switch"
+            @update:model-value="(v) => (wbLayout = v as 'L01' | 'L03')"
           />
 
           <span class="wb-ctrl-label">顶栏候选</span>
-          <TwinSegmented
-            v-model="wbHeaderVariant"
+          <DocsSegmented
+            :model-value="wbHeaderVariant"
             :options="[
               { value: 'SP-H01', label: 'SP-H01 左品牌' },
               { value: 'SP-H02', label: 'SP-H02 居中' },
               { value: 'SP-H03', label: 'SP-H03 上下文' },
             ]"
-            size="sm"
             data-testid="sp-wb-header-switch"
+            @update:model-value="(v) => (wbHeaderVariant = v as ScientificHeaderVariant)"
           />
 
-          <TwinSwitch
+          <DocsSwitch
             v-if="wbHeaderVariant === 'SP-H03'"
             v-model="wbUtilityBand"
             label="上下文工具带"
-            size="sm"
             data-testid="sp-wb-utility-toggle"
           />
         </div>
 
         <div class="wb-ctrl-group">
           <span class="wb-ctrl-label">底图背景</span>
-          <TwinSegmented
-            v-model="wbBackdrop"
+          <DocsSegmented
+            :model-value="wbBackdrop"
             :options="[
               { value: 'light-vector', label: '浅色矢量' },
               { value: 'dark-contrast', label: '深色地图' },
               { value: 'workspace-gray', label: '浅灰工作区' },
               { value: 'satellite-not-run', label: '卫星(NOT_RUN)' },
             ]"
-            size="sm"
             data-testid="sp-wb-backdrop-switch"
+            @update:model-value="(v) => (wbBackdrop = v as ScientificMapBackdrop)"
           />
 
-          <TwinSwitch v-model="wbShowTimeline" label="底部时间轴" size="sm" />
+          <DocsSwitch v-model="wbShowTimeline" label="底部时间轴" />
 
-          <TwinButton
+          <button
             v-if="wbLayout === 'L03'"
-            variant="sp-outline"
-            size="sm"
+            type="button"
+            class="docs-ctrl-btn"
             @click="wbSingleSide = wbSingleSide === 'left' ? 'right' : 'left'"
           >
             侧栏位置：{{ wbSingleSide === 'left' ? '左' : '右' }}
-          </TwinButton>
+          </button>
 
-          <TwinButton
-            variant="sp-outline"
-            size="sm"
+          <button
+            type="button"
+            class="docs-ctrl-btn docs-ctrl-btn--primary"
             data-testid="sp-wb-fullscreen-btn"
             @click="wbFullscreen = !wbFullscreen"
           >
-            <template #icon>
-              <Minimize2 v-if="wbFullscreen" :size="13" />
-              <Maximize2 v-else :size="13" />
-            </template>
-            {{ wbFullscreen ? '退出全屏 (Esc)' : '全屏预览' }}
-          </TwinButton>
+            <Minimize2 v-if="wbFullscreen" :size="13" />
+            <Maximize2 v-else :size="13" />
+            <span>{{ wbFullscreen ? '退出全屏 (Esc)' : '全屏预览' }}</span>
+          </button>
         </div>
       </div>
     </template>

@@ -1,0 +1,183 @@
+/*
+ * TwinUI Studio Website-Level Pure White Controls
+ * Strictly decoupled from --twin-color-* CSS variables:
+ * All selectors, tabs, sliders, inputs, toggles and action buttons on the Studio
+ * documentation website remain crisp white/slate regardless of preview theme!
+ */
+
+.docs-ctrl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.docs-ctrl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  width: 100%;
+}
+
+.docs-ctrl-row--between {
+  justify-content: space-between;
+}
+
+.docs-ctrl-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.docs-ctrl-field--col {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.docs-ctrl-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.docs-ctrl-input {
+  height: 30px;
+  min-width: 180px;
+  padding: 0 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12.5px;
+  font-family: inherit;
+}
+
+.docs-ctrl-input:focus {
+  outline: 2px solid rgba(36, 93, 181, 0.25);
+  border-color: #245db5;
+}
+
+.docs-ctrl-select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.docs-ctrl-select:focus {
+  outline: 2px solid rgba(36, 93, 181, 0.25);
+  border-color: #245db5;
+}
+
+.docs-ctrl-range {
+  width: 110px;
+  accent-color: #245db5;
+  cursor: pointer;
+}
+
+.docs-ctrl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.docs-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.docs-ctrl-btn:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.docs-ctrl-btn--active {
+  border-color: #245db5;
+  background: #eff6ff;
+  color: #245db5;
+  font-weight: 600;
+}
+
+.docs-ctrl-btn--primary {
+  border-color: #245db5;
+  background: #245db5;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.docs-ctrl-btn--primary:hover:not(:disabled) {
+  border-color: #1e4d97;
+  background: #1e4d97;
+  color: #ffffff;
+}
+
+.docs-ctrl-btn code,
+.docs-ctrl-btn b {
+  font-family: var(--twin-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: inherit;
+}
+
+.docs-ctrl-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #475569;
+  width: 100%;
+}
+
+.docs-ctrl-meta strong {
+  color: #0f172a;
+}
+
+.docs-ctrl-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #e8f0fc;
+  color: #245db5;
+}
+
+.docs-ctrl-tag--ok {
+  background: #e8f5ed;
+  color: #16734a;
+}
+
+.docs-ctrl-tag--warn {
+  background: #fff4db;
+  color: #955b12;
+}

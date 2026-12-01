@@ -5,11 +5,11 @@ import {
   TwinLayerControl,
   TwinLegend,
   TwinMapToolbar,
-  TwinSegmented,
   TwinViewPresetBar,
 } from '@twin-ui'
 import { findComponentEntry, getCategoryComponents } from '../../catalog/registry'
 import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
+import DocsSegmented from '../../shared/DocsSegmented.vue'
 import {
   SP_DEMO_BASEMAPS,
   SP_DEMO_LAYERS,
@@ -66,14 +66,14 @@ const viewPreset = ref('basin-full')
       <template #controls>
         <div class="ctrl-field">
           <span>目录形态</span>
-          <TwinSegmented
-            v-model="layerLayout"
+          <DocsSegmented
+            :model-value="layerLayout"
             :options="[
               { value: 'tree', label: '分组树' },
               { value: 'compact', label: '紧凑列表' },
               { value: 'pills', label: '胶囊条' },
             ]"
-            size="sm"
+            @update:model-value="(v) => (layerLayout = v as 'tree' | 'compact' | 'pills')"
           />
         </div>
         <span class="gis-note">勾选：{{ checkedLayers.length }} 层 · 选中检视：<code>{{ selectedLayer }}</code></span>
@@ -99,13 +99,13 @@ const viewPreset = ref('basin-full')
       <template #controls>
         <div class="ctrl-field">
           <span>排列方向</span>
-          <TwinSegmented
-            v-model="toolbarOrient"
+          <DocsSegmented
+            :model-value="toolbarOrient"
             :options="[
               { value: 'horizontal', label: '横向' },
               { value: 'vertical', label: '竖向' },
             ]"
-            size="sm"
+            @update:model-value="(v) => (toolbarOrient = v as 'horizontal' | 'vertical')"
           />
         </div>
         <span class="gis-note">{{ lastAction }}</span>

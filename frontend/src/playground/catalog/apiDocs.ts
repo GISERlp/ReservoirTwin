@@ -119,7 +119,7 @@ export const COMPONENT_API_FACTORIES: Record<string, DocFactory> = {
         "export type TwinHeaderVariant = 'wing-armada' | 'telemetry-circuit' | 'radar-horizon' | 'cyber-turbine' | 'reactor-spine' | 'command-console' | 'truss-visor' | 'horizon-ribbon' | 'minimal-tactical' | 'crystal-arch' | 'left-forge' | 'left-split' | 'split-bay'",
       ],
       restrictions: [
-        '仅适用于 Industrial HUD 工业系列（含 5 套预设）；科研浅色项目请使用平级的 ScientificHeader。',
+        '仅适用于 Industrial HUD 工业系列（4 套深色工业主题）；科研浅色项目请使用平级的 ScientificHeader。',
         '向下悬垂画布设置 pointer-events: none，不拦截下方三维画布点击。',
       ],
       snippet,
@@ -1246,27 +1246,33 @@ const rows = [
     const sp = isSp(family)
     const theme = sp ? 'scientific-pro-blue' : 'industrial-hud'
     const snippet = `<TwinStyleScope theme="${theme}" family="${family}">
-  <TwinThemeCustomizer />
+  <TwinThemeCustomizer family="${family}" appearance="docs-light" />
 </TwinStyleScope>`
     return {
       component: 'TwinThemeCustomizer',
       summary: sp
-        ? '双系列主题工坊与实时 Token 配置器：支持 Scientific Pro 科研蓝预设、WCAG AA ≥ 4.5:1 强调色实时拦截校验、标准/紧凑密度切换与 JSON 导出。'
-        : '实时换肤与色彩工坊：一键切换 5 套工业与实景兼容预设（含 Light Glass）、主高亮色派生、几何切角风格、面板透明度与配置 JSON 导出。',
-      useCases: ['应用设置页实时主题切换与定制', '导出标准化 JSON 主题配置写入业务项目'],
+        ? 'Scientific Pro 科研浅色主题工坊：管理独立的科研蓝白主题、WCAG AA ≥ 4.5:1 强调色实时拦截校验、标准/紧凑密度切换与 JSON 导出，与工业系列完全隔离。'
+        : 'Industrial HUD 工业深色主题工坊：管理 4 套专属工业深色预设、主高亮色自动派生、几何切角风格、面板透明度与配置 JSON 导出，与科研系列完全隔离。',
+      useCases: ['应用设置页独立主题配置与定制', '导出标准化 JSON 主题配置写入业务项目'],
       propsTable: [
+        { name: 'family', type: "'industrial-hud' | 'scientific-pro'", defaultVal: '当前激活系列', desc: '锁定单一设计系列，完全隔离工业与科研主题选项' },
+        { name: 'appearance', type: "'themed' | 'docs-light'", defaultVal: "'themed'", desc: 'docs-light 保持白色文档风不随预览主题变色' },
         { name: 'compact', type: 'boolean', defaultVal: 'false', desc: '紧凑抽屉布局模式' },
       ],
       eventsTable: [],
       slotsTable: [],
       typeDecls: [
         "export type TwinStyleFamily = 'industrial-hud' | 'scientific-pro'",
-        "export type TwinThemeName = 'industrial-hud' | 'emerald-hydro' | 'tactical-amber' | 'dark-glass' | 'light-glass' | 'scientific-pro-blue'",
+        sp
+          ? "export type ScientificThemeName = 'scientific-pro-blue'"
+          : "export type IndustrialThemeName = 'industrial-hud' | 'emerald-hydro' | 'tactical-amber' | 'dark-glass'",
         'export interface TwinThemeOverrides { accent?: string | null; geometryPreset?: TwinGeometryPreset | null; panelOpacity?: number | null }',
       ],
       restrictions: [
-        'Light Glass 为 Industrial HUD 系列的浅色兼容预设，与 Scientific Pro 独立设计体系严格区分。',
-        '在 Scientific Pro 下修改强调色若对比度低于 4.5:1（相对白底）将被拦截并提示警告。',
+        'Industrial HUD 与 Scientific Pro 各自拥有独立的主题状态、密度与 Token 派生规则，互不耦合、互不污染。',
+        sp
+          ? '在 Scientific Pro 下修改强调色若对比度低于 4.5:1（相对白底）将被拦截并提示警告。'
+          : 'Industrial HUD 专注深色工业控制台（工业科技青 / 生态碧青 / 战术琥珀 / 深色沉浸），不包含浅色实景主题。',
       ],
       snippet,
       fullSfc: buildFullSfc({

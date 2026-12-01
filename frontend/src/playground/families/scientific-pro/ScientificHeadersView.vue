@@ -3,8 +3,6 @@ import { computed, ref } from 'vue'
 import {
   ScientificHeader,
   TwinButton,
-  TwinSegmented,
-  TwinSwitch,
   TwinViewPresetBar,
   useTwinTheme,
   type ScientificHeaderVariant,
@@ -13,16 +11,16 @@ import {
 import { generateScientificHeaderCode } from '../../catalog/codegen'
 import { findComponentEntry } from '../../catalog/registry'
 import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
+import DocsSegmented from '../../shared/DocsSegmented.vue'
+import DocsSwitch from '../../shared/DocsSwitch.vue'
 import { SP_DEMO_VIEW_PRESETS } from './scientificFixtures'
 
 const emit = defineEmits<{
   'navigate-overview': []
 }>()
 
-const { themeName } = useTwinTheme()
-const previewTheme = computed<TwinThemeName>(() =>
-  themeName.value === 'scientific-pro-blue' ? themeName.value : 'scientific-pro-blue',
-)
+const { themeName } = useTwinTheme('scientific-pro')
+const previewTheme = computed<TwinThemeName>(() => themeName.value)
 
 const entry = computed(() => findComponentEntry('scientific-pro', 'headers', 'scientific-header')!)
 
@@ -70,38 +68,38 @@ const liveCode = computed(() =>
     <template #controls>
       <div class="ctrl-field">
         <span>样式</span>
-        <TwinSegmented
-          v-model="variant"
+        <DocsSegmented
+          :model-value="variant"
           :options="[
             { value: 'SP-H01', label: 'SP-H01 左品牌' },
             { value: 'SP-H02', label: 'SP-H02 居中' },
             { value: 'SP-H03', label: 'SP-H03 上下文' },
           ]"
-          size="sm"
           data-testid="sp-header-variant-switch"
+          @update:model-value="(v) => (variant = v as ScientificHeaderVariant)"
         />
       </div>
 
       <label class="ctrl-field">
         <span>标题</span>
-        <input v-model="titleText" type="text" class="ctrl-input" data-testid="sp-header-title-input" />
+        <input v-model="titleText" type="text" class="docs-ctrl-input" data-testid="sp-header-title-input" />
       </label>
 
       <div class="ctrl-field">
         <span>状态</span>
-        <TwinSegmented
-          v-model="statusKind"
+        <DocsSegmented
+          :model-value="statusKind"
           :options="[
             { value: 'normal', label: '正常' },
             { value: 'warning', label: '关注' },
             { value: 'demo', label: 'DEMO' },
           ]"
-          size="sm"
+          @update:model-value="(v) => (statusKind = v as 'normal' | 'warning' | 'danger' | 'demo')"
         />
       </div>
 
-      <TwinSwitch v-model="longTitleTest" label="超长标题省略校验" size="sm" />
-      <TwinSwitch v-if="variant === 'SP-H03'" v-model="showUtilityBand" label="展开工具带" size="sm" />
+      <DocsSwitch v-model="longTitleTest" label="超长标题省略校验" />
+      <DocsSwitch v-if="variant === 'SP-H03'" v-model="showUtilityBand" label="展开工具带" />
     </template>
 
     <!-- Primary Live Interactive Preview -->

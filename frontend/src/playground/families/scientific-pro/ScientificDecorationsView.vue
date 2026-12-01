@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { TwinButton, TwinDivider, TwinSectionTitle } from '@twin-ui'
+import { TwinDivider, TwinSectionTitle } from '@twin-ui'
 import { findComponentEntry } from '../../catalog/registry'
 import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
 
@@ -53,17 +53,19 @@ const dividerLabel = ref('基础观测分节')
       <template #controls>
         <div class="ctrl-field">
           <span>窄容器宽度校验</span>
-          <TwinButton
-            v-for="w in [240, 280, 320, 360]"
-            :key="w"
-            :variant="narrowWidth === w ? 'sp-outline' : 'sp-ghost'"
-            :selected="narrowWidth === w"
-            size="sm"
-            :data-narrow-width="w"
-            @click="narrowWidth = w"
-          >
-            {{ w }}px
-          </TwinButton>
+          <div class="docs-ctrl-chips">
+            <button
+              v-for="w in [240, 280, 320, 360]"
+              :key="w"
+              type="button"
+              class="docs-ctrl-btn"
+              :class="{ 'docs-ctrl-btn--active': narrowWidth === w }"
+              :data-narrow-width="w"
+              @click="narrowWidth = w"
+            >
+              {{ w }}px
+            </button>
+          </div>
         </div>
       </template>
 

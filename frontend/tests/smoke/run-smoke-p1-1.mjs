@@ -233,7 +233,7 @@ async function run() {
     await page.waitForTimeout(260)
     await shoot('p1_1_panels_amber_1920x1080.png')
 
-    await page.click('[data-testid="theme-preset-light-glass"]')
+    await page.click('[data-testid="theme-preset-emerald-hydro"]')
     await page.waitForTimeout(260)
     await shoot('p1_1_panels_light_1920x1080.png')
 
@@ -294,16 +294,12 @@ async function run() {
     await page.waitForTimeout(420)
     await shoot('p1_1_ui07_charts_grafana_1920x1080.png')
 
-    await page.click('[data-testid="chart-theme-scientific-visualization"]')
-    await page.waitForTimeout(420)
-    await shoot('p1_1_ui07_charts_scientific_1920x1080.png')
-
     await page.click('[data-testid="chart-theme-industrial-hud"]')
     await page.waitForTimeout(260)
     results.checks.push({
-      name: 'batch-b-ui07-three-chart-visual-schemes',
+      name: 'batch-b-ui07-industrial-chart-visual-schemes',
       status: 'PASS',
-      detail: 'Verified all 16 ECharts presets switching live across Industrial HUD, Professional Monitoring (Grafana) & Scientific Visualization.',
+      detail: 'Verified all 16 ECharts presets switching live across Industrial HUD & Professional Monitoring (Grafana) with Scientific scheme cleanly decoupled.',
     })
 
     // 6. Batch B: UI-08 Data Tables Six Variants
@@ -414,7 +410,7 @@ async function run() {
     // 10. Real Browser Performance & Stress Suite (Section 19)
     const perfBaseline = await sampleFpsAndMemory(page, 1200)
 
-    // 10a. 20x rapid theme switching across all 5 presets
+    // 10a. 20x rapid theme switching across all 4 Industrial HUD presets
     await page.click('[data-testid="studio-theme-drawer-btn"]')
     await page.waitForSelector('[data-testid="studio-theme-drawer"]')
     const themeBtns = [
@@ -422,7 +418,6 @@ async function run() {
       'theme-preset-emerald-hydro',
       'theme-preset-tactical-amber',
       'theme-preset-dark-glass',
-      'theme-preset-light-glass',
     ]
     const themeSwitchStart = Date.now()
     for (let i = 0; i < 20; i += 1) {
@@ -448,7 +443,7 @@ async function run() {
     const layoutIds = ['L01', 'L02', 'L03', 'L04', 'L05', 'L06']
     const layoutStart = Date.now()
     for (let i = 0; i < 20; i += 1) {
-      await page.click(`.layouts-bar [data-value="${layoutIds[i % layoutIds.length]}"]`)
+      await page.click(`[data-testid="component-configurator"] [data-value="${layoutIds[i % layoutIds.length]}"]`)
       await page.waitForTimeout(45)
     }
     const layoutMs = Date.now() - layoutStart

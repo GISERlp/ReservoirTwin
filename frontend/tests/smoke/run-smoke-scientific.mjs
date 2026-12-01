@@ -436,21 +436,9 @@ async function run() {
       detail: 'Verified transparent outer marker, circular pin dot, flat white info card & circular timeline thumb.',
     })
 
-    // 8. Theme Drawer: legacy light-glass preservation, WCAG accent warning & 20x stress
+    // 8. Theme Drawer: family isolation (Industrial HUD excludes light-glass), WCAG accent warning & 20x top-nav family switch stress
     await page.click('[data-testid="studio-theme-drawer-btn"]')
     await page.waitForSelector('[data-testid="studio-theme-drawer"]')
-    await page.click('[data-testid="family-switch-industrial-hud"]')
-    await page.waitForTimeout(140)
-    await page.click('[data-testid="theme-preset-light-glass"]')
-    await page.waitForTimeout(140)
-    const legacyState = await page.evaluate(() => ({
-      theme: document.documentElement.dataset.twinTheme,
-      family: document.documentElement.dataset.twinFamily,
-    }))
-    assert(legacyState.theme === 'light-glass' && legacyState.family === 'industrial-hud', `Legacy light-glass check failed: ${JSON.stringify(legacyState)}`)
-
-    await page.click('[data-testid="family-switch-scientific-pro"]')
-    await page.waitForTimeout(160)
     await page.locator('[data-testid="studio-theme-drawer"] input[type="color"]').evaluate((el) => {
       el.value = '#7eadff'
       el.dispatchEvent(new Event('input', { bubbles: true }))
@@ -458,13 +446,26 @@ async function run() {
     await page.waitForTimeout(140)
     assert(await page.locator('[data-testid="accent-contrast-warning"]').isVisible(), 'WCAG contrast guard did not warn on #7EADFF')
 
+    await page.click('[data-testid="studio-family-industrial-hud"]')
+    await page.waitForTimeout(180)
+    const hudDrawerIsolation = await page.evaluate(() => ({
+      hasLightGlass: Boolean(document.querySelector('[data-testid="theme-preset-light-glass"]')),
+      hasSpPreset: Boolean(document.querySelector('[data-testid="theme-preset-scientific-pro-blue"]')),
+      theme: document.documentElement.dataset.twinTheme,
+      family: document.documentElement.dataset.twinFamily,
+    }))
+    assert(
+      !hudDrawerIsolation.hasLightGlass && !hudDrawerIsolation.hasSpPreset && hudDrawerIsolation.family === 'industrial-hud',
+      `Industrial HUD drawer leaked light-glass or scientific-pro: ${JSON.stringify(hudDrawerIsolation)}`,
+    )
+
     const tFamStart = Date.now()
     for (let i = 0; i < 20; i++) {
-      await page.click(i % 2 === 0 ? '[data-testid="family-switch-industrial-hud"]' : '[data-testid="family-switch-scientific-pro"]')
+      await page.click(i % 2 === 0 ? '[data-testid="studio-family-scientific-pro"]' : '[data-testid="studio-family-industrial-hud"]')
       await page.waitForTimeout(30)
     }
     const familySwitch20xMs = Date.now() - tFamStart
-    await page.click('[data-testid="family-switch-scientific-pro"]')
+    await page.click('[data-testid="studio-family-scientific-pro"]')
     await page.click('[data-testid="studio-theme-drawer-btn"]')
     await page.waitForTimeout(180)
 

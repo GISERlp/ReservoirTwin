@@ -32,9 +32,14 @@ const emit = defineEmits<{
 }>()
 
 const { isReducedMotion } = useReducedMotion()
-const { themeName, density, overrides, tokens } = useTwinTheme()
+const industrialTheme = useTwinTheme('industrial-hud')
+const scientificTheme = useTwinTheme('scientific-pro')
 
 const isScientific = computed(() => props.family === 'scientific-pro')
+const familyStore = computed(() => (isScientific.value ? scientificTheme : industrialTheme))
+const density = computed(() => familyStore.value.density.value)
+const overrides = computed(() => familyStore.value.overrides.value)
+const tokens = computed(() => familyStore.value.tokens.value)
 const activeChartTheme = ref<TwinChartVisualTheme>(
   props.family === 'scientific-pro' ? 'scientific-visualization' : 'industrial-hud',
 )
@@ -89,17 +94,14 @@ const chartEntry = computed(
   () => findComponentEntry(props.family, 'charts', 'twin-chart')!,
 )
 
-const previewTheme = computed<TwinThemeName>(() => {
-  if (isScientific.value) {
-    return themeName.value === 'scientific-pro-blue' ? themeName.value : 'scientific-pro-blue'
-  }
-  return themeName.value === 'scientific-pro-blue' ? 'industrial-hud' : themeName.value
-})
+const previewTheme = computed<TwinThemeName>(() => familyStore.value.themeName.value)
 
+// Strictly isolate chart visual schemes per family:
+// Industrial HUD NEVER shows Scientific Visualization; Scientific Pro NEVER shows Industrial HUD.
 const availableThemes = computed(() =>
   isScientific.value
     ? TWIN_CHART_THEMES.filter((t) => t.id !== 'industrial-hud')
-    : TWIN_CHART_THEMES,
+    : TWIN_CHART_THEMES.filter((t) => t.id !== 'scientific-visualization'),
 )
 
 const filteredPresets = computed(() => {

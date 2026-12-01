@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Check, Link2 } from '@lucide/vue'
-import { REVIEW_STATUS_META, TwinStyleScope, useTwinTheme, type TwinThemeName } from '@twin-ui'
+import { REVIEW_STATUS_META, TwinStyleScope, useTwinTheme } from '@twin-ui'
 import { STUDIO_CATEGORY_MAP, STUDIO_FAMILIES } from '../catalog/categories'
 import type { StudioComponentEntry, StudioPreviewBackdrop } from '../catalog/types'
 import CodeSnippetViewer from './CodeSnippetViewer.vue'
@@ -32,36 +32,59 @@ const emit = defineEmits<{
   'navigate-overview': []
 }>()
 
-const { themeName, density, overrides } = useTwinTheme()
+// Strictly independent per-family theme stores: Industrial HUD & Scientific Pro never couple
+const industrialTheme = useTwinTheme('industrial-hud')
+const scientificTheme = useTwinTheme('scientific-pro')
+
+const activeFamilyStore = computed(() =>
+  props.entry.family === 'scientific-pro' ? scientificTheme : industrialTheme,
+)
+
+const previewTheme = computed(() => activeFamilyStore.value.themeName.value)
+const previewDensity = computed(() => activeFamilyStore.value.density.value)
+const previewOverrides = computed(() => activeFamilyStore.value.overrides.value)
+
 const activeDocTab = ref<'code' | 'api'>('code')
 const linkCopied = ref(false)
-
 const localBackdrop = ref<StudioPreviewBackdrop | null>(null)
 
-const effectiveBackdrop = computed<StudioPreviewBackdrop>(() => {
-  if (localBackdrop.value) return localBackdrop.value
-  if (props.backdrop) return props.backdrop
-  return STUDIO_FAMILIES[props.entry.family].defaultBackdrop
-})
+// Family-exclusive preview backdrops:
+// Industrial HUD ONLY uses dark engineering stages (zero white/light stages)
+// Scientific Pro ONLY uses scientific light/cartographic stages (+ dark map contrast check)
+const HUD_BACKDROP_OPTIONS: { id: StudioPreviewBackdrop; label: string }[] = [
+  { id: 'deep-console', label: '深空控制台' },
+  { id: 'dark-contrast', label: '深色地图' },
+  { id: 'grid-radar', label: '工程网格' },
+]
 
-const previewTheme = computed<TwinThemeName>(() => {
-  if (props.entry.family === 'scientific-pro') {
-    return themeName.value === 'scientific-pro-blue' ? themeName.value : 'scientific-pro-blue'
-  }
-  return themeName.value === 'scientific-pro-blue' ? 'industrial-hud' : themeName.value
+const SP_BACKDROP_OPTIONS: { id: StudioPreviewBackdrop; label: string }[] = [
+  { id: 'workspace-gray', label: '浅灰工作区' },
+  { id: 'paper-white', label: '纯白纸面' },
+  { id: 'light-vector', label: '浅色地图' },
+  { id: 'dark-contrast', label: '深色底图' },
+]
+
+const backdropOptions = computed(() =>
+  props.entry.family === 'scientific-pro' ? SP_BACKDROP_OPTIONS : HUD_BACKDROP_OPTIONS,
+)
+
+watch(
+  () => props.entry.family,
+  () => {
+    localBackdrop.value = null
+  },
+)
+
+const effectiveBackdrop = computed<StudioPreviewBackdrop>(() => {
+  const allowedIds = new Set(backdropOptions.value.map((o) => o.id))
+  if (localBackdrop.value && allowedIds.has(localBackdrop.value)) return localBackdrop.value
+  if (props.backdrop && allowedIds.has(props.backdrop)) return props.backdrop
+  return STUDIO_FAMILIES[props.entry.family].defaultBackdrop
 })
 
 const familyLabel = computed(() => STUDIO_FAMILIES[props.entry.family].name)
 const categoryLabel = computed(() => STUDIO_CATEGORY_MAP[props.entry.category]?.label ?? props.entry.category)
 const statusMeta = computed(() => REVIEW_STATUS_META[props.entry.reviewStatus])
-
-const backdropOptions: { id: StudioPreviewBackdrop; label: string }[] = [
-  { id: 'workspace-gray', label: '浅灰工作区' },
-  { id: 'paper-white', label: '纯白纸面' },
-  { id: 'light-vector', label: '浅色地图' },
-  { id: 'dark-contrast', label: '深色地图' },
-  { id: 'deep-console', label: '深空控制台' },
-]
 
 async function copyShareUrl() {
   try {
@@ -78,7 +101,7 @@ async function copyShareUrl() {
 
 <template>
   <article class="comp-detail" :data-testid="`component-detail-${entry.slug}`">
-    <!-- Breadcrumb & Header -->
+    <!-- Website Page Header: Breadcrumb, Title, Status & Use Cases (ALWAYS pure white website style) -->
     <header class="comp-detail__head">
       <div class="comp-detail__crumbs">
         <button type="button" class="crumb-btn" @click="emit('navigate-overview')">{{ familyLabel }}</button>
@@ -117,7 +140,22 @@ async function copyShareUrl() {
       </div>
     </header>
 
-    <!-- Live Interactive Preview & Parameter Configurator -->
+    <!-- Website-Level Interactive Controls Card (OUTSIDE live preview, ALWAYS pure white docs style!) -->
+    <section
+      v-if="$slots.controls"
+      class="comp-detail__controls"
+      data-testid="component-configurator"
+    >
+      <div class="controls-bar">
+        <span class="controls-bar__title">交互配置与样板选择</span>
+        <span class="controls-bar__hint">网站控件固定白色风格，修改仅作用于下方实时预览</span>
+      </div>
+      <div class="controls-body">
+        <slot name="controls" />
+      </div>
+    </section>
+
+    <!-- Live Interactive Preview Box (ONLY this inner TwinStyleScope switches with family theme!) -->
     <section class="comp-detail__playground">
       <div class="playground-bar">
         <div class="playground-bar__left">
@@ -140,10 +178,6 @@ async function copyShareUrl() {
         </div>
       </div>
 
-      <div v-if="$slots.controls" class="playground-controls" data-testid="component-configurator">
-        <slot name="controls" />
-      </div>
-
       <div
         v-if="!hideStageWrap"
         class="playground-stage"
@@ -153,8 +187,8 @@ async function copyShareUrl() {
         <TwinStyleScope
           :theme="previewTheme"
           :family="entry.family"
-          :density="density"
-          :overrides="overrides"
+          :density="previewDensity"
+          :overrides="previewOverrides"
           class="playground-scope"
         >
           <slot />
@@ -164,20 +198,24 @@ async function copyShareUrl() {
         <TwinStyleScope
           :theme="previewTheme"
           :family="entry.family"
-          :density="density"
-          :overrides="overrides"
+          :density="previewDensity"
+          :overrides="previewOverrides"
         >
           <slot />
         </TwinStyleScope>
       </div>
 
       <!-- Optional secondary gallery slot (all variants showcase) -->
-      <div v-if="$slots.gallery" class="playground-gallery">
+      <div
+        v-if="$slots.gallery"
+        class="playground-gallery"
+        :class="`playground-gallery--${entry.family}`"
+      >
         <TwinStyleScope
           :theme="previewTheme"
           :family="entry.family"
-          :density="density"
-          :overrides="overrides"
+          :density="previewDensity"
+          :overrides="previewOverrides"
         >
           <slot name="gallery" />
         </TwinStyleScope>
@@ -250,7 +288,7 @@ async function copyShareUrl() {
 .comp-detail {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
   color: #0f172a;
 }
 
@@ -258,7 +296,7 @@ async function copyShareUrl() {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-bottom: 16px;
+  padding-bottom: 14px;
   border-bottom: 1px solid #e2e8f0;
 }
 
@@ -394,6 +432,45 @@ async function copyShareUrl() {
   color: #334155;
 }
 
+/* Website-level pure white interactive controls card */
+.comp-detail__controls {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.controls-bar {
+  padding: 8px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.controls-bar__title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.controls-bar__hint {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.controls-body {
+  padding: 12px 14px;
+  background: #ffffff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
 .comp-detail__playground {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
@@ -459,16 +536,6 @@ async function copyShareUrl() {
   font-weight: 600;
 }
 
-.playground-controls {
-  padding: 12px 14px;
-  background: #fbfcfd;
-  border-bottom: 1px solid #e2e8f0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 18px;
-}
-
 .playground-stage {
   padding: 20px;
   min-height: 140px;
@@ -504,6 +571,14 @@ async function copyShareUrl() {
     #0b1220;
 }
 
+.playground-stage--grid-radar {
+  background:
+    linear-gradient(rgba(0, 216, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 216, 255, 0.06) 1px, transparent 1px),
+    #09111d;
+  background-size: 24px 24px;
+}
+
 .playground-scope {
   width: 100%;
 }
@@ -512,6 +587,11 @@ async function copyShareUrl() {
   padding: 16px 20px;
   border-top: 1px solid #e2e8f0;
   background: #f8fafc;
+}
+
+.playground-gallery--industrial-hud {
+  border-top-color: #1e293b;
+  background: #0d1626;
 }
 
 .comp-detail__variants h3 {

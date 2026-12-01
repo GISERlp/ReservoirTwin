@@ -125,24 +125,26 @@ const groupedCategories = computed(() => {
 }
 
 .docs-sidebar__family-banner--industrial-hud {
-  background: #0f172a;
-  border-color: #1e293b;
-  color: #f8fafc;
+  background: #ffffff;
+  border-color: #cbd5e1;
+  border-left: 3px solid #0284c7;
+  color: #0f172a;
 }
 
 .docs-sidebar__family-banner--industrial-hud p {
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .docs-sidebar__family-banner--industrial-hud .docs-sidebar__count {
-  background: rgba(0, 216, 255, 0.14);
-  color: #38bdf8;
-  border-color: rgba(56, 189, 248, 0.35);
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #bae6fd;
 }
 
 .docs-sidebar__family-banner--scientific-pro {
   background: #ffffff;
   border-color: #dbeafe;
+  border-left: 3px solid #245db5;
   color: #0f172a;
 }
 

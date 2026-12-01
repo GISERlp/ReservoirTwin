@@ -1,15 +1,30 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowLeft, Check, Copy, Layers, Sparkles } from '@lucide/vue'
+import { ArrowLeft, Layers, Sparkles } from '@lucide/vue'
 import {
   TWIN_HEADER_VARIANTS,
   TwinHeader,
-  TwinPanel,
   TwinStatusTag,
+  useTwinTheme,
   type TwinHeaderFx,
   type TwinHeaderPulseMode,
   type TwinHeaderVariant,
 } from '@twin-ui'
+import { buildFullSfc } from '../catalog/codegen'
+import type { StudioComponentEntry, StudioPreviewBackdrop } from '../catalog/types'
+import ComponentDetailLayout from '../shared/ComponentDetailLayout.vue'
+import DocsSwitch from '../shared/DocsSwitch.vue'
+
+defineProps<{
+  entry: StudioComponentEntry
+  backdrop?: StudioPreviewBackdrop
+}>()
+
+const emit = defineEmits<{
+  'navigate-overview': []
+}>()
+
+const industrialTheme = useTwinTheme('industrial-hud')
 
 const title = ref('黄河上游智慧水库数字孪生平台')
 const showBrandMark = ref(true)
@@ -20,18 +35,14 @@ const fxMode = ref<TwinHeaderFx>('full')
 const pulseMode = ref<TwinHeaderPulseMode>('single')
 const categoryFilter = ref<'all' | 'wing-tech' | 'centered' | 'left-split'>('all')
 const selectedVariant = ref<TwinHeaderVariant>('wing-armada')
-const copied = ref(false)
 
-// Live ticking cockpit clock (HH:MM:SS updates smoothly every second when fx === 'full')
 const clockSec = ref(0)
 let clockTimer: ReturnType<typeof setInterval> | null = null
 
 const liveTimestamp = computed(() => {
   const baseMin = Math.floor(clockSec.value / 60) % 60
   const sec = clockSec.value % 60
-  const mm = String(baseMin).padStart(2, '0')
-  const ss = String(sec).padStart(2, '0')
-  return `2026.12.01 11:${mm}:${ss}`
+  return `2026.12.01 11:${String(baseMin).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
 })
 
 onMounted(() => {
@@ -79,7 +90,7 @@ const selectedMeta = computed(
   () => TWIN_HEADER_VARIANTS.find((v) => v.id === selectedVariant.value) ?? TWIN_HEADER_VARIANTS[0],
 )
 
-const liveCode = computed(() => {
+const liveSnippet = computed(() => {
   const centerSlotSnippet = selectedMeta.value.supportsCenterBay
     ? `\n  <template #center>\n    <!-- 可选居中业务/态势槽位 -->\n  </template>`
     : ''
@@ -98,298 +109,227 @@ const liveCode = computed(() => {
 </TwinHeader>`
 })
 
-async function copyCode() {
-  try {
-    await navigator.clipboard.writeText(liveCode.value)
-    copied.value = true
-    setTimeout(() => {
-      copied.value = false
-    }, 1500)
-  } catch {
-    copied.value = false
-  }
+const liveFullSfc = computed(() =>
+  buildFullSfc({
+    imports: ['TwinStyleScope', 'TwinHeader'],
+    template: `<TwinStyleScope theme="${industrialTheme.themeName.value}" family="industrial-hud">
+  ${liveSnippet.value.split('\n').join('\n  ')}
+</TwinStyleScope>`,
+  }),
+)
+
+function handleVariantSelect(code: string) {
+  const match = TWIN_HEADER_VARIANTS.find((v) => v.code === code || v.id === code)
+  if (match) selectedVariant.value = match.id
 }
 </script>
 
 <template>
-  <div class="headers-showcase" data-testid="section-headers">
-    <TwinPanel
-      title="UI-02 顶部标题栏十三款风格库（4 全幅对称双翼 + 6 简约居中 + 3 左锚定/分栏）"
-      subtitle="严格还原 UI-02 / H-C03 设计稿：4 款全幅科技双翼 100% 左右镜像对称（不受左右内容宽窄破坏），完整保留 6 款简约系与 3 款分栏系，实时跟随换肤"
-      variant="structural"
-      badge="13 STYLES"
+  <div data-testid="section-headers">
+    <ComponentDetailLayout
+      :entry="entry"
+      :snippet="liveSnippet"
+      :full-sfc="liveFullSfc"
+      :backdrop="backdrop ?? 'deep-console'"
+      @navigate-overview="emit('navigate-overview')"
+      @select-variant="handleVariantSelect"
     >
-      <div class="controls-grid">
-        <label class="ctrl-field">
-          <span>平台主标题（可直接修改中文内容）</span>
-          <input v-model="title" type="text" class="hud-input twin-focus-ring" />
-        </label>
-        <div class="ctrl-toggles">
-          <button
-            type="button"
-            class="toggle-chip twin-focus-ring"
-            :class="{ 'toggle-chip--on': categoryFilter === 'all' }"
-            data-testid="header-filter-all"
-            @click="categoryFilter = 'all'"
-          >
-            全部 (13)
-          </button>
-          <button
-            type="button"
-            class="toggle-chip twin-focus-ring"
-            :class="{ 'toggle-chip--on': categoryFilter === 'wing-tech' }"
-            data-testid="header-filter-wing-tech"
-            @click="categoryFilter = 'wing-tech'"
-          >
-            全幅科技翼 (4)
-          </button>
-          <button
-            type="button"
-            class="toggle-chip twin-focus-ring"
-            :class="{ 'toggle-chip--on': categoryFilter === 'centered' }"
-            data-testid="header-filter-centered"
-            @click="categoryFilter = 'centered'"
-          >
-            简约居中 (6)
-          </button>
-          <button
-            type="button"
-            class="toggle-chip twin-focus-ring"
-            :class="{ 'toggle-chip--on': categoryFilter === 'left-split' }"
-            data-testid="header-filter-left"
-            @click="categoryFilter = 'left-split'"
-          >
-            左锚定/分栏 (3)
-          </button>
-          <span class="fx-group" role="group" aria-label="光效强度">
-            <span class="fx-group__label">光效档位</span>
-            <button
-              v-for="opt in fxOptions"
-              :key="opt.value"
-              type="button"
-              class="toggle-chip twin-focus-ring"
-              :class="{ 'toggle-chip--on': fxMode === opt.value }"
-              :data-testid="`header-fx-${opt.value}`"
-              @click="fxMode = opt.value"
-            >
-              {{ opt.label }}
-            </button>
-          </span>
-          <span class="fx-group" role="group" aria-label="能量脉冲方向">
-            <span class="fx-group__label">脉冲方向</span>
-            <button
-              v-for="opt in pulseOptions"
-              :key="opt.value"
-              type="button"
-              class="toggle-chip twin-focus-ring"
-              :class="{ 'toggle-chip--on': pulseMode === opt.value }"
-              :data-testid="`header-pulse-${opt.value}`"
-              @click="pulseMode = opt.value"
-            >
-              {{ opt.label }}
-            </button>
-          </span>
-          <button
-            type="button"
-            class="toggle-chip twin-focus-ring"
-            :class="{ 'toggle-chip--on': showBrandMark }"
-            @click="showBrandMark = !showBrandMark"
-          >
-            品牌图标：{{ showBrandMark ? '开' : '关' }}
-          </button>
-          <button
-            type="button"
-            class="toggle-chip twin-focus-ring"
-            :class="{ 'toggle-chip--on': animated }"
-            @click="animated = !animated"
-          >
-            微扫光：{{ animated ? '开' : '关' }}
-          </button>
-          <button
-            type="button"
-            class="toggle-chip twin-focus-ring"
-            :class="{ 'toggle-chip--on': showLeftSlot }"
-            @click="showLeftSlot = !showLeftSlot"
-          >
-            左翼操作槽：{{ showLeftSlot ? '开' : '关' }}
-          </button>
-          <button
-            type="button"
-            class="toggle-chip twin-focus-ring"
-            :class="{ 'toggle-chip--on': compact }"
-            @click="compact = !compact"
-          >
-            紧凑高度：{{ compact ? '开' : '关' }}
-          </button>
-        </div>
-      </div>
-    </TwinPanel>
+      <!-- Pure White Website-Level Controls (OUTSIDE live preview!) -->
+      <template #controls>
+        <div class="docs-ctrl-stack">
+          <div class="docs-ctrl-row">
+            <label class="docs-ctrl-field">
+              <span>平台主标题</span>
+              <input v-model="title" type="text" class="docs-ctrl-input" style="min-width: 240px" />
+            </label>
 
-    <!-- All 13 Monolithic 1:1 Header Variants Rendered Full-Width Live -->
-    <div class="header-gallery" data-testid="header-variants-gallery">
-      <article
-        v-for="(item, idx) in filteredVariants"
-        :key="item.id"
-        class="header-card twin-hud-enter"
-        :class="{ 'header-card--selected': selectedVariant === item.id }"
-        :style="{ '--twin-stagger-index': Math.min(idx, 6) }"
-        :data-testid="`header-card-${item.id}`"
-        @click="selectedVariant = item.id"
-      >
-        <div class="header-card__meta">
-          <div class="header-card__title-line">
-            <span class="header-card__code twin-tabular">{{ item.code }}</span>
-            <span class="header-card__id twin-tabular">{{ item.id }}</span>
-            <strong>{{ item.name }}</strong>
-            <TwinStatusTag
-              :status="categoryTagStatus(item.category)"
-              :label="categoryTagLabel(item.category)"
-              compact
-            />
-            <span v-if="item.recommended" class="header-card__rec">
-              <Sparkles :size="11" aria-hidden="true" />
-              <span>主推方案</span>
-            </span>
+            <div class="docs-ctrl-field">
+              <span>风格分类</span>
+              <div class="docs-ctrl-chips">
+                <button
+                  type="button"
+                  class="docs-ctrl-btn"
+                  :class="{ 'docs-ctrl-btn--active': categoryFilter === 'all' }"
+                  data-testid="header-filter-all"
+                  @click="categoryFilter = 'all'"
+                >
+                  全部 (13)
+                </button>
+                <button
+                  type="button"
+                  class="docs-ctrl-btn"
+                  :class="{ 'docs-ctrl-btn--active': categoryFilter === 'wing-tech' }"
+                  data-testid="header-filter-wing-tech"
+                  @click="categoryFilter = 'wing-tech'"
+                >
+                  全幅科技翼 (4)
+                </button>
+                <button
+                  type="button"
+                  class="docs-ctrl-btn"
+                  :class="{ 'docs-ctrl-btn--active': categoryFilter === 'centered' }"
+                  data-testid="header-filter-centered"
+                  @click="categoryFilter = 'centered'"
+                >
+                  简约居中 (6)
+                </button>
+                <button
+                  type="button"
+                  class="docs-ctrl-btn"
+                  :class="{ 'docs-ctrl-btn--active': categoryFilter === 'left-split' }"
+                  data-testid="header-filter-left"
+                  @click="categoryFilter = 'left-split'"
+                >
+                  左锚定/分栏 (3)
+                </button>
+              </div>
+            </div>
           </div>
-          <span class="header-card__desc">{{ item.description }}</span>
-        </div>
 
-        <div class="header-card__stage">
-          <TwinHeader
-            :title="title"
-            :variant="item.id"
-            :fx="fxMode"
-            :pulse-mode="pulseMode"
-            :timestamp="liveTimestamp"
-            status="normal"
-            status-label="系统运行正常"
-            :show-brand-mark="showBrandMark"
-            :animated="animated"
-            :compact="compact"
-          >
-            <template v-if="showLeftSlot && item.align === 'center'" #left>
-              <button
-                type="button"
-                class="demo-back-btn"
-                :class="{ 'demo-back-btn--armored': item.category === 'wing-tech' && fxMode !== 'none' }"
-                tabindex="-1"
-              >
-                <span class="demo-back-btn__inner">
-                  <ArrowLeft :size="13" aria-hidden="true" />
-                  <span>返回流域</span>
-                </span>
-              </button>
-            </template>
-
-            <template v-if="item.id === 'chassis-bridge'" #center>
-              <div class="demo-bridge-bay">
-                <span class="demo-bridge-pill demo-bridge-pill--active">
-                  <Layers :size="12" aria-hidden="true" />
-                  <span>槽位 A（主视图）</span>
-                </span>
-                <span class="demo-bridge-pill">槽位 B（扩展）</span>
-                <span class="demo-bridge-pill">槽位 C（扩展）</span>
+          <div class="docs-ctrl-row">
+            <div class="docs-ctrl-field" role="group" aria-label="光效强度">
+              <span>光效档位</span>
+              <div class="docs-ctrl-chips">
+                <button
+                  v-for="opt in fxOptions"
+                  :key="opt.value"
+                  type="button"
+                  class="docs-ctrl-btn"
+                  :class="{ 'docs-ctrl-btn--active': fxMode === opt.value }"
+                  :data-testid="`header-fx-${opt.value}`"
+                  @click="fxMode = opt.value"
+                >
+                  {{ opt.label }}
+                </button>
               </div>
-            </template>
+            </div>
 
-            <template v-else-if="item.id === 'beacon-deck'" #center>
-              <div class="demo-beacon-strip twin-tabular">
-                <span class="demo-beacon-kpi">
-                  <small>DEMO 指标 A</small>
-                  <b>128.40</b>
-                </span>
-                <span class="demo-beacon-sep" aria-hidden="true" />
-                <span class="demo-beacon-kpi">
-                  <small>DEMO 指标 B</small>
-                  <b>96.8%</b>
-                </span>
-                <span class="demo-beacon-sep" aria-hidden="true" />
-                <span class="demo-beacon-kpi">
-                  <small>通道状态</small>
-                  <b class="ok">稳定</b>
-                </span>
+            <div class="docs-ctrl-field" role="group" aria-label="能量脉冲方向">
+              <span>脉冲方向</span>
+              <div class="docs-ctrl-chips">
+                <button
+                  v-for="opt in pulseOptions"
+                  :key="opt.value"
+                  type="button"
+                  class="docs-ctrl-btn"
+                  :class="{ 'docs-ctrl-btn--active': pulseMode === opt.value }"
+                  :data-testid="`header-pulse-${opt.value}`"
+                  @click="pulseMode = opt.value"
+                >
+                  {{ opt.label }}
+                </button>
               </div>
-            </template>
-          </TwinHeader>
-        </div>
-      </article>
-    </div>
+            </div>
 
-    <!-- Live selected variant snippet -->
-    <TwinPanel
-      :title="`已选中风格代码 · ${selectedMeta.code} ${selectedMeta.name} (${selectedMeta.id})`"
-      variant="standard"
-    >
-      <template #extra>
-        <button type="button" class="toggle-chip toggle-chip--on twin-focus-ring" @click="copyCode">
-          <Check v-if="copied" :size="13" />
-          <Copy v-else :size="13" />
-          <span>{{ copied ? '已复制' : '复制 Vue 代码' }}</span>
-        </button>
+            <DocsSwitch v-model="showBrandMark" label="品牌图标" />
+            <DocsSwitch v-model="animated" label="微扫光" />
+            <DocsSwitch v-model="showLeftSlot" label="左翼操作槽" />
+            <DocsSwitch v-model="compact" label="紧凑高度" />
+          </div>
+
+          <div class="docs-ctrl-meta">
+            <span>当前选中生成代码：</span>
+            <strong>{{ selectedMeta.code }} {{ selectedMeta.name }}</strong>
+            <code>{{ selectedMeta.id }}</code>
+            <span>（点击下方任意顶栏卡片可切换下方代码面板中的生成结果）</span>
+          </div>
+        </div>
       </template>
-      <pre class="code-box"><code>{{ liveCode }}</code></pre>
-    </TwinPanel>
+
+      <!-- Pure Live Header Gallery Preview ONLY -->
+      <div class="header-gallery" data-testid="header-variants-gallery">
+        <article
+          v-for="(item, idx) in filteredVariants"
+          :key="item.id"
+          class="header-card twin-hud-enter"
+          :class="{ 'header-card--selected': selectedVariant === item.id }"
+          :style="{ '--twin-stagger-index': Math.min(idx, 6) }"
+          :data-testid="`header-card-${item.id}`"
+          @click="selectedVariant = item.id"
+        >
+          <div class="header-card__meta">
+            <div class="header-card__title-line">
+              <span class="header-card__code twin-tabular">{{ item.code }}</span>
+              <span class="header-card__id twin-tabular">{{ item.id }}</span>
+              <strong>{{ item.name }}</strong>
+              <TwinStatusTag
+                :status="categoryTagStatus(item.category)"
+                :label="categoryTagLabel(item.category)"
+                compact
+              />
+              <span v-if="item.recommended" class="header-card__rec">
+                <Sparkles :size="11" aria-hidden="true" />
+                <span>主推方案</span>
+              </span>
+            </div>
+            <span class="header-card__desc">{{ item.description }}</span>
+          </div>
+
+          <div class="header-card__stage">
+            <TwinHeader
+              :title="title"
+              :variant="item.id"
+              :fx="fxMode"
+              :pulse-mode="pulseMode"
+              :timestamp="liveTimestamp"
+              status="normal"
+              status-label="系统运行正常"
+              :show-brand-mark="showBrandMark"
+              :animated="animated"
+              :compact="compact"
+            >
+              <template v-if="showLeftSlot && item.align === 'center'" #left>
+                <button
+                  type="button"
+                  class="demo-back-btn"
+                  :class="{ 'demo-back-btn--armored': item.category === 'wing-tech' && fxMode !== 'none' }"
+                  tabindex="-1"
+                >
+                  <span class="demo-back-btn__inner">
+                    <ArrowLeft :size="13" aria-hidden="true" />
+                    <span>返回流域</span>
+                  </span>
+                </button>
+              </template>
+
+              <template v-if="item.id === 'chassis-bridge'" #center>
+                <div class="demo-bridge-bay">
+                  <span class="demo-bridge-pill demo-bridge-pill--active">
+                    <Layers :size="12" aria-hidden="true" />
+                    <span>槽位 A（主视图）</span>
+                  </span>
+                  <span class="demo-bridge-pill">槽位 B（扩展）</span>
+                  <span class="demo-bridge-pill">槽位 C（扩展）</span>
+                </div>
+              </template>
+
+              <template v-else-if="item.id === 'beacon-deck'" #center>
+                <div class="demo-beacon-strip twin-tabular">
+                  <span class="demo-beacon-kpi">
+                    <small>DEMO 指标 A</small>
+                    <b>128.40</b>
+                  </span>
+                  <span class="demo-beacon-sep" aria-hidden="true" />
+                  <span class="demo-beacon-kpi">
+                    <small>DEMO 指标 B</small>
+                    <b>96.8%</b>
+                  </span>
+                  <span class="demo-beacon-sep" aria-hidden="true" />
+                  <span class="demo-beacon-kpi">
+                    <small>通道状态</small>
+                    <b class="ok">稳定</b>
+                  </span>
+                </div>
+              </template>
+            </TwinHeader>
+          </div>
+        </article>
+      </div>
+    </ComponentDetailLayout>
   </div>
 </template>
 
 <style scoped>
-.headers-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.controls-grid {
-  display: grid;
-  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
-  gap: 12px;
-  align-items: end;
-}
-
-.ctrl-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--twin-color-muted);
-}
-
-.hud-input {
-  width: 100%;
-  padding: 6px 9px;
-  background: rgba(var(--twin-color-canvas-rgb), 0.82);
-  border: 1px solid var(--twin-color-structure);
-  color: var(--twin-color-text);
-}
-
-.ctrl-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.toggle-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  font-size: 12px;
-  color: var(--twin-color-muted);
-  background: rgba(var(--twin-color-canvas-rgb), 0.72);
-  border: 1px solid var(--twin-color-structure);
-  cursor: pointer;
-  transition:
-    border-color var(--twin-motion-hover) var(--twin-ease-hud),
-    color var(--twin-motion-hover) var(--twin-ease-hud),
-    background-color var(--twin-motion-hover) var(--twin-ease-hud);
-}
-
-.toggle-chip--on {
-  color: var(--twin-color-accent);
-  border-color: var(--twin-color-border-strong);
-  background: var(--twin-color-accent-soft);
-}
-
 .header-gallery {
   display: flex;
   flex-direction: column;
@@ -467,21 +407,6 @@ async function copyCode() {
   color: var(--twin-color-muted);
 }
 
-.fx-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 4px 2px 8px;
-  border: 1px solid var(--twin-color-border-subtle);
-  background: rgba(var(--twin-color-canvas-rgb), 0.56);
-}
-
-.fx-group__label {
-  font-size: 11px;
-  color: var(--twin-color-highlight);
-  margin-right: 2px;
-}
-
 .header-card__stage {
   position: relative;
   overflow: hidden;
@@ -516,7 +441,6 @@ async function copyCode() {
   gap: 5px;
 }
 
-/* Armored slanted parallelogram control matching the wing bevel angle */
 .demo-back-btn--armored {
   padding: 4px 14px;
   transform: skewX(-18deg);
@@ -593,22 +517,5 @@ async function copyCode() {
   width: 1px;
   height: 22px;
   background: var(--twin-color-structure);
-}
-
-.code-box {
-  margin: 0;
-  padding: 10px 12px;
-  font-family: var(--twin-font-mono);
-  font-size: 12px;
-  color: var(--twin-color-highlight);
-  background: rgba(var(--twin-color-canvas-rgb), 0.85);
-  border: 1px solid var(--twin-color-structure);
-  overflow-x: auto;
-}
-
-@media (max-width: 1280px) {
-  .controls-grid {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

@@ -7,7 +7,7 @@ export const STUDIO_FAMILIES: Record<StudioFamilyId, StudioFamilyMeta> = {
     cnLabel: '工业科技系列',
     tagline: '硬核工业控制台与大屏指挥体系',
     description:
-      '面向数字孪生大屏、指挥调度中心、工业实时监测与工程仿真。强调机械几何层次、1:1 非拉伸 SVG 边框、三档光效引擎与 5 套多色换肤（含 Light Glass 兼容主题）。',
+      '面向数字孪生大屏、指挥调度中心、工业实时监测与工程仿真。强调机械几何层次、1:1 非拉伸 SVG 边框、三档光效引擎与 4 套深色工业主题换肤（独立主题作用域）。',
     scenarios: ['数字孪生指挥大屏', '水利枢纽调度中心', '工业设备与过程监控', '多画面工程仿真控制台'],
     defaultTheme: 'industrial-hud',
     defaultBackdrop: 'deep-console',
@@ -125,7 +125,7 @@ export const STUDIO_CATEGORIES: readonly StudioCategoryMeta[] = [
     groupLabel: '交互与数据',
     label: '数据图表',
     shortDesc: {
-      'industrial-hud': '16 类 ECharts 6 动态图表 × 3 套视觉方案',
+      'industrial-hud': '16 类 ECharts 6 动态图表 × 2 套工业与监测视觉方案',
       'scientific-pro': '首批重点验证 3 类 + 其余 13 类实验性支持',
     },
     legacyTestId: 'studio-nav-charts',
@@ -191,7 +191,7 @@ export const STUDIO_CATEGORIES: readonly StudioCategoryMeta[] = [
     groupLabel: '动效与主题',
     label: '主题工坊',
     shortDesc: {
-      'industrial-hud': '5 套工业与实景兼容预设（含 Light Glass）',
+      'industrial-hud': '4 套深色工业主题、高亮色派生与几何切角配置',
       'scientific-pro': '科研蓝主题、WCAG AA 强调色校核与配置导出',
     },
     legacyTestId: 'studio-nav-tokens',

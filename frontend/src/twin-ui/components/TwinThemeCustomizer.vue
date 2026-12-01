@@ -4,42 +4,66 @@ import { AlertTriangle, Check, Copy, Palette, RotateCcw } from '@lucide/vue'
 import {
   TWIN_ACCENT_SWATCHES,
   TWIN_GEOMETRY_PRESETS,
+  TWIN_INDUSTRIAL_THEME_LIST,
   TWIN_SCIENTIFIC_THEME_LIST,
-  TWIN_THEME_LIST,
   type TwinDensity,
   type TwinGeometryPreset,
   type TwinStyleFamily,
   type TwinThemeName,
 } from '../themes/tokens'
 import { SCIENTIFIC_PRO_ACCENT_SWATCHES } from '../themes/scientific-pro.tokens'
-import { useTwinTheme } from '../themes/useTwinTheme'
+import {
+  resetFamilyTwinTheme,
+  setFamilyTwinDensity,
+  setFamilyTwinTheme,
+  updateFamilyTwinThemeOverrides,
+  useTwinTheme,
+} from '../themes/useTwinTheme'
 
 export interface TwinThemeCustomizerProps {
   compact?: boolean
+  /**
+   * When specified, strictly isolates the customizer to one design family:
+   * - 'industrial-hud': shows ONLY Industrial HUD dark presets & mechanical controls (zero Scientific Pro elements, zero light-glass)
+   * - 'scientific-pro': shows ONLY Scientific Pro light presets & WCAG AA controls (zero Industrial HUD elements)
+   */
+  family?: TwinStyleFamily
+  /**
+   * 'docs-light': pure clean website white style that NEVER changes colors when the preview theme switches.
+   * 'themed': inherits active TwinUI CSS variables (for embedding inside standalone apps).
+   */
+  appearance?: 'themed' | 'docs-light'
 }
 
-withDefaults(defineProps<TwinThemeCustomizerProps>(), {
+const props = withDefaults(defineProps<TwinThemeCustomizerProps>(), {
   compact: false,
+  family: undefined,
+  appearance: 'themed',
 })
 
-const {
-  family,
-  density,
-  themeName,
-  overrides,
-  tokens,
-  accentContrastWarning,
-  setTwinFamily,
-  setTwinDensity,
-  setTwinTheme,
-  updateTwinThemeOverrides,
-  resetTwinTheme,
-  exportConfigJson,
-} = useTwinTheme()
+const globalTheme = useTwinTheme()
+const industrialTheme = useTwinTheme('industrial-hud')
+const scientificTheme = useTwinTheme('scientific-pro')
 
 const copied = ref(false)
 
-const isScientific = computed(() => family.value === 'scientific-pro')
+const targetFamily = computed<TwinStyleFamily>(() => props.family ?? globalTheme.family.value)
+const isScientific = computed(() => targetFamily.value === 'scientific-pro')
+
+const activeStore = computed(() =>
+  isScientific.value ? scientificTheme : industrialTheme,
+)
+
+const themeName = computed(() => activeStore.value.themeName.value)
+const density = computed(() => activeStore.value.density.value)
+const overrides = computed(() => activeStore.value.overrides.value)
+const tokens = computed(() => activeStore.value.tokens.value)
+const accentContrastWarning = computed(() => activeStore.value.accentContrastWarning.value)
+
+const familyPresets = computed(() =>
+  isScientific.value ? TWIN_SCIENTIFIC_THEME_LIST : TWIN_INDUSTRIAL_THEME_LIST,
+)
+
 const currentAccent = computed(() => overrides.value.accent ?? tokens.value.colors.accent)
 const currentOpacity = computed(() => overrides.value.panelOpacity ?? tokens.value.geometry.panelOpacity)
 const activeSwatches = computed(() =>
@@ -55,19 +79,39 @@ const currentGeo = computed<TwinGeometryPreset>(() => {
   return 'sharp'
 })
 
+function onPickPreset(theme: TwinThemeName) {
+  setFamilyTwinTheme(targetFamily.value, theme)
+}
+
+function onPickDensity(next: TwinDensity) {
+  setFamilyTwinDensity(targetFamily.value, next)
+}
+
+function handleAccentPick(hex: string) {
+  updateFamilyTwinThemeOverrides(targetFamily.value, { accent: hex })
+}
+
 function handleAccentInput(event: Event) {
   const val = (event.target as HTMLInputElement).value
-  updateTwinThemeOverrides({ accent: val })
+  updateFamilyTwinThemeOverrides(targetFamily.value, { accent: val })
+}
+
+function handleGeometryPick(geo: TwinGeometryPreset) {
+  updateFamilyTwinThemeOverrides(targetFamily.value, { geometryPreset: geo })
 }
 
 function handleOpacityInput(event: Event) {
   const val = Number((event.target as HTMLInputElement).value)
-  updateTwinThemeOverrides({ panelOpacity: val })
+  updateFamilyTwinThemeOverrides(targetFamily.value, { panelOpacity: val })
+}
+
+function handleReset() {
+  resetFamilyTwinTheme(targetFamily.value)
 }
 
 async function copyThemeJson() {
   try {
-    await navigator.clipboard.writeText(exportConfigJson())
+    await navigator.clipboard.writeText(activeStore.value.exportConfigJson())
     copied.value = true
     setTimeout(() => {
       copied.value = false
@@ -79,40 +123,24 @@ async function copyThemeJson() {
 </script>
 
 <template>
-  <div class="theme-customizer" :class="{ 'theme-customizer--compact': compact }" data-testid="twin-theme-customizer">
-    <!-- Step 0: Independent Design Language Family & Density Switcher -->
+  <div
+    class="theme-customizer"
+    :class="{
+      'theme-customizer--compact': compact,
+      'theme-customizer--docs-light': appearance === 'docs-light',
+    }"
+    :data-customizer-family="targetFamily"
+    data-testid="twin-theme-customizer"
+  >
+    <!-- Header Bar: Single Family Title + Density / Export / Reset (NO cross-family mixing) -->
     <div class="tc-family-bar">
       <div class="tc-family-group">
         <span class="tc-title">
           <Palette :size="14" aria-hidden="true" />
-          <span>设计语言系列（平行独立，互不污染）</span>
+          <span>
+            {{ isScientific ? 'Scientific Pro · 科研浅色主题配置（独立作用域）' : 'Industrial HUD · 工业深色主题配置（独立作用域）' }}
+          </span>
         </span>
-        <div class="family-pills" role="radiogroup" aria-label="选择设计语言家族">
-          <button
-            type="button"
-            role="radio"
-            class="family-pill twin-focus-ring"
-            :class="{ 'family-pill--active': family === 'industrial-hud' }"
-            :aria-checked="family === 'industrial-hud'"
-            data-testid="family-switch-industrial-hud"
-            @click="setTwinFamily('industrial-hud' as TwinStyleFamily)"
-          >
-            <strong>Industrial HUD</strong>
-            <span>深色工业控制台系列（5 预设含旧 light-glass）</span>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            class="family-pill twin-focus-ring"
-            :class="{ 'family-pill--active': family === 'scientific-pro' }"
-            :aria-checked="family === 'scientific-pro'"
-            data-testid="family-switch-scientific-pro"
-            @click="setTwinFamily('scientific-pro' as TwinStyleFamily)"
-          >
-            <strong>Scientific Pro · 候选</strong>
-            <span>独立浅色科研与 GIS 工作台设计语言</span>
-          </button>
-        </div>
       </div>
 
       <div class="tc-actions">
@@ -121,7 +149,7 @@ async function copyThemeJson() {
             type="button"
             class="tc-mini-btn twin-focus-ring"
             :class="{ 'tc-mini-btn--active': density === 'comfortable' }"
-            @click="setTwinDensity('comfortable' as TwinDensity)"
+            @click="onPickDensity('comfortable')"
           >
             标准密度
           </button>
@@ -129,7 +157,7 @@ async function copyThemeJson() {
             type="button"
             class="tc-mini-btn twin-focus-ring"
             :class="{ 'tc-mini-btn--active': density === 'compact' }"
-            @click="setTwinDensity('compact' as TwinDensity)"
+            @click="onPickDensity('compact')"
           >
             紧凑密度
           </button>
@@ -139,31 +167,33 @@ async function copyThemeJson() {
           <Copy v-else :size="12" />
           <span>{{ copied ? '已复制 JSON' : '导出主题 JSON' }}</span>
         </button>
-        <button type="button" class="tc-mini-btn twin-focus-ring" data-testid="theme-reset-btn" @click="resetTwinTheme">
+        <button type="button" class="tc-mini-btn twin-focus-ring" data-testid="theme-reset-btn" @click="handleReset">
           <RotateCcw :size="12" />
           <span>恢复默认</span>
         </button>
       </div>
     </div>
 
-    <!-- Step 1: Presets -->
+    <!-- Step 1: Family-Exclusive Theme Presets -->
     <div class="tc-block">
       <div class="tc-head">
-        <span class="tc-label">1. 一键预设风格（Industrial HUD 5 套兼容保留 + Scientific Pro 蓝白候选）</span>
+        <span class="tc-label">
+          {{ isScientific ? '1. 科研主题预设（中性浅灰画布 + 纯白纸面）' : '1. 工业深色主题预设（4 套专属深色控制台主题）' }}
+        </span>
       </div>
 
-      <div class="preset-grid">
+      <div
+        class="preset-grid"
+        :class="isScientific ? 'preset-grid--sp' : 'preset-grid--hud'"
+      >
         <button
-          v-for="preset in [...TWIN_THEME_LIST, ...TWIN_SCIENTIFIC_THEME_LIST]"
+          v-for="preset in familyPresets"
           :key="preset.theme"
           type="button"
           class="preset-card twin-focus-ring"
-          :class="{
-            'preset-card--active': themeName === preset.theme,
-            'preset-card--sp': preset.family === 'scientific-pro',
-          }"
+          :class="{ 'preset-card--active': themeName === preset.theme }"
           :data-testid="`theme-preset-${preset.theme}`"
-          @click="setTwinTheme(preset.theme as TwinThemeName)"
+          @click="onPickPreset(preset.theme as TwinThemeName)"
         >
           <span class="preset-card__top">
             <span class="preset-card__swatches" aria-hidden="true">
@@ -172,7 +202,7 @@ async function copyThemeJson() {
               <span class="sw sw--accent" :style="{ background: preset.colors.accent }" />
             </span>
             <span class="preset-card__fam">
-              {{ preset.family === 'scientific-pro' ? 'Scientific Pro' : 'Industrial HUD' }}
+              {{ isScientific ? 'Scientific Pro' : 'Industrial HUD' }}
             </span>
           </span>
           <span class="preset-card__info">
@@ -183,8 +213,8 @@ async function copyThemeJson() {
       </div>
     </div>
 
-    <!-- Step 2–4: Overrides -->
-    <div class="tc-row">
+    <!-- Step 2–4: Family-Exclusive Overrides -->
+    <div class="tc-row" :class="{ 'tc-row--sp': isScientific }">
       <div class="tc-block">
         <div class="tc-label">
           {{ isScientific ? '2. 交互强调色（仅作用于关键交互，自动校验 WCAG AA ≥ 4.5:1）' : '2. 主高亮色（改 1 色自动派生全套边框与发光色）' }}
@@ -198,7 +228,7 @@ async function copyThemeJson() {
             :class="{ 'accent-chip--active': currentAccent.toLowerCase() === sw.hex.toLowerCase() }"
             :title="`${sw.label} ${sw.hex}`"
             :data-testid="`accent-swatch-${sw.id}`"
-            @click="updateTwinThemeOverrides({ accent: sw.hex })"
+            @click="handleAccentPick(sw.hex)"
           >
             <span class="accent-chip__dot" :style="{ background: sw.hex }" />
             <span>{{ sw.label }}</span>
@@ -221,19 +251,17 @@ async function copyThemeJson() {
         </div>
       </div>
 
-      <div class="tc-block">
+      <!-- Geometry style ONLY exists for Industrial HUD (zero chamfer concept in Scientific Pro) -->
+      <div v-if="!isScientific" class="tc-block">
         <div class="tc-label">3. 几何边角风格</div>
-        <div v-if="isScientific" class="sp-geo-note">
-          Scientific Pro 固定采用 0px 切角 + 4px 轻圆角（浮窗上限 6px），不继承工业斜切角。
-        </div>
-        <div v-else class="geo-strip">
+        <div class="geo-strip">
           <button
             v-for="(geo, key) in TWIN_GEOMETRY_PRESETS"
             :key="key"
             type="button"
             class="geo-chip twin-focus-ring"
             :class="{ 'geo-chip--active': currentGeo === key }"
-            @click="updateTwinThemeOverrides({ geometryPreset: key as TwinGeometryPreset })"
+            @click="handleGeometryPick(key as TwinGeometryPreset)"
           >
             {{ geo.label }}
           </button>
@@ -242,7 +270,7 @@ async function copyThemeJson() {
 
       <div class="tc-block">
         <div class="tc-label">
-          <span>4. 面板不透明度：</span>
+          <span>{{ isScientific ? '3. 地图浮层不透明度：' : '4. 面板不透明度：' }}</span>
           <strong class="twin-tabular">{{ Math.round(currentOpacity * 100) }}%</strong>
           <span v-if="isScientific" class="tc-hint">（浅色浮层下限 92%）</span>
         </div>
@@ -285,45 +313,6 @@ async function copyThemeJson() {
   gap: 10px;
 }
 
-.family-pills {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.family-pill {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  padding: 5px 10px;
-  border: 1px solid var(--twin-color-border-subtle);
-  background: rgba(var(--twin-color-canvas-rgb), 0.7);
-  color: var(--twin-color-text);
-  border-radius: var(--twin-radius, 0px);
-  cursor: pointer;
-  text-align: left;
-}
-
-.family-pill strong {
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.family-pill span {
-  font-size: 10.5px;
-  color: var(--twin-color-muted);
-}
-
-.family-pill--active {
-  border-color: var(--twin-color-accent);
-  background: var(--twin-color-accent-soft);
-}
-
-.family-pill--active strong {
-  color: var(--twin-color-accent);
-}
-
 .density-pills {
   display: inline-flex;
   gap: 4px;
@@ -347,7 +336,7 @@ async function copyThemeJson() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--twin-color-text);
 }
@@ -362,8 +351,8 @@ async function copyThemeJson() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 9px;
-  font-size: 11.5px;
+  padding: 5px 10px;
+  font-size: 12px;
   color: var(--twin-color-highlight);
   background: rgba(var(--twin-color-canvas-rgb), 0.72);
   border: 1px solid var(--twin-color-border-subtle);
@@ -380,23 +369,28 @@ async function copyThemeJson() {
 
 .preset-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
+}
+
+.preset-grid--hud {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.preset-grid--sp {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 380px));
 }
 
 .preset-card {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 9px 10px;
+  padding: 10px 12px;
   text-align: left;
   background: rgba(var(--twin-color-canvas-rgb), 0.65);
   border: 1px solid var(--twin-color-border-subtle);
   border-radius: var(--twin-radius, 0px);
   cursor: pointer;
-  transition:
-    border-color var(--twin-motion-hover) var(--twin-ease-hud),
-    background-color var(--twin-motion-hover) var(--twin-ease-hud);
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
 .preset-card:hover {
@@ -417,7 +411,7 @@ async function copyThemeJson() {
 }
 
 .preset-card__fam {
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--twin-color-muted);
   white-space: nowrap;
 }
@@ -430,6 +424,7 @@ async function copyThemeJson() {
 .sw {
   width: 14px;
   height: 11px;
+  border-radius: 2px;
   border: 1px solid rgba(148, 163, 184, 0.45);
 }
 
@@ -444,14 +439,14 @@ async function copyThemeJson() {
 }
 
 .preset-card__info strong {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--twin-color-text);
 }
 
 .preset-card__info span {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--twin-color-muted);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .tc-row {
@@ -461,8 +456,13 @@ async function copyThemeJson() {
   align-items: start;
 }
 
+.tc-row--sp {
+  grid-template-columns: 1.6fr 0.9fr;
+}
+
 .tc-label {
   font-size: 12px;
+  font-weight: 500;
   color: var(--twin-color-muted);
 }
 
@@ -484,8 +484,8 @@ async function copyThemeJson() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 8px;
-  font-size: 11.5px;
+  padding: 5px 9px;
+  font-size: 12px;
   color: var(--twin-color-muted);
   background: rgba(var(--twin-color-canvas-rgb), 0.72);
   border: 1px solid var(--twin-color-structure);
@@ -511,8 +511,8 @@ async function copyThemeJson() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 7px;
-  font-size: 11px;
+  padding: 3px 8px;
+  font-size: 11.5px;
   color: var(--twin-color-text);
   border: 1px solid var(--twin-color-structure);
   border-radius: var(--twin-radius, 0px);
@@ -541,27 +541,120 @@ async function copyThemeJson() {
   border-radius: 4px;
 }
 
-.sp-geo-note {
-  padding: 7px 10px;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--twin-color-muted);
-  background: var(--twin-sp-surface-subtle, rgba(var(--twin-color-canvas-rgb), 0.6));
-  border: 1px solid var(--twin-color-border-subtle);
-  border-radius: 4px;
-}
-
 .opacity-range {
   width: 100%;
   accent-color: var(--twin-color-accent);
 }
 
-@media (max-width: 1440px) {
-  .preset-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* =====================================================================
+   PURE WEBSITE DOCS-LIGHT APPEARANCE
+   100% decoupled from TwinUI CSS variables — NEVER switches with theme!
+   ===================================================================== */
+.theme-customizer--docs-light {
+  color: #0f172a;
+}
+
+.theme-customizer--docs-light .tc-family-bar {
+  border-bottom-color: #e2e8f0;
+}
+
+.theme-customizer--docs-light .tc-title {
+  color: #0f172a;
+}
+
+.theme-customizer--docs-light .tc-label,
+.theme-customizer--docs-light .tc-hint,
+.theme-customizer--docs-light .preset-card__fam {
+  color: #475569;
+}
+
+.theme-customizer--docs-light .tc-mini-btn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  border-radius: 6px;
+  color: #334155;
+  font-weight: 500;
+}
+
+.theme-customizer--docs-light .tc-mini-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.theme-customizer--docs-light .tc-mini-btn--active {
+  background: #eff6ff;
+  border-color: #245db5;
+  color: #245db5;
+  font-weight: 600;
+}
+
+.theme-customizer--docs-light .preset-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  border-radius: 8px;
+}
+
+.theme-customizer--docs-light .preset-card:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.theme-customizer--docs-light .preset-card--active {
+  background: #eff6ff;
+  border-color: #245db5;
+  box-shadow: 0 0 0 1px #245db5;
+}
+
+.theme-customizer--docs-light .preset-card__info strong {
+  color: #0f172a;
+}
+
+.theme-customizer--docs-light .preset-card__info span {
+  color: #64748b;
+}
+
+.theme-customizer--docs-light .accent-chip,
+.theme-customizer--docs-light .geo-chip {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  border-radius: 6px;
+  color: #334155;
+}
+
+.theme-customizer--docs-light .accent-chip:hover,
+.theme-customizer--docs-light .geo-chip:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.theme-customizer--docs-light .accent-chip--active,
+.theme-customizer--docs-light .geo-chip--active {
+  background: #eff6ff;
+  border-color: #245db5;
+  color: #245db5;
+  font-weight: 600;
+}
+
+.theme-customizer--docs-light .color-picker-wrap {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  border-radius: 6px;
+  color: #0f172a;
+}
+
+.theme-customizer--docs-light .opacity-range {
+  accent-color: #245db5;
+}
+
+@media (max-width: 1280px) {
+  .preset-grid--hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .tc-row {
+  .tc-row,
+  .tc-row--sp {
     grid-template-columns: 1fr;
   }
 }

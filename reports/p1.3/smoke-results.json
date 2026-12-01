@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-12-01T17:09:22.693Z",
+  "executedAt": "2026-12-01T18:03:25.575Z",
   "checks": [
     {
       "name": "prod-bundle-excludes-studio",
@@ -22,6 +22,11 @@
       "detail": "Verified Ctrl+K search jump to C10 single-chart detail & ECharts thumbnail gallery (3 verified + 13 experimental)."
     },
     {
+      "name": "industrial-scientific-strict-decoupling-and-white-website-controls",
+      "status": "PASS",
+      "detail": "Verified Industrial HUD controls live outside preview in white docs style, zero light-glass/scientific coupling, and white theme drawer unaffected by tactical-amber."
+    },
+    {
       "name": "theme-sync-popper-isolation-and-business-route-protection",
       "status": "PASS",
       "detail": "Verified SP popper white isolation, Theme Workshop preview<->JSON sync, and formal /overview stayed untouched (industrial-hud)."
@@ -38,6 +43,8 @@
     "D:\\a_lp\\ReservoirTwin\\reports\\p1.3\\screenshots\\after_studio_sp_panel_detail_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1.3\\screenshots\\after_studio_sp_chart_c10_detail_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1.3\\screenshots\\after_studio_sp_charts_gallery_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.3\\screenshots\\after_studio_hud_layouts_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.3\\screenshots\\after_studio_hud_theme_drawer_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1.3\\screenshots\\after_studio_sp_theme_workshop_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1.3\\screenshots\\after_studio_1366x768.png"
   ],

@@ -98,8 +98,8 @@ const categoryGroups = computed(() =>
           <span>已登记样式与预设</span>
         </div>
         <div class="stat-card">
-          <strong>{{ family === 'scientific-pro' ? '3 + 13' : '16 × 3' }}</strong>
-          <span>{{ family === 'scientific-pro' ? '重点/实验图表' : '图表×视觉方案' }}</span>
+          <strong>{{ family === 'scientific-pro' ? '3 + 13' : '16 × 2' }}</strong>
+          <span>{{ family === 'scientific-pro' ? '重点/实验图表' : '图表×工业方案' }}</span>
         </div>
         <button
           type="button"
@@ -176,14 +176,16 @@ const categoryGroups = computed(() =>
 }
 
 .overview-hero--industrial-hud {
-  background: linear-gradient(135deg, #0b1220 0%, #132238 100%);
-  border-color: #1e293b;
-  color: #f8fafc;
+  background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+  border-color: #cbd5e1;
+  border-left: 4px solid #0284c7;
+  color: #0f172a;
 }
 
 .overview-hero--scientific-pro {
   background: linear-gradient(135deg, #ffffff 0%, #f1f6fd 100%);
   border-color: #dbeafe;
+  border-left: 4px solid #245db5;
   color: #0f172a;
 }
 
@@ -199,7 +201,7 @@ const categoryGroups = computed(() =>
 }
 
 .overview-hero--industrial-hud .overview-hero__eyebrow {
-  color: #38bdf8;
+  color: #0369a1;
 }
 
 .overview-hero h1 {
@@ -213,7 +215,7 @@ const categoryGroups = computed(() =>
   margin: 0;
   font-size: 13.5px;
   line-height: 22px;
-  opacity: 0.86;
+  color: #475569;
 }
 
 .overview-hero__scenarios {
@@ -228,13 +230,15 @@ const categoryGroups = computed(() =>
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 500;
-  background: rgba(36, 93, 181, 0.08);
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
   color: #1e3a8a;
 }
 
 .overview-hero--industrial-hud .scenario-pill {
-  background: rgba(56, 189, 248, 0.14);
-  color: #bae6fd;
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  color: #0369a1;
 }
 
 .overview-hero__actions {
@@ -272,14 +276,9 @@ const categoryGroups = computed(() =>
   color: #1e293b;
 }
 
-.overview-hero--industrial-hud .hero-btn--secondary {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(148, 163, 184, 0.35);
-  color: #f8fafc;
-}
-
 .hero-btn--secondary:hover {
   border-color: #245db5;
+  color: #245db5;
 }
 
 .overview-hero__stats {
@@ -292,16 +291,11 @@ const categoryGroups = computed(() =>
 .stat-card {
   padding: 12px 10px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid #dbeafe;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
   gap: 2px;
-}
-
-.overview-hero--industrial-hud .stat-card {
-  background: rgba(15, 23, 42, 0.65);
-  border-color: #334155;
 }
 
 .stat-card strong {

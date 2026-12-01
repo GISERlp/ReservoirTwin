@@ -4,10 +4,21 @@ import {
   TwinButton,
   TwinCalloutLabel,
   TwinFloatingInfoCard,
-  TwinPanel,
   TwinSpatialMarker,
-  TwinSwitch,
 } from '@twin-ui'
+import type { StudioComponentEntry, StudioPreviewBackdrop } from '../catalog/types'
+import ComponentDetailLayout from '../shared/ComponentDetailLayout.vue'
+import DocsSegmented from '../shared/DocsSegmented.vue'
+import DocsSwitch from '../shared/DocsSwitch.vue'
+
+defineProps<{
+  entry: StudioComponentEntry
+  backdrop?: StudioPreviewBackdrop
+}>()
+
+const emit = defineEmits<{
+  'navigate-overview': []
+}>()
 
 const selectedNode = ref('node-dam')
 const showPopover = ref(true)
@@ -61,28 +72,39 @@ function pickNode(id: string) {
 </script>
 
 <template>
-  <div class="spatial-showcase" data-testid="section-spatial">
-    <TwinPanel
-      title="UI-11 · 空间标注、引导线标签与悬浮信息浮窗（引擎无关 Vue/CSS 层）"
-      subtitle="在 2D 工程坐标测试画布上预览点位标签、设备标识、指标气泡、折线引导标注、选中态与悬浮详情卡；三维坐标投影留待 P4 双引擎阶段"
-      frame-style="P03"
-      title-style="T05"
-      badge="ENGINE-AGNOSTIC"
+  <div data-testid="section-spatial">
+    <ComponentDetailLayout
+      :entry="entry"
+      :backdrop="backdrop ?? 'deep-console'"
+      @navigate-overview="emit('navigate-overview')"
     >
-      <template #extra>
-        <div class="head-ctrls">
-          <TwinSwitch v-model="enablePulse" label="信标脉冲" size="sm" />
-          <TwinButton variant="wireframe" size="sm" @click="showPopover = !showPopover">
-            {{ showPopover ? '隐藏详情浮窗' : '打开详情浮窗' }}
-          </TwinButton>
+      <!-- Pure White Website-Level Controls (OUTSIDE live preview!) -->
+      <template #controls>
+        <div class="docs-ctrl-row docs-ctrl-row--between">
+          <div class="docs-ctrl-field">
+            <span>选中测点</span>
+            <DocsSegmented
+              :model-value="selectedNode"
+              :options="[
+                { value: 'node-dam', label: '枢纽坝段 #01' },
+                { value: 'node-gate', label: '闸门设备 #02' },
+                { value: 'node-anomaly', label: '异常测点 #03' },
+              ]"
+              aria-label="选择空间测试点位"
+              @update:model-value="(v) => pickNode(String(v))"
+            />
+          </div>
+          <div class="docs-ctrl-row" style="width: auto">
+            <DocsSwitch v-model="enablePulse" label="信标脉冲" />
+            <DocsSwitch v-model="showPopover" label="显示详情浮窗" />
+          </div>
         </div>
       </template>
 
-      <!-- 2D Spatial Test Canvas (zero Cesium / Three dependency) -->
+      <!-- Pure Industrial HUD 2D Spatial Canvas Preview ONLY -->
       <div class="spatial-canvas" data-testid="spatial-test-canvas">
         <div class="spatial-canvas__coord twin-tabular">2D SPATIAL OVERLAY TEST CANVAS · DEMO GRID</div>
 
-        <!-- Point & Metric Bubble Markers -->
         <div class="pin-pos" style="left: 14%; top: 24%">
           <TwinSpatialMarker
             label="示例点位 A"
@@ -119,7 +141,6 @@ function pickNode(id: string) {
           />
         </div>
 
-        <!-- Angled HUD Leader-Line Callout Labels -->
         <div class="pin-pos" style="left: 34%; top: 16%">
           <TwinCalloutLabel
             title="示例水位指标气泡"
@@ -147,7 +168,6 @@ function pickNode(id: string) {
           />
         </div>
 
-        <!-- Floating Spatial Detail Info Card -->
         <div v-if="showPopover" class="popover-pos">
           <TwinFloatingInfoCard
             :title="activeCard.title"
@@ -168,23 +188,11 @@ function pickNode(id: string) {
           </TwinFloatingInfoCard>
         </div>
       </div>
-    </TwinPanel>
+    </ComponentDetailLayout>
   </div>
 </template>
 
 <style scoped>
-.spatial-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.head-ctrls {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .spatial-canvas {
   position: relative;
   width: 100%;

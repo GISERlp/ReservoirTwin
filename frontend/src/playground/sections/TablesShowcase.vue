@@ -1,15 +1,25 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
-  TwinButton,
   TwinPanel,
   TwinStatusTag,
-  TwinSwitch,
   TwinTable,
   type TwinSortOrder,
   type TwinTableVariant,
 } from '@twin-ui'
 import { DEMO_TABLE_COLUMNS, DEMO_TABLE_ROWS } from '../catalogMeta'
+import type { StudioComponentEntry, StudioPreviewBackdrop } from '../catalog/types'
+import ComponentDetailLayout from '../shared/ComponentDetailLayout.vue'
+import DocsSwitch from '../shared/DocsSwitch.vue'
+
+defineProps<{
+  entry: StudioComponentEntry
+  backdrop?: StudioPreviewBackdrop
+}>()
+
+const emit = defineEmits<{
+  'navigate-overview': []
+}>()
 
 const variant = ref<TwinTableVariant>('industrial')
 const selectedRowId = ref<string | number>('row-1')
@@ -29,7 +39,6 @@ const tableVariants: { id: TwinTableVariant; code: string; label: string }[] = [
   { id: 'quality', code: 'TB06', label: '数据质量列表' },
 ]
 
-// Expanded rows when auto-scroll is toggled so scrolling is demonstrably testable
 const displayRows = computed(() => {
   if (empty.value) return []
   const base = autoScroll.value
@@ -61,94 +70,85 @@ function handleSort(payload: { key: string; order: TwinSortOrder }) {
   sortBy.value = payload.order ? payload.key : null
   sortOrder.value = payload.order
 }
+
+function handleVariantSelect(code: string) {
+  const found = tableVariants.find((t) => t.code === code || t.id === code)
+  if (found) variant.value = found.id
+}
 </script>
 
 <template>
-  <div class="tables-showcase" data-testid="section-table">
-    <TwinPanel
-      title="UI-08 · TwinTable 六类工业表格与状态列表（排序、选中、质量高亮、安全自动滚动）"
-      subtitle="支持 TB01–TB06 六种工业呈现；自动滚动在悬停、聚焦、滚轮操作或降级动效时自动暂停，绝不抢夺用户操作"
-      :frame-style="variant === 'dense-monitor' ? 'P08' : 'P01'"
-      :title-style="variant === 'dense-monitor' ? 'T08' : 'T01'"
-      badge="TB01–TB06"
+  <div data-testid="section-table">
+    <ComponentDetailLayout
+      :entry="entry"
+      :backdrop="backdrop ?? 'deep-console'"
+      @navigate-overview="emit('navigate-overview')"
+      @select-variant="handleVariantSelect"
     >
-      <div class="table-toolbar">
-        <div class="variant-pills">
-          <TwinButton
-            v-for="item in tableVariants"
-            :key="item.id"
-            variant="wireframe"
-            size="sm"
-            :selected="variant === item.id"
-            :data-testid="`table-variant-${item.id}`"
-            @click="variant = item.id"
-          >
-            {{ item.code }} {{ item.label }}
-          </TwinButton>
+      <!-- Pure White Website-Level Controls (OUTSIDE live preview!) -->
+      <template #controls>
+        <div class="docs-ctrl-stack">
+          <div class="docs-ctrl-row">
+            <span class="docs-ctrl-label">表格样式</span>
+            <div class="docs-ctrl-chips">
+              <button
+                v-for="item in tableVariants"
+                :key="item.id"
+                type="button"
+                class="docs-ctrl-btn"
+                :class="{ 'docs-ctrl-btn--active': variant === item.id }"
+                :data-testid="`table-variant-${item.id}`"
+                @click="variant = item.id"
+              >
+                <b>{{ item.code }}</b>
+                <span>{{ item.label }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="docs-ctrl-row docs-ctrl-row--between">
+            <div class="docs-ctrl-row" style="width: auto">
+              <DocsSwitch v-model="autoScroll" label="自动滚动" />
+              <DocsSwitch v-model="loading" label="Loading" />
+              <DocsSwitch v-model="empty" label="Empty" />
+              <DocsSwitch v-model="showError" label="Error" />
+            </div>
+            <span class="docs-ctrl-tag">当前选中行：{{ selectedRowId }}</span>
+          </div>
         </div>
-
-        <div class="state-switches">
-          <TwinSwitch v-model="autoScroll" label="自动滚动" size="sm" />
-          <TwinSwitch v-model="loading" label="Loading" size="sm" />
-          <TwinSwitch v-model="empty" label="Empty" size="sm" />
-          <TwinSwitch v-model="showError" label="Error" size="sm" />
-        </div>
-      </div>
-
-      <TwinTable
-        :columns="DEMO_TABLE_COLUMNS"
-        :rows="displayRows"
-        row-key="id"
-        :variant="variant"
-        :selected-key="selectedRowId"
-        :sort-by="sortBy"
-        :sort-order="sortOrder"
-        :loading="loading"
-        :error-text="showError ? '测点列表同步异常，请重试（DEMO 异常态）' : ''"
-        :auto-scroll="autoScroll"
-        max-height="250px"
-        @select="(id) => (selectedRowId = id)"
-        @sort-change="handleSort"
-      >
-        <template #cell-status="{ value }">
-          <TwinStatusTag
-            :status="(value as 'normal' | 'warning' | 'danger' | 'unknown')"
-            :variant="variant === 'segmented' ? 'bevel' : 'default'"
-            compact
-          />
-        </template>
-      </TwinTable>
-
-      <template #footer>
-        <span class="twin-tabular">
-          当前样式：{{ variant }} · 选中行 ID：{{ selectedRowId }}（支持方向键 ↑/↓ 与 Enter 切换，缺失值标示 “—” 绝不补零）
-        </span>
       </template>
-    </TwinPanel>
+
+      <!-- Pure Industrial HUD Table Preview ONLY -->
+      <TwinPanel
+        title="测点实时状态列表（DEMO）"
+        :frame-style="variant === 'dense-monitor' ? 'P08' : 'P01'"
+        :title-style="variant === 'dense-monitor' ? 'T08' : 'T01'"
+        :badge="variant.toUpperCase()"
+      >
+        <TwinTable
+          :columns="DEMO_TABLE_COLUMNS"
+          :rows="displayRows"
+          row-key="id"
+          :variant="variant"
+          :selected-key="selectedRowId"
+          :sort-by="sortBy"
+          :sort-order="sortOrder"
+          :loading="loading"
+          :error-text="showError ? '测点列表同步异常，请重试（DEMO 异常态）' : ''"
+          :auto-scroll="autoScroll"
+          max-height="280px"
+          @select="(id) => (selectedRowId = id)"
+          @sort-change="handleSort"
+        >
+          <template #cell-status="{ value }">
+            <TwinStatusTag
+              :status="(value as 'normal' | 'warning' | 'danger' | 'unknown')"
+              :variant="variant === 'segmented' ? 'bevel' : 'default'"
+              compact
+            />
+          </template>
+        </TwinTable>
+      </TwinPanel>
+    </ComponentDetailLayout>
   </div>
 </template>
-
-<style scoped>
-.tables-showcase {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.table-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.variant-pills,
-.state-switches {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-</style>

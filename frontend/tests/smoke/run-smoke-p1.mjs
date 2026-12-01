@@ -258,22 +258,24 @@ async function run() {
     await page.screenshot({ path: amberPath })
     results.screenshots.push(amberPath)
 
-    await page.click('[data-testid="theme-preset-light-glass"]')
+    await page.click('[data-testid="theme-preset-emerald-hydro"]')
     await page.waitForTimeout(260)
-    const lightMode = await page.evaluate(() => document.documentElement.getAttribute('data-twin-mode'))
-    assert(lightMode === 'light', `Expected data-twin-mode="light", got ${lightMode}`)
-    const lightThemePath = path.join(screenshotDir, 'p1_studio_theme_light_1920x1080.png')
-    await page.screenshot({ path: lightThemePath })
-    results.screenshots.push(lightThemePath)
+    const emeraldAccent = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--twin-color-accent').trim(),
+    )
+    assert(emeraldAccent.toLowerCase() === '#10e5b2', `Expected emerald-hydro #10E5B2, got ${emeraldAccent}`)
+    const emeraldThemePath = path.join(screenshotDir, 'p1_studio_theme_light_1920x1080.png')
+    await page.screenshot({ path: emeraldThemePath })
+    results.screenshots.push(emeraldThemePath)
 
     // Reset back to default industrial-hud and close drawer
     await page.click('[data-testid="theme-reset-btn"]')
     await page.waitForTimeout(180)
     await page.click('[data-testid="studio-theme-drawer-btn"]')
     results.checks.push({
-      name: 'live-theme-customizer-dark-amber-light',
+      name: 'live-theme-customizer-dark-amber-emerald',
       status: 'PASS',
-      detail: 'Verified 1-click theme switching across Industrial HUD, Tactical Amber (#F59E0B), and Light Glass (light mode).',
+      detail: 'Verified 1-click theme switching across Industrial HUD, Tactical Amber (#F59E0B), and Emerald Hydro (#10E5B2).',
     })
 
     // 4. UI-01 Layouts: L01, L02 Fullscreen, L05 Grid, L06 Telemetry (incl. fixed C06 gauge)
@@ -284,7 +286,7 @@ async function run() {
     await page.screenshot({ path: l01Path })
     results.screenshots.push(l01Path)
 
-    await page.click('.layouts-bar [data-value="L02"]')
+    await page.click('[data-testid="component-configurator"] [data-value="L02"]')
     await page.waitForTimeout(260)
     await page.click('[data-testid="layout-fullscreen-btn"]')
     await page.waitForTimeout(300)
@@ -294,15 +296,15 @@ async function run() {
     await page.keyboard.press('Escape')
     await page.waitForTimeout(220)
 
-    await page.click('.layouts-bar [data-value="L05"]')
+    await page.click('[data-testid="component-configurator"] [data-value="L05"]')
     await page.waitForTimeout(260)
-    await page.click('.preset-meta-strip [data-value="3x2"]')
+    await page.click('[data-testid="component-configurator"] [data-value="3x2"]')
     await page.waitForTimeout(220)
     const l05Path = path.join(screenshotDir, 'p1_studio_layouts_L05_grid_1920x1080.png')
     await page.screenshot({ path: l05Path })
     results.screenshots.push(l05Path)
 
-    await page.click('.layouts-bar [data-value="L06"]')
+    await page.click('[data-testid="component-configurator"] [data-value="L06"]')
     await page.waitForTimeout(420)
     const l06Path = path.join(screenshotDir, 'p1_studio_layouts_L06_telemetry_1920x1080.png')
     await page.screenshot({ path: l06Path })
@@ -431,7 +433,7 @@ async function run() {
     // 12. Light backdrop contrast & reduced-motion toggle check
     await page.click('[data-testid="studio-nav-layouts"]')
     await page.waitForTimeout(260)
-    await page.click('.layouts-bar [data-value="L01"]')
+    await page.click('[data-testid="component-configurator"] [data-value="L01"]')
     await page.click('[data-testid="studio-backdrop-toggle"]')
     await page.waitForTimeout(280)
     const lightPath = path.join(screenshotDir, 'p1_studio_light_contrast_1920x1080.png')

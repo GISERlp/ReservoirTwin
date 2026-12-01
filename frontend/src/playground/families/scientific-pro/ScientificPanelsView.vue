@@ -5,8 +5,6 @@ import {
   TwinDivider,
   TwinMetric,
   TwinPanel,
-  TwinSegmented,
-  TwinSwitch,
   useTwinTheme,
   type ScientificPanelVariant,
   type ScientificTitleVariant,
@@ -15,15 +13,15 @@ import {
 import { generatePanelCode } from '../../catalog/codegen'
 import { findComponentEntry } from '../../catalog/registry'
 import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
+import DocsSegmented from '../../shared/DocsSegmented.vue'
+import DocsSwitch from '../../shared/DocsSwitch.vue'
 
 const emit = defineEmits<{
   'navigate-overview': []
 }>()
 
-const { themeName } = useTwinTheme()
-const previewTheme = computed<TwinThemeName>(() =>
-  themeName.value === 'scientific-pro-blue' ? themeName.value : 'scientific-pro-blue',
-)
+const { themeName } = useTwinTheme('scientific-pro')
+const previewTheme = computed<TwinThemeName>(() => themeName.value)
 
 const entry = computed(() => findComponentEntry('scientific-pro', 'panels', 'twin-panel')!)
 
@@ -66,50 +64,50 @@ const liveCode = computed(() =>
     <template #controls>
       <div class="ctrl-field">
         <span>面板样式</span>
-        <TwinSegmented
-          v-model="frameStyle"
+        <DocsSegmented
+          :model-value="frameStyle"
           :options="[
             { value: 'SP-P01', label: 'SP-P01 白卡' },
             { value: 'SP-P02', label: 'SP-P02 分节' },
             { value: 'SP-P03', label: 'SP-P03 地图浮层' },
             { value: 'SP-P04', label: 'SP-P04 检视' },
           ]"
-          size="sm"
           data-testid="sp-panel-variant-switch"
+          @update:model-value="(v) => (frameStyle = v as ScientificPanelVariant)"
         />
       </div>
 
       <div class="ctrl-field">
         <span>标题风格</span>
-        <TwinSegmented
-          v-model="titleStyle"
+        <DocsSegmented
+          :model-value="titleStyle"
           :options="[
             { value: 'SP-T01', label: 'SP-T01 文本' },
             { value: 'SP-T02', label: 'SP-T02 细线' },
             { value: 'SP-T03', label: 'SP-T03 元信息' },
           ]"
-          size="sm"
+          @update:model-value="(v) => (titleStyle = v as ScientificTitleVariant)"
         />
       </div>
 
       <label class="ctrl-field">
         <span>面板标题</span>
-        <input v-model="panelTitle" type="text" class="ctrl-input" data-testid="sp-panel-title-input" />
+        <input v-model="panelTitle" type="text" class="docs-ctrl-input" data-testid="sp-panel-title-input" />
       </label>
 
       <label class="ctrl-field">
         <span>宽度 {{ panelWidth }}px</span>
-        <input v-model.number="panelWidth" type="range" min="240" max="480" step="10" data-testid="sp-panel-width-range" />
+        <input v-model.number="panelWidth" type="range" min="240" max="480" step="10" class="docs-ctrl-range" data-testid="sp-panel-width-range" />
       </label>
 
       <label class="ctrl-field">
         <span>不透明度 {{ Math.round(panelOpacity * 100) }}%</span>
-        <input v-model.number="panelOpacity" type="range" min="0.92" max="1" step="0.02" />
+        <input v-model.number="panelOpacity" type="range" min="0.92" max="1" step="0.02" class="docs-ctrl-range" />
       </label>
 
-      <TwinSwitch v-model="collapsed" label="折叠" size="sm" data-testid="sp-panel-collapse-switch" />
-      <TwinSwitch v-model="loading" label="加载态" size="sm" />
-      <TwinSwitch v-model="empty" label="空态" size="sm" />
+      <DocsSwitch v-model="collapsed" label="折叠" data-testid="sp-panel-collapse-switch" />
+      <DocsSwitch v-model="loading" label="加载态" />
+      <DocsSwitch v-model="empty" label="空态" />
     </template>
 
     <!-- Interactive Configurable Panel Preview -->

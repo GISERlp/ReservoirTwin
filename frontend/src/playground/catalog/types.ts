@@ -27,6 +27,7 @@ export type StudioPreviewBackdrop =
   | 'light-vector'
   | 'dark-contrast'
   | 'deep-console'
+  | 'grid-radar'
 
 export interface StudioPropSpec {
   name: string

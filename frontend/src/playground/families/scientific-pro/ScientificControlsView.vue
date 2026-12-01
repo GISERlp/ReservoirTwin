@@ -16,6 +16,8 @@ import {
 import { generateButtonCode } from '../../catalog/codegen'
 import { findComponentEntry, getCategoryComponents } from '../../catalog/registry'
 import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
+import DocsSegmented from '../../shared/DocsSegmented.vue'
+import DocsSwitch from '../../shared/DocsSwitch.vue'
 
 export interface ScientificControlsViewProps {
   componentSlug?: string
@@ -28,10 +30,8 @@ const emit = defineEmits<{
   'select-component': [slug: string]
 }>()
 
-const { themeName } = useTwinTheme()
-const previewTheme = computed<TwinThemeName>(() =>
-  themeName.value === 'scientific-pro-blue' ? themeName.value : 'scientific-pro-blue',
-)
+const { themeName } = useTwinTheme('scientific-pro')
+const previewTheme = computed<TwinThemeName>(() => themeName.value)
 
 const categoryItems = computed(() => getCategoryComponents('scientific-pro', 'controls'))
 const activeSlug = computed(() => {
@@ -118,46 +118,46 @@ const outlineSelected = ref(true)
       <template #controls>
         <div class="ctrl-field">
           <span>样式</span>
-          <TwinSegmented
-            v-model="btnVariant"
+          <DocsSegmented
+            :model-value="btnVariant"
             :options="[
               { value: 'sp-solid', label: 'SP-B01 实心' },
               { value: 'sp-outline', label: 'SP-B02 描边' },
               { value: 'sp-ghost', label: 'SP-B03 文本' },
             ]"
-            size="sm"
+            @update:model-value="(v) => (btnVariant = v as 'sp-solid' | 'sp-outline' | 'sp-ghost')"
           />
         </div>
         <div class="ctrl-field">
           <span>尺寸</span>
-          <TwinSegmented
-            v-model="btnSize"
+          <DocsSegmented
+            :model-value="btnSize"
             :options="[
               { value: 'sm', label: '小 28px' },
               { value: 'md', label: '中 32px' },
               { value: 'lg', label: '大 36px' },
             ]"
-            size="sm"
+            @update:model-value="(v) => (btnSize = v as TwinButtonSize)"
           />
         </div>
         <div class="ctrl-field">
           <span>语义色</span>
-          <TwinSegmented
-            v-model="btnTone"
+          <DocsSegmented
+            :model-value="btnTone"
             :options="[
               { value: 'accent', label: '科研蓝' },
               { value: 'danger', label: '危险红' },
               { value: 'success', label: '正常绿' },
             ]"
-            size="sm"
+            @update:model-value="(v) => (btnTone = v as TwinButtonTone)"
           />
         </div>
         <label class="ctrl-field">
           <span>文案</span>
-          <input v-model="btnLabel" type="text" class="ctrl-input" />
+          <input v-model="btnLabel" type="text" class="docs-ctrl-input" />
         </label>
-        <TwinSwitch v-model="btnSelected" label="选中态" size="sm" />
-        <TwinSwitch v-model="btnDisabled" label="禁用态" size="sm" />
+        <DocsSwitch v-model="btnSelected" label="选中态" />
+        <DocsSwitch v-model="btnDisabled" label="禁用态" />
       </template>
 
       <div class="btn-live-area">

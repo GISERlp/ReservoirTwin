@@ -9,7 +9,6 @@ import {
   TwinThemeCustomizer,
   useReducedMotion,
   useTwinTheme,
-  type TwinThemeName,
 } from '@twin-ui'
 import { findComponentEntry } from '../catalog/registry'
 import type { StudioFamilyId } from '../catalog/types'
@@ -21,63 +20,61 @@ export interface ThemeWorkshopViewProps {
 
 const props = defineProps<ThemeWorkshopViewProps>()
 
-const { family: activeThemeFamily, themeName, density, overrides, tokens, exportConfigJson } = useTwinTheme()
+const industrialTheme = useTwinTheme('industrial-hud')
+const scientificTheme = useTwinTheme('scientific-pro')
 const { isReducedMotion, motionMode } = useReducedMotion()
 
 const isSp = computed(() => props.family === 'scientific-pro')
+const familyStore = computed(() => (isSp.value ? scientificTheme : industrialTheme))
 
-const previewTheme = computed<TwinThemeName>(() => {
-  if (isSp.value) {
-    return themeName.value === 'scientific-pro-blue' ? themeName.value : 'scientific-pro-blue'
-  }
-  return themeName.value === 'scientific-pro-blue' ? 'industrial-hud' : themeName.value
-})
+const previewTheme = computed(() => familyStore.value.themeName.value)
+const previewDensity = computed(() => familyStore.value.density.value)
+const previewOverrides = computed(() => familyStore.value.overrides.value)
+const tokens = computed(() => familyStore.value.tokens.value)
 
 const colorEntries = computed(() =>
   Object.entries(tokens.value.colors).map(([key, value]) => ({ key, value })),
 )
 
-const themeJson = computed(() => exportConfigJson())
+const themeJson = computed(() => familyStore.value.exportConfigJson())
 const entry = computed(() => findComponentEntry(props.family, 'themes', 'twin-theme-customizer')!)
 </script>
 
 <template>
   <div class="theme-workshop" data-testid="section-tokens">
     <header class="tw-head">
-      <h1>主题工坊 · {{ isSp ? 'Scientific Pro 科研配色与对比度校验' : 'Industrial HUD 多套工业换肤与色彩派生' }}</h1>
+      <h1>
+        主题工坊 ·
+        {{ isSp ? 'Scientific Pro 科研浅色独立主题' : 'Industrial HUD 工业深色独立主题' }}
+      </h1>
       <p>
-        在 Studio 隔离会话中修改主题预设、强调色、切角风格或面板不透明度，实时同步到下方预览区与导出 JSON；离开 Studio 返回正式业务页面（<code>/overview</code>）时自动恢复原有正式主题。
+        {{
+          isSp
+            ? 'Scientific Pro 拥有完全独立的科研浅色主题状态与 WCAG AA 对比度校验；本页面控件固定网站白色风格，修改仅作用于下方实时预览与导出 JSON。'
+            : 'Industrial HUD 拥有完全独立的 4 套工业深色主题与高亮派生状态（不含浅色实景）；本页面控件固定网站白色风格，修改仅作用于下方实时预览与导出 JSON。'
+        }}
       </p>
     </header>
 
-    <!-- Customizer Control Panel -->
-    <section class="tw-card">
-      <TwinStyleScope
-        :theme="previewTheme"
-        :family="family"
-        :density="density"
-        :overrides="overrides"
-        class="tw-customizer-scope"
-        :class="isSp ? 'tw-customizer-scope--light' : 'tw-customizer-scope--dark'"
-      >
-        <TwinThemeCustomizer />
-      </TwinStyleScope>
+    <!-- Pure White Website Theme Configurator (NEVER switches with preview theme!) -->
+    <section class="tw-card tw-card--pad" data-testid="theme-workshop-controls">
+      <TwinThemeCustomizer :family="family" appearance="docs-light" />
     </section>
 
-    <!-- Synchronized Live Preview -->
+    <!-- Synchronized Live Preview (ONLY this inner TwinStyleScope switches with theme!) -->
     <section class="tw-card">
       <div class="tw-card__bar">
-        <strong>实时同步预览区（与主题工坊及下方导出 JSON 100% 一致）</strong>
+        <strong>实时同步预览区（仅此区域随主题切换，与下方导出 JSON 100% 一致）</strong>
         <span class="tw-card__meta">
-          family={{ activeThemeFamily }} · theme={{ themeName }} · density={{ density }} · accent={{ tokens.colors.accent }}
+          family={{ family }} · theme={{ previewTheme }} · density={{ previewDensity }} · accent={{ tokens.colors.accent }}
         </span>
       </div>
       <div class="tw-preview-stage" :class="isSp ? 'tw-preview-stage--light' : 'tw-preview-stage--dark'">
         <TwinStyleScope
           :theme="previewTheme"
           :family="family"
-          :density="density"
-          :overrides="overrides"
+          :density="previewDensity"
+          :overrides="previewOverrides"
           class="tw-live-preview"
           data-testid="theme-workshop-live-preview"
         >
@@ -111,7 +108,7 @@ const entry = computed(() => findComponentEntry(props.family, 'themes', 'twin-th
     <div class="tw-two-col">
       <section class="tw-card">
         <div class="tw-card__bar">
-          <strong>当前生效的 Design Tokens</strong>
+          <strong>当前系列生效的 Design Tokens</strong>
           <span class="tw-card__meta">模式：{{ tokens.mode.toUpperCase() }} · 动效：{{ motionMode }} (reduced={{ isReducedMotion }})</span>
         </div>
         <div class="tw-tokens-grid">
@@ -127,7 +124,7 @@ const entry = computed(() => findComponentEntry(props.family, 'themes', 'twin-th
 
       <section class="tw-card">
         <div class="tw-card__bar">
-          <strong>导出主题配置 JSON（实时与预览同步）</strong>
+          <strong>导出当前系列主题 JSON（实时与预览同步）</strong>
         </div>
         <pre class="tw-json" data-testid="theme-export-json-preview"><code>{{ themeJson }}</code></pre>
       </section>
@@ -161,15 +158,6 @@ const entry = computed(() => findComponentEntry(props.family, 'themes', 'twin-th
   color: #475569;
 }
 
-.tw-head code {
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #f1f5f9;
-  font-family: var(--twin-font-mono);
-  font-size: 12px;
-  color: #245db5;
-}
-
 .tw-card {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
@@ -197,18 +185,6 @@ const entry = computed(() => findComponentEntry(props.family, 'themes', 'twin-th
   font-family: var(--twin-font-mono);
   font-size: 11.5px;
   color: #64748b;
-}
-
-.tw-customizer-scope {
-  padding: 16px;
-}
-
-.tw-customizer-scope--dark {
-  background: #0d1626;
-}
-
-.tw-customizer-scope--light {
-  background: #ffffff;
 }
 
 .tw-preview-stage {

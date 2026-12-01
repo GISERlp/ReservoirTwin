@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { TwinMetric, TwinMetricGrid, TwinSegmented, TwinStatusTag } from '@twin-ui'
+import { TwinMetric, TwinMetricGrid, TwinStatusTag } from '@twin-ui'
 import { findComponentEntry, getCategoryComponents } from '../../catalog/registry'
 import ComponentDetailLayout from '../../shared/ComponentDetailLayout.vue'
+import DocsSegmented from '../../shared/DocsSegmented.vue'
+import DocsSwitch from '../../shared/DocsSwitch.vue'
 
 export interface ScientificMetricsViewProps {
   componentSlug?: string
@@ -50,14 +52,14 @@ const compactTag = ref(false)
       <template #controls>
         <div class="ctrl-field">
           <span>指标形态</span>
-          <TwinSegmented
-            v-model="metricStyle"
+          <DocsSegmented
+            :model-value="metricStyle"
             :options="[
               { value: 'standard', label: 'SP-M01 平面核心' },
               { value: 'sparkline', label: 'SP-M02 微折线' },
               { value: 'compact', label: '紧凑列表行' },
             ]"
-            size="sm"
+            @update:model-value="(v) => (metricStyle = v as 'standard' | 'sparkline' | 'compact')"
           />
         </div>
       </template>
@@ -107,14 +109,14 @@ const compactTag = ref(false)
       <template #controls>
         <div class="ctrl-field">
           <span>栅格列数</span>
-          <TwinSegmented
-            v-model="gridCols"
+          <DocsSegmented
+            :model-value="gridCols"
             :options="[
               { value: '2', label: '2 列' },
               { value: '3', label: '3 列' },
               { value: '4', label: '4 列' },
             ]"
-            size="sm"
+            @update:model-value="(v) => (gridCols = v as '2' | '3' | '4')"
           />
         </div>
       </template>
@@ -133,10 +135,7 @@ const compactTag = ref(false)
       @navigate-overview="emit('navigate-overview')"
     >
       <template #controls>
-        <label class="ctrl-field">
-          <input v-model="compactTag" type="checkbox" />
-          <span>紧凑模式 (compact)</span>
-        </label>
+        <DocsSwitch v-model="compactTag" label="紧凑模式 (compact)" />
       </template>
 
       <div class="tag-strip">
