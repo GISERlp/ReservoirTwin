@@ -37,7 +37,6 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
     slots: 'brand, left, center, actions, right',
     snippet: `<TwinHeader
   title="黄河上游智慧水库数字孪生平台"
-  subtitle="RESERVOIR TWIN · UPPER YELLOW RIVER"
   variant="wing-armada"
   fx="full"
   timestamp="2026.12.01 11:00:00"

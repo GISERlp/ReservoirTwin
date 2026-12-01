@@ -201,8 +201,8 @@ async function copySnippet() {
     data-testid="twin-ui-studio"
   >
     <TwinHeader
-      title="TwinUI Studio · 工业 HUD 组件库"
-      subtitle="DEV ONLY · 13 精密顶栏 · 16 动态图表 · 5 主题预设"
+      title="TwinUI 工业 HUD 组件库"
+      subtitle="开发预览 · 13 款顶栏 · 16 类动态图表 · 5 套主题"
       variant="left-forge"
       fx="subtle"
       timestamp="2026.12.01 P1 STUDIO"

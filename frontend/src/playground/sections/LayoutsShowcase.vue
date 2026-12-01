@@ -233,7 +233,6 @@ onBeforeUnmount(() => {
         <template #header>
           <TwinHeader
             title="黄河上游智慧水库数字孪生平台"
-            :subtitle="`${currentMeta.id} · ${currentMeta.englishName}`"
             :variant="activeHeaderVariant"
             :fx="activeHeaderFx"
             timestamp="2026.12.01 DEMO"

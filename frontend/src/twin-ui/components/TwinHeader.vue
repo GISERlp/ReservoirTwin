@@ -222,28 +222,6 @@ const podClipPoints = computed(() => {
   }
 })
 
-/** Synchronized mirrored left & right lower conduit paths (outer tip -> center core) */
-const energyPaths = computed(() => {
-  const g = geom.value
-  if (isWingTech.value) {
-    const stepX = props.variant === 'cyber-turbine' ? 42 : props.variant === 'radar-horizon' ? 32 : 38
-    const podEdge = props.variant === 'radar-horizon' ? 8 : props.variant === 'telemetry-circuit' ? 10 : 14
-    const yOut = g.wingOuterBot + 3
-    const yIn = g.wingBot + 4
-    return {
-      left: `M 14 ${yOut} L ${Math.round(g.L * 0.42)} ${yOut} L ${Math.round(g.L * 0.48)} ${yIn} L ${g.L - stepX} ${yIn} L ${g.L - podEdge} ${g.podY} L ${g.cx} ${g.podY}`,
-      right: `M ${g.W - 14} ${yOut} L ${g.W - Math.round(g.L * 0.42)} ${yOut} L ${g.W - Math.round(g.L * 0.48)} ${yIn} L ${g.R + stepX} ${yIn} L ${g.R + podEdge} ${g.podY} L ${g.cx} ${g.podY}`,
-    }
-  }
-  if (isCentered.value && props.variant !== 'minimal-tactical') {
-    return {
-      left: `M 14 ${g.railY} L ${g.L - 30} ${g.railY} L ${g.L - 12} ${g.floorY} L ${g.cx} ${g.floorY}`,
-      right: `M ${g.W - 14} ${g.railY} L ${g.R + 30} ${g.railY} L ${g.R + 12} ${g.floorY} L ${g.cx} ${g.floorY}`,
-    }
-  }
-  return null
-})
-
 const matrixOffsets = [12, 20, 28, 36, 44, 52]
 const matrixHeights = [40, 34, 28, 22, 16, 11]
 const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
@@ -1851,10 +1829,9 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
       </g>
 
       <!-- =========================================================================
-           TIER-2 LIVING ENERGY LAYER + FOCUSED DOWNWARD AMBIENT LIGHT POOL
+           TIER-2 LIVING SHEEN + FOCUSED DOWNWARD AMBIENT LIGHT POOL
            1) Focused radiant under-pod ambient light pool (casts visible light onto scene below)
            2) Polygon-clipped diagonal cockpit glass sheen every ~7s
-           3) Synchronized mirrored bidirectional inward energy pulse streams
            ========================================================================= -->
       <g v-if="fxLit && isCentered && variant !== 'minimal-tactical'" class="twin-header__ambient-spill">
         <ellipse
@@ -1880,48 +1857,11 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
           :fill="`url(#${ids.sheenGrad})`"
         />
       </g>
-
-      <g v-if="fxFull && energyPaths" fill="none" stroke-linecap="round">
-        <!-- Primary synchronized white-hot inward pulses (outer wing -> center core) -->
-        <path
-          :d="energyPaths.left"
-          pathLength="100"
-          class="twin-header__energy-pulse"
-          stroke="var(--hdr-hot-core)"
-          stroke-width="2.3"
-          :filter="`url(#${ids.softGlow})`"
-        />
-        <path
-          :d="energyPaths.right"
-          pathLength="100"
-          class="twin-header__energy-pulse"
-          stroke="var(--hdr-hot-core)"
-          stroke-width="2.3"
-          :filter="`url(#${ids.softGlow})`"
-        />
-        <!-- Secondary half-cycle accent pulses for continuous harmonic rhythm -->
-        <path
-          :d="energyPaths.left"
-          pathLength="100"
-          class="twin-header__energy-pulse twin-header__energy-pulse--lag"
-          stroke="var(--twin-color-accent)"
-          stroke-width="1.8"
-          :filter="`url(#${ids.softGlow})`"
-        />
-        <path
-          :d="energyPaths.right"
-          pathLength="100"
-          class="twin-header__energy-pulse twin-header__energy-pulse--lag"
-          stroke="var(--twin-color-accent)"
-          stroke-width="1.8"
-          :filter="`url(#${ids.softGlow})`"
-        />
-      </g>
     </svg>
 
-    <!-- Restrained animated sweep trace for non-wing left-split variants (honors reduced motion) -->
+    <!-- Restrained animated sweep trace along baseline for flat non-overhang variants (honors reduced motion) -->
     <span
-      v-if="animated && fx === 'full' && variant !== 'minimal-tactical' && !isCentered"
+      v-if="animated && fx === 'full' && variant !== 'minimal-tactical' && !hasOverhang"
       class="twin-header__scan-trace"
       aria-hidden="true"
     />
@@ -2176,11 +2116,11 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
 
 /* In overhang mode, center brand drops smoothly into the suspended bridge pod */
 .twin-header--overhang .twin-header__center-brand {
-  transform: translateY(7px);
+  transform: translateY(8px);
 }
 
 .twin-header--overhang.twin-header--compact .twin-header__center-brand {
-  transform: translateY(5px);
+  transform: translateY(6px);
 }
 
 /* =========================================================
@@ -2407,23 +2347,6 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   }
 }
 
-@keyframes twinEnergyStream {
-  0% {
-    stroke-dashoffset: 100;
-    opacity: 0.25;
-  }
-  12% {
-    opacity: 0.96;
-  }
-  88% {
-    opacity: 0.96;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0.15;
-  }
-}
-
 @keyframes twinPodSheen {
   0% {
     transform: translateX(0);
@@ -2458,17 +2381,6 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   animation: twinBloomBreath 4.2s ease-in-out infinite;
 }
 
-.twin-header__energy-pulse {
-  stroke-dasharray: 12 88;
-  stroke-dashoffset: 100;
-  animation: twinEnergyStream 3.2s linear infinite;
-}
-
-.twin-header__energy-pulse--lag {
-  stroke-dasharray: 8 92;
-  animation: twinEnergyStream 3.2s linear -1.6s infinite;
-}
-
 .twin-header__pod-sheen {
   animation: twinPodSheen 7.2s cubic-bezier(0.35, 0, 0.25, 1) infinite;
 }
@@ -2494,13 +2406,11 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   .twin-header--fx-full .twin-header__thrusters polygon,
   .twin-header--fx-full .twin-header__ambient-spill,
   .twin-header--fx-full .twin-header__core-bloom,
-  .twin-header__energy-pulse,
   .twin-header__pod-sheen {
     animation: none;
   }
 
   .twin-header__scan-trace,
-  .twin-header__energy-pulse,
   .twin-header__pod-sheen {
     display: none;
   }
@@ -2512,13 +2422,11 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__thrusters polygon,
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__ambient-spill,
 [data-twin-motion='reduced'] .twin-header--fx-full .twin-header__core-bloom,
-[data-twin-motion='reduced'] .twin-header__energy-pulse,
 [data-twin-motion='reduced'] .twin-header__pod-sheen {
   animation: none;
 }
 
 [data-twin-motion='reduced'] .twin-header__scan-trace,
-[data-twin-motion='reduced'] .twin-header__energy-pulse,
 [data-twin-motion='reduced'] .twin-header__pod-sheen {
   display: none;
 }

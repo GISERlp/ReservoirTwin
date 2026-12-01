@@ -11,7 +11,6 @@ import {
 } from '@twin-ui'
 
 const title = ref('黄河上游智慧水库数字孪生平台')
-const subtitle = ref('RESERVOIR TWIN · UPPER YELLOW RIVER')
 const showBrandMark = ref(true)
 const animated = ref(true)
 const compact = ref(false)
@@ -78,7 +77,6 @@ const liveCode = computed(() => {
     : ''
   return `<TwinHeader
   title="${title.value}"
-  subtitle="${subtitle.value}"
   variant="${selectedVariant.value}"
   fx="${fxMode.value}"
   timestamp="2026.12.01 11:00:00"
@@ -114,12 +112,8 @@ async function copyCode() {
     >
       <div class="controls-grid">
         <label class="ctrl-field">
-          <span>平台主标题</span>
+          <span>平台主标题（可直接修改中文内容）</span>
           <input v-model="title" type="text" class="hud-input twin-focus-ring" />
-        </label>
-        <label class="ctrl-field">
-          <span>副标题 / 英文标识</span>
-          <input v-model="subtitle" type="text" class="hud-input twin-focus-ring" />
         </label>
         <div class="ctrl-toggles">
           <button
@@ -223,7 +217,7 @@ async function copyCode() {
           <div class="header-card__title-line">
             <span class="header-card__code twin-tabular">{{ item.code }}</span>
             <span class="header-card__id twin-tabular">{{ item.id }}</span>
-            <strong>{{ item.name }} · {{ item.englishName }}</strong>
+            <strong>{{ item.name }}</strong>
             <TwinStatusTag
               :status="categoryTagStatus(item.category)"
               :label="categoryTagLabel(item.category)"
@@ -240,7 +234,6 @@ async function copyCode() {
         <div class="header-card__stage">
           <TwinHeader
             :title="title"
-            :subtitle="subtitle"
             :variant="item.id"
             :fx="fxMode"
             :timestamp="liveTimestamp"
@@ -324,7 +317,7 @@ async function copyCode() {
 
 .controls-grid {
   display: grid;
-  grid-template-columns: minmax(200px, 1fr) minmax(200px, 1fr) auto;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
   gap: 12px;
   align-items: end;
 }

@@ -86,7 +86,7 @@ describe('UI-02 TwinHeader Thirteen Monolithic 1:1 SVG Variants', () => {
     expect(wrapper.classes().includes('twin-header--centered')).toBe(expectCentered)
   })
 
-  it('switches fx levels cleanly across none, subtle (overhang + spill, no energy stream), and full', async () => {
+  it('switches fx levels cleanly across none, subtle, and full without bilingual subtitle by default', async () => {
     const wrapper = mount(TwinHeader, {
       props: {
         title: '黄河上游智慧水库数字孪生平台',
@@ -96,20 +96,21 @@ describe('UI-02 TwinHeader Thirteen Monolithic 1:1 SVG Variants', () => {
       },
     })
     expect(wrapper.attributes('data-header-fx')).toBe('none')
+    expect(wrapper.find('.twin-header__subtitle').exists()).toBe(false)
     expect(wrapper.classes()).not.toContain('twin-header--overhang')
     expect(wrapper.find('.twin-header__ambient-spill').exists()).toBe(false)
-    expect(wrapper.find('.twin-header__energy-pulse').exists()).toBe(false)
+    expect(wrapper.find('.twin-header__pod-sheen').exists()).toBe(false)
 
     await wrapper.setProps({ fx: 'subtle' })
     expect(wrapper.classes()).toContain('twin-header--overhang')
     expect(wrapper.find('.twin-header__ambient-spill').exists()).toBe(true)
-    expect(wrapper.find('.twin-header__energy-pulse').exists()).toBe(false)
+    expect(wrapper.find('.twin-header__pod-sheen').exists()).toBe(false)
 
     await wrapper.setProps({ fx: 'full' })
     expect(wrapper.classes()).toContain('twin-header--overhang')
     expect(wrapper.find('.twin-header__ambient-spill').exists()).toBe(true)
-    expect(wrapper.findAll('.twin-header__energy-pulse')).toHaveLength(4)
     expect(wrapper.find('.twin-header__pod-sheen').exists()).toBe(true)
+    expect(wrapper.find('.twin-header__energy-pulse').exists()).toBe(false)
   })
 })
 
