@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Box,
   Search,
-  SlidersHorizontal,
   Video,
   X,
 } from '@lucide/vue'
@@ -23,6 +22,7 @@ import {
   TwinPanel,
   TwinSegmented,
   TwinStatusTag,
+  TwinStyleScope,
   TwinTable,
   type TwinLayerItem,
   type TwinLegendItem,
@@ -39,7 +39,6 @@ import {
 
 const router = useRouter()
 const shellStore = useAppShellStore()
-const devStudioPath = import.meta.env.DEV ? '/dev/twin-ui' : ''
 
 const sceneRef = ref<InstanceType<typeof BusinessSceneStage> | null>(null)
 
@@ -152,31 +151,25 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
 </script>
 
 <template>
-  <TwinLayout
-    template="L01"
-    v-model:left-collapsed="shellStore.leftCollapsed"
-    v-model:right-collapsed="shellStore.rightCollapsed"
-  >
-    <!-- Global Industrial HUD Header -->
-    <template #header>
-      <TwinHeader
-        title="黄河上游智慧水库数字孪生平台"
-        subtitle="流域综合态势 · A01 双侧悬浮空间态势"
-        variant="wing-armada"
-        fx="subtle"
-        pulse-mode="single"
-        timestamp="2026.12.02 DEMO"
-        status="demo"
-        status-label="P2 业务框架"
-      >
-        <template v-if="devStudioPath" #actions>
-          <RouterLink :to="devStudioPath" class="hud-link-btn twin-focus-ring">
-            <SlidersHorizontal :size="14" aria-hidden="true" />
-            <span>Studio</span>
-          </RouterLink>
-        </template>
-      </TwinHeader>
-    </template>
+  <TwinStyleScope theme="industrial-hud" family="industrial-hud" density="comfortable" class="biz-scope-root">
+    <TwinLayout
+      template="L01"
+      v-model:left-collapsed="shellStore.leftCollapsed"
+      v-model:right-collapsed="shellStore.rightCollapsed"
+    >
+      <!-- Global Industrial HUD Header (H-11 telemetry-circuit + full fx + symmetric pulse) -->
+      <template #header>
+        <TwinHeader
+          title="黄河上游智慧水库数字孪生平台"
+          subtitle="流域综合态势 · A01 双侧悬浮空间态势"
+          variant="telemetry-circuit"
+          fx="full"
+          pulse-mode="symmetric"
+          timestamp="2026.12.02 DEMO"
+          status="demo"
+          status-label="P2 业务框架"
+        />
+      </template>
 
     <!-- Full-Bleed Business Scene Stage (Zero Studio Dependencies) -->
     <template #scene>
@@ -242,17 +235,17 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
       <TwinPanel
         title="水库群概况"
         subtitle="目录结构骨架（非实测统计）"
-        frame-style="P03"
-        title-style="T01"
+        variant="highlight"
+        collapsible
         badge="DEMO"
       >
-        <TwinMetricGrid :columns="2" :gap="8">
+        <TwinMetricGrid :columns="1" :gap="8">
           <TwinMetric
             label="梯级目录数"
             :value="coreCascadeReservoirs.length"
             unit="座"
             :precision="0"
-            display-style="compact"
+            variant="compact"
             demo
           />
           <TwinMetric
@@ -260,7 +253,7 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
             :value="null"
             unit="座"
             quality="missing"
-            display-style="compact"
+            variant="compact"
             observed-at="待 P6 接入"
           />
         </TwinMetricGrid>
@@ -273,8 +266,7 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
       <TwinPanel
         title="水库搜索与筛选"
         subtitle="单击选择联动点位与详情，不直接跳转"
-        frame-style="P01"
-        title-style="T01"
+        variant="standard"
         collapsible
       >
         <div class="search-stack">
@@ -335,8 +327,7 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
       <TwinPanel
         title="流域口径说明与图例"
         subtitle="严格数据边界声明"
-        frame-style="P07"
-        title-style="T04"
+        variant="structural"
         collapsible
       >
         <p class="scope-note">
@@ -358,8 +349,8 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
       <TwinPanel
         title="当前选中水库详情"
         subtitle="列表 / 点位 / 详情共享同一选中状态"
-        frame-style="P03"
-        title-style="T01"
+        variant="highlight"
+        collapsible
         data-testid="selected-reservoir-panel"
       >
         <template #extra>
@@ -405,20 +396,20 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
               </div>
             </dl>
 
-            <TwinMetricGrid :columns="2" :gap="8">
+            <TwinMetricGrid :columns="1" :gap="8">
               <TwinMetric
                 label="当前水位"
                 :value="null"
                 unit="m"
                 quality="missing"
-                display-style="compact"
+                variant="compact"
               />
               <TwinMetric
                 label="入/出库流量"
                 :value="null"
                 unit="m³/s"
                 quality="missing"
-                display-style="compact"
+                variant="compact"
               />
             </TwinMetricGrid>
           </template>
@@ -438,8 +429,7 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
       <TwinPanel
         title="梯级关系骨架"
         subtitle="上游 → 下游拓扑序列（点击切换选中）"
-        frame-style="P04"
-        title-style="T04"
+        variant="standard"
         collapsible
         data-testid="cascade-chain-panel"
       >
@@ -464,8 +454,7 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
       <TwinPanel
         title="单库模式快捷入口"
         subtitle="按指定业务模式直达单库（平级切换）"
-        frame-style="P01"
-        title-style="T01"
+        variant="structural"
         collapsible
       >
         <div class="mode-entry-grid">
@@ -497,29 +486,19 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
       </div>
     </template>
   </TwinLayout>
+  </TwinStyleScope>
 </template>
 
 <style scoped>
+.biz-scope-root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
 :deep(.twin-metric__head) {
   flex-wrap: wrap;
   row-gap: 3px;
-}
-
-.hud-link-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  font-size: 12px;
-  color: var(--twin-color-accent);
-  text-decoration: none;
-  background: rgba(0, 216, 255, 0.1);
-  border: 1px solid rgba(0, 216, 255, 0.5);
-  transition: background-color var(--twin-motion-hover) var(--twin-ease-hud);
-}
-
-.hud-link-btn:hover {
-  background: rgba(0, 216, 255, 0.22);
 }
 
 .overview-quick-popover {

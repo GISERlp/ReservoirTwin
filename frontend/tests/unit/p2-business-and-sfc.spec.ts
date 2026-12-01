@@ -29,7 +29,7 @@ describe('P2 TwinUI Enhancements & Theme Boundary', () => {
   it('supports showLeft/showRight props and raises toolbar when showTimeline is true on TwinLayout', () => {
     const wrapper = mount(TwinLayout, {
       props: {
-        template: 'L02',
+        template: 'L04',
         showLeft: false,
         showRight: true,
         showTimeline: true,
@@ -37,6 +37,7 @@ describe('P2 TwinUI Enhancements & Theme Boundary', () => {
       slots: {
         header: '<div>HDR</div>',
         scene: '<div>SCN</div>',
+        'video-float': '<div data-testid="unit-video-float">FLOAT_MEDIA</div>',
         toolbar: '<div>TLB</div>',
         left: '<div>L</div>',
         right: '<div>R</div>',
@@ -46,8 +47,25 @@ describe('P2 TwinUI Enhancements & Theme Boundary', () => {
 
     expect(wrapper.find('.twin-layout__sidebar--left').exists()).toBe(false)
     expect(wrapper.find('.twin-layout__sidebar--right').exists()).toBe(true)
+    expect(wrapper.find('.twin-layout__video-float [data-testid="unit-video-float"]').exists()).toBe(true)
     expect(wrapper.find('.twin-layout__toolbar--raised').exists()).toBe(true)
     expect(wrapper.find('.twin-layout__timeline-dock').exists()).toBe(true)
+  })
+
+  it('supports telemetry-circuit full/symmetric header attributes used in formal views', () => {
+    const header = mount(TwinHeader, {
+      props: {
+        title: '黄河上游智慧水库数字孪生平台',
+        variant: 'telemetry-circuit',
+        fx: 'full',
+        pulseMode: 'symmetric',
+        status: 'demo',
+        statusLabel: 'P2',
+      },
+    })
+    expect(header.attributes('data-header-variant')).toBe('telemetry-circuit')
+    expect(header.attributes('data-header-fx')).toBe('full')
+    expect(header.attributes('data-header-pulse')).toBe('symmetric')
   })
 
   it('renders custom testId on TwinModuleSwitcher options and emits updates', async () => {

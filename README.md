@@ -13,11 +13,12 @@
   - 完全独立的浅色科研与 GIS 工作台设计语言（`scientific-pro-blue`，WCAG AA ≥ 4.5:1 强调色校验），与工业系列各自独立存储主题与预览作用域。
   - 2 套科研与监测 ECharts 视觉方案：`Scientific Visualization` 与 `Professional Monitoring`。
 
-## 核心业务路由与开发者中心
+## 核心业务路由与独立开发者中心（双进程彻底拆分）
 
-- `/overview`：流域综合态势（基于 `TwinLayout` `L01` / `A01`，含水库群概况、检索/筛选列表、中央空间场景与点位联动、水库详情与梯级骨架、单一底图图层入口）
-- `/reservoir/:reservoirId`：单体水库数字孪生（基于 `TwinLayout` `L02` / `A02`，支持 `mode=monitor|video|simulation` 平级模式切换与 `scene=reservoir|engineering` 独立空间场景切换，切换业务模式不重建中央场景）
-- `/dev/twin-ui`（仅开发环境 `import.meta.env.DEV`）：**TwinUI Studio** 双系列组件资源中心（网站壳层与交互控件固定纯白风格、支持全局搜索 `Ctrl+K`、交互参数实时同步 Vue SFC、单图案例与独立主题工坊；生产构建 100% 自动剔除）
+- **正式业务端（默认 `:5173`，`npm run dev` / `npm run dev:app`）**：仅挂载两条正式业务主路由，严格锁定 `Industrial HUD` 深色系列（`H-11 telemetry-circuit` 顶栏、`full` 光效、`symmetric` 脉冲），不包含 Studio 路由，并自动清理或屏蔽旧版 `localStorage` 中的浅色主题污染：
+  - `/overview`：流域综合态势（基于 `TwinLayout` `L01` / `A01`，含水库群概况、检索/筛选列表、中央空间场景与点位联动、水库详情与梯级骨架、单一底图图层入口）
+  - `/reservoir/:reservoirId`：单体水库数字孪生（基于 `TwinLayout` `L04` / `A02` 原生 `#video-float` 悬浮窗支持，支持 `mode=monitor|video|simulation` 平级模式切换与 `scene=reservoir|engineering` 独立空间场景切换，切换业务模式不重建中央场景）
+- **组件资源中心（独立进程 `:5174`，`npm run dev:studio`）**：仅运行 `/dev/twin-ui` **TwinUI Studio** 双系列开发者中心（网站壳层与交互控件固定纯白风格、全局搜索 `Ctrl+K`、Vue SFC 源码同步、单图案例与独立主题工坊），与业务端进程彻底分离，生产构建 100% 自动剔除。
 
 ## 目录结构
 
@@ -47,7 +48,8 @@ ReservoirTwin/
 ```bash
 cd frontend
 npm ci
-npm run dev                  # 启动开发服务（业务路由 + /dev/twin-ui Studio）
+npm run dev                  # 独立启动 ReservoirTwin 正式业务端 (:5173，不含 Studio)
+npm run dev:studio           # 独立启动 TwinUI Studio 组件资源中心 (:5174)
 npm run typecheck            # vue-tsc 类型检查
 npm run test                 # Vitest 单元测试与组件运行时验证
 npm run build                # 生产构建（自动排除 /dev/twin-ui Studio）

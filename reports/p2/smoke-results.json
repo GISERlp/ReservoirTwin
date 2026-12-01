@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-12-01T20:00:49.561Z",
+  "executedAt": "2026-12-01T20:39:43.302Z",
   "checks": [
     {
       "name": "prod-bundle-excludes-studio-strings",
@@ -9,7 +9,7 @@
     {
       "name": "interactive-walkthrough-video",
       "status": "PASS",
-      "detail": "Recorded 334 CDP screencast frames -> D:\\a_lp\\ReservoirTwin\\reports\\p2\\p2_interaction_walkthrough.webm (2606267 bytes)."
+      "detail": "Recorded 345 CDP screencast frames -> D:\\a_lp\\ReservoirTwin\\reports\\p2\\p2_interaction_walkthrough.webm (3879984 bytes)."
     },
     {
       "name": "overview-sync-layers-pick-empty-state",
@@ -37,9 +37,9 @@
       "detail": "1366x768..3840x2160 zero overflow, >=50% center, zero header/timeline overlap."
     },
     {
-      "name": "studio-theme-isolation",
+      "name": "dual-process-isolation-and-theme-lock",
       "status": "PASS",
-      "detail": "Visiting Studio never pollutes Industrial HUD tokens on /overview."
+      "detail": "Verified app process rejects /dev/twin-ui, Studio runs on isolated process, and dark Industrial HUD is locked."
     },
     {
       "name": "prod-preview-redirect",
@@ -50,6 +50,7 @@
   "screenshots": [
     "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_overview_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_reservoir_monitor_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_reservoir_video_float_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_reservoir_video_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_reservoir_simulation_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p2\\screenshots\\p2_reservoir_invalid_id_1920x1080.png",

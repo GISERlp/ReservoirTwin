@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type RouteComponent, type RouteRecordRaw } from 'vue-router'
+import { INDUSTRIAL_HUD_TOKENS, applyTwinThemeToDom } from '@twin-ui'
 
 export function createDevStudioRoute(studioLoader: () => Promise<RouteComponent>): RouteRecordRaw {
   return {
@@ -57,16 +58,40 @@ export function createAppRoutes(extraRoutes: RouteRecordRaw[] = []): RouteRecord
   ]
 }
 
-// Static import.meta.env.DEV guard guarantees Rollup completely eliminates playground route & code in production builds.
-const appRoutes = createAppRoutes(
-  import.meta.env.DEV
-    ? createDevStudioRoutes(() => import('@/playground/TwinUiStudioView.vue'))
-    : [],
-)
+function buildRuntimeRoutes(): RouteRecordRaw[] {
+  if (import.meta.env.DEV && __APP_RUNTIME_TARGET__ === 'studio') {
+    const studioRoutes = createDevStudioRoutes(() => import('@/playground/TwinUiStudioView.vue'))
+    return [
+      {
+        path: '/',
+        redirect: '/dev/twin-ui',
+      },
+      ...studioRoutes,
+      {
+        path: '/:pathMatch(.*)*',
+        redirect: '/dev/twin-ui',
+      },
+    ]
+  }
+
+  // Dedicated app process (--mode app) & production build strictly exclude all Studio routes.
+  // Plain `vite` (--mode development / 'combined') mounts both so legacy single-server smoke tests pass.
+  if (import.meta.env.DEV && __APP_RUNTIME_TARGET__ === 'combined') {
+    return createAppRoutes(createDevStudioRoutes(() => import('@/playground/TwinUiStudioView.vue')))
+  }
+
+  return createAppRoutes([])
+}
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: appRoutes,
+  routes: buildRuntimeRoutes(),
+})
+
+router.beforeEach((to) => {
+  if (!to.meta?.devOnly) {
+    applyTwinThemeToDom(INDUSTRIAL_HUD_TOKENS, 'comfortable')
+  }
 })
 
 router.afterEach((to) => {

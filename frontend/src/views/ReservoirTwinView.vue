@@ -12,7 +12,6 @@ import {
   Play,
   RotateCcw,
   Search,
-  SlidersHorizontal,
   Square,
   Video,
   X,
@@ -35,6 +34,7 @@ import {
   TwinSelect,
   TwinSlider,
   TwinStatusTag,
+  TwinStyleScope,
   TwinSwitch,
   TwinTable,
   TwinTimeController,
@@ -61,7 +61,6 @@ import {
 const route = useRoute()
 const router = useRouter()
 const shellStore = useAppShellStore()
-const devStudioPath = import.meta.env.DEV ? '/dev/twin-ui' : ''
 
 const sceneRef = ref<InstanceType<typeof BusinessSceneStage> | null>(null)
 const layerPopoverOpen = ref(false)
@@ -260,6 +259,15 @@ const showBottomTimeline = computed(() =>
   ),
 )
 
+const showVideoFloat = computed(() =>
+  Boolean(
+    reservoir.value?.hasData &&
+      activeMode.value === 'video' &&
+      shellStore.videoPresentation === 'float' &&
+      selectedCamera.value,
+  ),
+)
+
 const sceneFeatures = computed<SceneFeatureItem[]>(() => {
   const res = reservoir.value
   if (!res || !res.hasData) return []
@@ -442,15 +450,16 @@ function handleSimReset() {
 </script>
 
 <template>
+  <TwinStyleScope theme="industrial-hud" family="industrial-hud" density="comfortable" class="biz-scope-root">
   <TwinLayout
-    template="L02"
+    template="L04"
     v-model:left-collapsed="shellStore.reservoirLeftCollapsed"
     v-model:right-collapsed="shellStore.reservoirRightCollapsed"
     :show-left="Boolean(reservoir)"
     :show-right="Boolean(reservoir)"
     :show-timeline="showBottomTimeline"
   >
-    <!-- Global Header Bar with Back to Overview + Reservoir Switcher -->
+    <!-- Global Header Bar (H-11 telemetry-circuit + full fx + symmetric pulse; Studio runs in :5174) -->
     <template #header>
       <TwinHeader
         title="黄河上游智慧水库数字孪生平台"
@@ -459,9 +468,9 @@ function handleSimReset() {
             ? `${reservoir.name} · ${modeMeta[activeMode].label} · ${sceneMeta[activeScene].short}`
             : '无效水库标识 · 参数保护'
         "
-        variant="wing-armada"
-        fx="subtle"
-        pulse-mode="single"
+        variant="telemetry-circuit"
+        fx="full"
+        pulse-mode="symmetric"
         timestamp="2026.12.02 DEMO"
         :status="reservoir ? (reservoir.hasData ? 'demo' : 'unknown') : 'danger'"
         :status-label="reservoir ? (reservoir.hasData ? 'P2 单库孪生' : '空态站点') : '路由参数异常'"
@@ -488,13 +497,6 @@ function handleSimReset() {
             />
           </div>
         </template>
-
-        <template v-if="devStudioPath" #actions>
-          <RouterLink :to="devStudioPath" class="hud-link-btn twin-focus-ring">
-            <SlidersHorizontal :size="14" aria-hidden="true" />
-            <span>Studio</span>
-          </RouterLink>
-        </template>
       </TwinHeader>
     </template>
 
@@ -504,8 +506,7 @@ function handleSimReset() {
         <TwinPanel
           title="未找到目标水库标识"
           subtitle="路由参数保护与恢复入口"
-          frame-style="P03"
-          title-style="T01"
+          variant="highlight"
           badge="BLOCKED"
           class="invalid-id-card"
         >
@@ -562,45 +563,6 @@ function handleSimReset() {
         />
       </div>
 
-      <!-- Video Mode Floating Read-Only Player Placeholder (Default Paused) -->
-      <div
-        v-if="activeMode === 'video' && shellStore.videoPresentation === 'float' && selectedCamera"
-        class="video-float-wrap"
-        data-testid="video-float-player"
-      >
-        <TwinPanel
-          :title="selectedCamera.name"
-          :subtitle="`${selectedCamera.groupLabel} · 只读播放框架`"
-          frame-style="P03"
-          title-style="T01"
-          badge="READ-ONLY"
-        >
-          <template #extra>
-            <TwinStatusTag :status="selectedCamera.status" :label="selectedCamera.statusLabel" compact />
-          </template>
-          <div class="video-placeholder-frame" :class="{ 'video-placeholder-frame--active': shellStore.videoPlaying }">
-            <Video :size="24" color="#00D8FF" aria-hidden="true" />
-            <strong>{{ shellStore.videoPlaying ? '框架预检激活态（无实时视频流）' : '只读播放框架（默认暂停）' }}</strong>
-            <span class="scope-note">不含 AI 识别、云台 PTZ 或本地录像功能；流地址待 P5/P6 接入。</span>
-          </div>
-          <div class="video-player-actions">
-            <TwinButton
-              size="sm"
-              :variant="shellStore.videoPlaying ? 'wireframe' : 'chamfer'"
-              data-testid="video-play-toggle"
-              @click="shellStore.videoPlaying = !shellStore.videoPlaying"
-            >
-              <template #icon>
-                <Pause v-if="shellStore.videoPlaying" :size="13" />
-                <Play v-else :size="13" />
-              </template>
-              {{ shellStore.videoPlaying ? '暂停占位预览' : '预览播放状态' }}
-            </TwinButton>
-            <span class="scope-note twin-tabular">{{ selectedCamera.resolutionLabel }}</span>
-          </div>
-        </TwinPanel>
-      </div>
-
       <!-- Video Mode Non-Destructive Grid Overlay (Central Scene Remains Mounted Underneath) -->
       <div
         v-if="activeMode === 'video' && (shellStore.videoPresentation === 'grid-2x2' || shellStore.videoPresentation === 'grid-3x2')"
@@ -640,6 +602,41 @@ function handleSimReset() {
           </TwinPanel>
         </div>
       </div>
+    </template>
+
+    <!-- L04 Native Floating Media Window Slot (Video Mode Float Presentation) -->
+    <template v-if="showVideoFloat" #video-float>
+      <TwinPanel
+        :title="selectedCamera!.name"
+        :subtitle="`${selectedCamera!.groupLabel} · L04 悬浮媒体窗（只读）`"
+        variant="highlight"
+        badge="READ-ONLY"
+        data-testid="video-float-player"
+      >
+        <template #extra>
+          <TwinStatusTag :status="selectedCamera!.status" :label="selectedCamera!.statusLabel" compact />
+        </template>
+        <div class="video-placeholder-frame" :class="{ 'video-placeholder-frame--active': shellStore.videoPlaying }">
+          <Video :size="24" color="#00D8FF" aria-hidden="true" />
+          <strong>{{ shellStore.videoPlaying ? '框架预检激活态（无实时视频流）' : '只读播放框架（默认暂停）' }}</strong>
+          <span class="scope-note">不含 AI 识别、云台 PTZ 或本地录像功能；流地址待 P5/P6 接入。</span>
+        </div>
+        <div class="video-player-actions">
+          <TwinButton
+            size="sm"
+            :variant="shellStore.videoPlaying ? 'wireframe' : 'chamfer'"
+            data-testid="video-play-toggle"
+            @click="shellStore.videoPlaying = !shellStore.videoPlaying"
+          >
+            <template #icon>
+              <Pause v-if="shellStore.videoPlaying" :size="13" />
+              <Play v-else :size="13" />
+            </template>
+            {{ shellStore.videoPlaying ? '暂停占位预览' : '预览播放状态' }}
+          </TwinButton>
+          <span class="scope-note twin-tabular">{{ selectedCamera!.resolutionLabel }}</span>
+        </div>
+      </TwinPanel>
     </template>
 
     <!-- Map Toolbar + Single Layer Control Entry -->
@@ -684,8 +681,7 @@ function handleSimReset() {
         v-if="!reservoir.hasData"
         title="站点暂无接入数据（空态保护）"
         subtitle="严格不以零值或他库数据替代"
-        frame-style="P03"
-        title-style="T01"
+        variant="highlight"
         badge="EMPTY"
         data-testid="reservoir-empty-data-panel"
       >
@@ -694,8 +690,8 @@ function handleSimReset() {
           <p class="scope-note">{{ reservoir.note }}</p>
           <TwinDivider style-id="D01" />
           <TwinMetricGrid :columns="1" :gap="8">
-            <TwinMetric label="当前坝前水位" :value="null" unit="m" quality="missing" display-style="compact" />
-            <TwinMetric label="出入库流量" :value="null" unit="m³/s" quality="missing" display-style="compact" />
+            <TwinMetric label="当前坝前水位" :value="null" unit="m" quality="missing" variant="compact" />
+            <TwinMetric label="出入库流量" :value="null" unit="m³/s" quality="missing" variant="compact" />
           </TwinMetricGrid>
         </div>
       </TwinPanel>
@@ -705,17 +701,17 @@ function handleSimReset() {
         <TwinPanel
           title="单库工程概况与核心水情"
           subtitle="缺失项统一显式标注“— / 待接入”"
-          frame-style="P03"
-          title-style="T01"
+          variant="highlight"
+          collapsible
           badge="DEMO"
         >
-          <TwinMetricGrid :columns="2" :gap="8">
+          <TwinMetricGrid :columns="1" :gap="8">
             <TwinMetric
               label="当前水位"
               :value="null"
               unit="m"
               quality="missing"
-              display-style="compact"
+              variant="compact"
               observed-at="待 P6 接入"
             />
             <TwinMetric
@@ -723,7 +719,7 @@ function handleSimReset() {
               :value="null"
               unit="m³/s"
               quality="missing"
-              display-style="compact"
+              variant="compact"
               observed-at="待 P6 接入"
             />
           </TwinMetricGrid>
@@ -749,8 +745,7 @@ function handleSimReset() {
         <TwinPanel
           title="水位与出入流时序占位"
           subtitle="DEMO 示例过程（含缺失断点 · 非实测）"
-          frame-style="P01"
-          title-style="T01"
+          variant="standard"
           collapsible
         >
           <TwinChart
@@ -772,8 +767,7 @@ function handleSimReset() {
         <TwinPanel
           title="单库监测图例"
           subtitle="空间要素标识说明"
-          frame-style="P07"
-          title-style="T04"
+          variant="structural"
           collapsible
         >
           <TwinLegend :items="RESERVOIR_LEGEND_ITEMS" :columns="2" compact />
@@ -785,8 +779,8 @@ function handleSimReset() {
         <TwinPanel
           title="摄像头检索与分区列表"
           subtitle="点击列表联动高亮场景点位与只读窗"
-          frame-style="P03"
-          title-style="T01"
+          variant="highlight"
+          collapsible
           badge="READ-ONLY"
         >
           <div class="search-stack">
@@ -849,8 +843,8 @@ function handleSimReset() {
         <TwinPanel
           title="虚拟仿真初始快照与参数设定"
           subtitle="严格隔离真实监测 · 非水动力预测"
-          frame-style="P03"
-          title-style="T01"
+          variant="highlight"
+          collapsible
           badge="DEMO"
           data-testid="sim-snapshot-panel"
         >
@@ -922,8 +916,7 @@ function handleSimReset() {
       <TwinPanel
         title="平级业务模式切换"
         subtitle="切换模式不卸载中央空间场景"
-        frame-style="P03"
-        title-style="T01"
+        variant="highlight"
         class="mode-panel-card"
       >
         <TwinModuleSwitcher
@@ -941,8 +934,7 @@ function handleSimReset() {
         v-if="!reservoir.hasData"
         title="暂无接入设备与媒体目录"
         subtitle="空态验证保护"
-        frame-style="P01"
-        title-style="T01"
+        variant="structural"
       >
         <p class="scope-note">
           当前选定站点（{{ reservoir.code }}）尚未对接测站、监控与仿真初始化参数，面板明确保持空态提示，禁止自动跳转或使用模拟数值充当实测。
@@ -954,8 +946,7 @@ function handleSimReset() {
         <TwinPanel
           title="监测站点与工程设施骨架"
           subtitle="点击测点联动场景焦点（禁止虚构在线状态）"
-          frame-style="P01"
-          title-style="T01"
+          variant="standard"
           collapsible
         >
           <TwinTable
@@ -1008,8 +999,7 @@ function handleSimReset() {
         <TwinPanel
           title="视频展示形式（非破坏性叠层）"
           subtitle="多画面叠层时中央三维/地形画布保持挂载"
-          frame-style="P01"
-          title-style="T01"
+          variant="standard"
           collapsible
         >
           <TwinSegmented
@@ -1044,8 +1034,7 @@ function handleSimReset() {
         <TwinPanel
           title="基准实测 vs 虚拟参数对照"
           subtitle="实测待接入与虚拟设定严格分列"
-          frame-style="P04"
-          title-style="T04"
+          variant="structural"
           collapsible
         >
           <dl class="kv-list">
@@ -1069,8 +1058,7 @@ function handleSimReset() {
         <TwinPanel
           title="仿真播放控制与边界声明"
           subtitle="联动底部相对仿真时间轴（T+00:00:00）"
-          frame-style="P01"
-          title-style="T01"
+          variant="standard"
           collapsible
         >
           <div class="sim-controls-row">
@@ -1155,9 +1143,16 @@ function handleSimReset() {
       />
     </template>
   </TwinLayout>
+  </TwinStyleScope>
 </template>
 
 <style scoped>
+.biz-scope-root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
 :deep(.twin-metric__head) {
   flex-wrap: wrap;
   row-gap: 3px;
@@ -1192,26 +1187,9 @@ function handleSimReset() {
   }
 }
 
-.hud-link-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  font-size: 12px;
-  color: var(--twin-color-accent);
-  text-decoration: none;
-  background: rgba(0, 216, 255, 0.1);
-  border: 1px solid rgba(0, 216, 255, 0.5);
-  transition: background-color var(--twin-motion-hover) var(--twin-ease-hud);
-}
-
-.hud-link-btn:hover {
-  background: rgba(0, 216, 255, 0.22);
-}
-
 .header-select-wrap {
-  width: 158px;
-  max-width: 158px;
+  width: 144px;
+  max-width: 144px;
   flex-shrink: 1;
 }
 
@@ -1223,14 +1201,6 @@ function handleSimReset() {
   position: absolute;
   left: calc(var(--twin-gap) + var(--twin-sidebar-width) + 22px);
   bottom: calc(var(--twin-gap) + 74px);
-  pointer-events: auto;
-}
-
-.video-float-wrap {
-  position: absolute;
-  left: calc(var(--twin-gap) + var(--twin-sidebar-width) + 26px);
-  top: 20px;
-  width: min(304px, calc(100vw - 2 * var(--twin-sidebar-width) - 80px));
   pointer-events: auto;
 }
 
@@ -1523,8 +1493,8 @@ function handleSimReset() {
 
 @media (max-width: 1440px) {
   .header-select-wrap {
-    width: 132px;
-    max-width: 132px;
+    width: 122px;
+    max-width: 122px;
   }
 
   .reservoir-quick-popover {

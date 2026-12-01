@@ -9,6 +9,8 @@ import {
 } from '@lucide/vue'
 import type { StudioCategoryId, StudioFamilyId } from '../catalog/types'
 
+const isStandaloneStudio = __APP_RUNTIME_TARGET__ === 'studio'
+
 export interface StudioTopNavProps {
   family: StudioFamilyId
   activeCategory: StudioCategoryId
@@ -152,7 +154,20 @@ const topLinks: { id: StudioCategoryId; label: string; match: (cat: StudioCatego
           <span class="docs-tool-btn__label">{{ backdropLabel }}</span>
         </button>
 
+        <a
+          v-if="isStandaloneStudio"
+          href="http://127.0.0.1:5173/overview"
+          target="_blank"
+          rel="noopener"
+          class="docs-tool-btn docs-tool-btn--link"
+          data-testid="studio-overview-link"
+          title="在新窗口打开 ReservoirTwin 独立业务服务 (:5173)"
+        >
+          <ExternalLink :size="14" aria-hidden="true" />
+          <span>业务端 :5173</span>
+        </a>
         <RouterLink
+          v-else
           to="/overview"
           class="docs-tool-btn docs-tool-btn--link"
           data-testid="studio-overview-link"

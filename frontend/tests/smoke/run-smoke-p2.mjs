@@ -112,9 +112,11 @@ async function measureLayoutGeometry(page) {
 }
 
 async function run() {
-  const devPort = await getFreePort()
+  const appPort = await getFreePort()
+  const studioPort = await getFreePort()
   const previewPort = await getFreePort()
-  const devBaseUrl = `http://127.0.0.1:${devPort}`
+  const appBaseUrl = `http://127.0.0.1:${appPort}`
+  const studioBaseUrl = `http://127.0.0.1:${studioPort}`
   const previewBaseUrl = `http://127.0.0.1:${previewPort}`
 
   const results = {
@@ -126,7 +128,8 @@ async function run() {
     pageErrors: [],
   }
 
-  let devServer = null
+  let appServer = null
+  let studioServer = null
   let previewServer = null
   let browser = null
 
@@ -146,9 +149,13 @@ async function run() {
       detail: `Checked ${distJsFiles.length} built JS bundles; zero Studio leaks.`,
     })
 
-    devServer = await startViteServer(
-      ['--host', '127.0.0.1', '--port', String(devPort), '--strictPort'],
-      `${devBaseUrl}/overview`,
+    appServer = await startViteServer(
+      ['--mode', 'app', '--host', '127.0.0.1', '--port', String(appPort), '--strictPort'],
+      `${appBaseUrl}/overview`,
+    )
+    studioServer = await startViteServer(
+      ['--mode', 'studio', '--host', '127.0.0.1', '--port', String(studioPort), '--strictPort'],
+      `${studioBaseUrl}/dev/twin-ui`,
     )
     previewServer = await startViteServer(
       ['preview', '--host', '127.0.0.1', '--port', String(previewPort), '--strictPort'],
@@ -182,7 +189,7 @@ async function run() {
       everyNthFrame: 1,
     })
 
-    await vPage.goto(`${devBaseUrl}/overview`, { waitUntil: 'networkidle' })
+    await vPage.goto(`${appBaseUrl}/overview`, { waitUntil: 'networkidle' })
     await vPage.waitForSelector('[data-testid="basin-reservoir-table"]')
     await vPage.fill('[data-testid="basin-search-input"]', '拉西瓦')
     await vPage.waitForTimeout(300)
@@ -260,9 +267,48 @@ async function run() {
     })
     page.on('pageerror', (err) => results.pageErrors.push(err.message))
 
-    // 2a. Basin overview (/overview): L01 + sync without navigation + empty-data + zoom + layers
-    await page.goto(`${devBaseUrl}/overview`, { waitUntil: 'networkidle' })
+    // 2a. Basin overview (/overview): pre-seed poisoned localStorage + L01 + H-11 telemetry-circuit + sync/zoom/layers
+    await page.goto(`${appBaseUrl}/overview`, { waitUntil: 'networkidle' })
+    await page.evaluate(() => {
+      window.localStorage.setItem('twin-ui-style-config-v1', JSON.stringify({ theme: 'light-glass' }))
+      window.localStorage.setItem(
+        'twin-ui-style-config-v2',
+        JSON.stringify({ version: 2, family: 'scientific-pro', theme: 'scientific-pro-blue' }),
+      )
+    })
+    await page.reload({ waitUntil: 'networkidle' })
     await page.waitForSelector('.twin-layout[data-layout-template="L01"]')
+
+    const overviewThemeAndHeader = await page.evaluate(() => {
+      const root = document.documentElement
+      const cs = getComputedStyle(root)
+      const hdr = document.querySelector('.twin-header')
+      return {
+        theme: root.getAttribute('data-twin-theme'),
+        mode: root.getAttribute('data-twin-mode'),
+        family: root.getAttribute('data-twin-family'),
+        canvas: cs.getPropertyValue('--twin-color-canvas').trim().toLowerCase(),
+        accent: cs.getPropertyValue('--twin-color-accent').trim().toLowerCase(),
+        headerVariant: hdr?.getAttribute('data-header-variant'),
+        headerFx: hdr?.getAttribute('data-header-fx'),
+        headerPulse: hdr?.getAttribute('data-header-pulse'),
+        hasStudioText: /studio/i.test(hdr?.textContent ?? ''),
+      }
+    })
+    assert(
+      overviewThemeAndHeader.theme === 'industrial-hud' &&
+        overviewThemeAndHeader.mode === 'dark' &&
+        overviewThemeAndHeader.canvas === '#0b1220' &&
+        overviewThemeAndHeader.accent === '#00d8ff',
+      `Stale localStorage leaked light theme into /overview: ${JSON.stringify(overviewThemeAndHeader)}`,
+    )
+    assert(
+      overviewThemeAndHeader.headerVariant === 'telemetry-circuit' &&
+        overviewThemeAndHeader.headerFx === 'full' &&
+        overviewThemeAndHeader.headerPulse === 'symmetric' &&
+        !overviewThemeAndHeader.hasStudioText,
+      `Header mismatch or Studio link leaked into /overview: ${JSON.stringify(overviewThemeAndHeader)}`,
+    )
 
     await page.locator('[data-testid="basin-reservoir-table"] tbody tr:has-text("拉西瓦")').click()
     assert(new URL(page.url()).pathname === '/overview', 'Table click must NOT leave /overview')
@@ -308,13 +354,29 @@ async function run() {
       detail: 'List <-> marker <-> right detail sync without navigation, empty-node warning, zoom, layer toggle & canvas pick verified.',
     })
 
-    // 2b. Enter /reservoir/demo-longyangxia -> L02 + persistent scene mount across modes/scenes
+    // 2b. Enter /reservoir/demo-longyangxia -> L04 + persistent scene mount across modes/scenes
     await page.click('[data-testid="enter-reservoir-btn"]')
     await page.waitForURL(/\/reservoir\/demo-longyangxia/)
-    await page.waitForSelector('.twin-layout[data-layout-template="L02"]')
+    await page.waitForSelector('.twin-layout[data-layout-template="L04"]')
     assert(
       (await page.locator('[data-testid="scene-canvas"]').getAttribute('data-scene-mount-count')) === '1',
       'Initial scene mount count != 1',
+    )
+    const resHdr = await page.evaluate(() => {
+      const hdr = document.querySelector('.twin-header')
+      return {
+        variant: hdr?.getAttribute('data-header-variant'),
+        fx: hdr?.getAttribute('data-header-fx'),
+        pulse: hdr?.getAttribute('data-header-pulse'),
+        hasStudioText: /studio/i.test(hdr?.textContent ?? ''),
+      }
+    })
+    assert(
+      resHdr.variant === 'telemetry-circuit' &&
+        resHdr.fx === 'full' &&
+        resHdr.pulse === 'symmetric' &&
+        !resHdr.hasStudioText,
+      `Reservoir header mismatch or Studio leaked: ${JSON.stringify(resHdr)}`,
     )
 
     // Monitor mode + history timeline toggle + station selection
@@ -326,10 +388,14 @@ async function run() {
     await page.screenshot({ path: mon1080 })
     results.screenshots.push(mon1080)
 
-    // Video mode + float player + 2x2 non-destructive overlay + zero AI/PTZ
+    // Video mode + L04 native #video-float slot + 2x2 non-destructive overlay + zero AI/PTZ
     await page.click('[data-testid="mode-tab-video"]')
     await page.waitForURL(/mode=video/)
-    await page.waitForSelector('[data-testid="video-float-player"]')
+    await page.waitForSelector('.twin-layout__video-float [data-testid="video-float-player"]')
+    await page.waitForTimeout(320)
+    const vidFloat1080 = path.join(screenshotDir, 'p2_reservoir_video_float_1920x1080.png')
+    await page.screenshot({ path: vidFloat1080 })
+    results.screenshots.push(vidFloat1080)
     const videoCardText = await page.locator('[data-testid="video-float-player"]').textContent()
     assert(!/PTZ控制面板|智能识别算法/.test(videoCardText ?? ''), 'Unauthorized AI/PTZ UI found in Video mode')
     await page.locator('[data-testid="video-presentation-segmented"] button:has-text("2×2")').click()
@@ -400,7 +466,7 @@ async function run() {
     await page.goForward()
     await page.waitForURL(/scene=engineering/)
 
-    await page.goto(`${devBaseUrl}/reservoir/demo-laxiwa?mode=simulation&scene=engineering`, {
+    await page.goto(`${appBaseUrl}/reservoir/demo-laxiwa?mode=simulation&scene=engineering`, {
       waitUntil: 'networkidle',
     })
     await page.reload({ waitUntil: 'networkidle' })
@@ -421,10 +487,10 @@ async function run() {
     })
 
     // 2d. Invalid reservoir ID recovery + empty-data single reservoir view
-    await page.goto(`${devBaseUrl}/reservoir/demo-empty-node?mode=monitor`, { waitUntil: 'networkidle' })
+    await page.goto(`${appBaseUrl}/reservoir/demo-empty-node?mode=monitor`, { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid="reservoir-empty-data-panel"]')
 
-    await page.goto(`${devBaseUrl}/reservoir/invalid-p2-id`, { waitUntil: 'networkidle' })
+    await page.goto(`${appBaseUrl}/reservoir/invalid-p2-id`, { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid="invalid-reservoir-state"]')
     assert((await page.locator('.twin-layout__sidebar').count()) === 0, 'Sidebars should hide on invalid ID')
     const invalid1080 = path.join(screenshotDir, 'p2_reservoir_invalid_id_1920x1080.png')
@@ -457,7 +523,7 @@ async function run() {
 
     // Check /reservoir/demo-longyangxia?mode=simulation&scene=reservoir at 1366x768 (header + timeline vs toolbar)
     await page.setViewportSize({ width: 1366, height: 768 })
-    await page.goto(`${devBaseUrl}/reservoir/demo-longyangxia?mode=simulation&scene=reservoir`, {
+    await page.goto(`${appBaseUrl}/reservoir/demo-longyangxia?mode=simulation&scene=reservoir`, {
       waitUntil: 'networkidle',
     })
     await page.waitForSelector('.twin-layout__timeline-dock')
@@ -487,23 +553,51 @@ async function run() {
       detail: '1366x768..3840x2160 zero overflow, >=50% center, zero header/timeline overlap.',
     })
 
-    // 4. Studio Scientific Pro theme isolation check
+    // 4. Process Isolation Verification: appServer rejects Studio; studioServer serves Studio independently
     await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.goto(`${devBaseUrl}/dev/twin-ui/themes`, { waitUntil: 'networkidle' })
-    await page.waitForSelector('[data-testid="twin-ui-studio"]')
-    await page.goto(`${devBaseUrl}/overview`, { waitUntil: 'networkidle' })
+    await page.goto(`${appBaseUrl}/dev/twin-ui`, { waitUntil: 'networkidle' })
+    await page.waitForSelector('.twin-layout[data-layout-template="L01"]')
+    assert(
+      new URL(page.url()).pathname === '/overview',
+      `Dedicated business app server (${appBaseUrl}) must not serve /dev/twin-ui (got ${page.url()})`,
+    )
+    assert(
+      (await page.locator('[data-testid="twin-ui-studio"]').count()) === 0,
+      'Studio DOM mounted inside dedicated business app server',
+    )
+
+    const studioPage = await context.newPage()
+    studioPage.on('console', (msg) => {
+      if (msg.type() === 'error') results.consoleErrors.push(`[studio] ${msg.text()}`)
+    })
+    studioPage.on('pageerror', (err) => results.pageErrors.push(`[studio] ${err.message}`))
+    await studioPage.goto(`${studioBaseUrl}/`, { waitUntil: 'networkidle' })
+    await studioPage.waitForSelector('[data-testid="twin-ui-studio"]')
+    assert(
+      new URL(studioPage.url()).pathname.startsWith('/dev/twin-ui'),
+      `Studio process did not redirect / -> /dev/twin-ui (got ${studioPage.url()})`,
+    )
+    const studioHref = await studioPage.locator('[data-testid="studio-overview-link"]').getAttribute('href')
+    assert(studioHref === 'http://127.0.0.1:5173/overview', `Unexpected Studio external app link: ${studioHref}`)
+    await studioPage.close()
+
+    await page.goto(`${appBaseUrl}/reservoir/demo-longyangxia?mode=monitor`, { waitUntil: 'networkidle' })
     const tokens = await page.evaluate(() => {
       const s = getComputedStyle(document.documentElement)
       return {
         canvas: s.getPropertyValue('--twin-color-canvas').trim().toLowerCase(),
         accent: s.getPropertyValue('--twin-color-accent').trim().toLowerCase(),
+        theme: document.documentElement.getAttribute('data-twin-theme'),
       }
     })
-    assert(tokens.canvas === '#0b1220' && tokens.accent === '#00d8ff', `Theme leaked to /overview: ${JSON.stringify(tokens)}`)
+    assert(
+      tokens.canvas === '#0b1220' && tokens.accent === '#00d8ff' && tokens.theme === 'industrial-hud',
+      `Business route polluted after Studio check: ${JSON.stringify(tokens)}`,
+    )
     results.checks.push({
-      name: 'studio-theme-isolation',
+      name: 'dual-process-isolation-and-theme-lock',
       status: 'PASS',
-      detail: 'Visiting Studio never pollutes Industrial HUD tokens on /overview.',
+      detail: 'Verified app process rejects /dev/twin-ui, Studio runs on isolated process, and dark Industrial HUD is locked.',
     })
 
     // 5. Production preview check
@@ -531,7 +625,8 @@ async function run() {
     console.table(results.checks)
   } finally {
     if (browser) await browser.close()
-    await stopProc(devServer?.proc)
+    await stopProc(appServer?.proc)
+    await stopProc(studioServer?.proc)
     await stopProc(previewServer?.proc)
   }
 }
