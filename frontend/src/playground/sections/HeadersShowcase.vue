@@ -388,16 +388,17 @@ async function copyCode() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 12px;
+  padding: 5px 11px;
   font-size: 12px;
   color: var(--twin-color-accent);
   background: linear-gradient(
     180deg,
-    rgba(var(--twin-color-accent-rgb), 0.16) 0%,
-    rgba(var(--twin-color-canvas-rgb), 0.72) 100%
+    rgba(var(--twin-color-accent-rgb), 0.14) 0%,
+    rgba(var(--twin-color-canvas-rgb), 0.62) 100%
   );
   border: 1px solid var(--twin-color-border-strong);
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  border-radius: 2px;
+  box-shadow: inset 2px 0 0 var(--twin-color-accent);
 }
 
 .demo-bridge-bay {

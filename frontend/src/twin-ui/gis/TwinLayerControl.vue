@@ -197,7 +197,13 @@ function toggleAll() {
 .twin-layers__item--checked {
   color: var(--twin-color-text);
   border-color: var(--twin-color-border-strong);
-  background: var(--twin-color-accent-soft);
+  background: linear-gradient(
+    90deg,
+    rgba(var(--twin-color-accent-rgb), 0.16) 0%,
+    rgba(var(--twin-color-accent-rgb), 0.04) 80%,
+    transparent 100%
+  );
+  box-shadow: inset 2px 0 0 var(--twin-color-accent);
 }
 
 .twin-layers__item--disabled {

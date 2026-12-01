@@ -279,11 +279,13 @@ function handleToggleCollapse() {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(var(--twin-color-panel-rgb), var(--panel-bg-alpha, 0.92)) 0%,
-    rgba(var(--twin-color-bg-rgb), var(--panel-bg-alpha, 0.94)) 100%
-  );
+  background:
+    radial-gradient(ellipse 68% 42% at 14% 0%, rgba(var(--twin-color-accent-rgb), 0.08), transparent 70%),
+    linear-gradient(
+      180deg,
+      rgba(var(--twin-color-panel-rgb), var(--panel-bg-alpha, 0.92)) 0%,
+      rgba(var(--twin-color-bg-rgb), var(--panel-bg-alpha, 0.94)) 100%
+    );
   backdrop-filter: blur(10px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   clip-path: polygon(
@@ -355,9 +357,14 @@ function handleToggleCollapse() {
   position: absolute;
   left: 14px;
   bottom: -1px;
-  width: 40px;
+  width: 72px;
   height: 2px;
-  background: var(--twin-color-accent);
+  background: linear-gradient(
+    90deg,
+    var(--twin-color-accent) 0%,
+    rgba(var(--twin-color-accent-rgb), 0.3) 65%,
+    transparent 100%
+  );
   pointer-events: none;
 }
 

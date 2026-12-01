@@ -163,12 +163,16 @@ const labelRef = toRef(props, 'label')
   gap: 8px;
   padding: 11px 12px;
   min-width: 0;
-  background: rgba(var(--twin-color-canvas-rgb), 0.62);
+  background:
+    radial-gradient(ellipse 70% 55% at 0% 0%, rgba(var(--twin-color-accent-rgb), 0.06), transparent 70%),
+    rgba(var(--twin-color-canvas-rgb), 0.62);
   border: 1px solid var(--twin-color-border-subtle);
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition:
     border-color var(--twin-motion-hover) var(--twin-ease-hud),
     background-color var(--twin-motion-hover) var(--twin-ease-hud),
+    box-shadow var(--twin-motion-hover) var(--twin-ease-hud),
     transform var(--twin-motion-hover) var(--twin-ease-hud);
 }
 

@@ -93,7 +93,8 @@ const iconComponent = computed(() => {
   color: var(--tag-color);
   background: var(--tag-bg);
   border: 1px solid var(--tag-border);
-  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px));
+  border-radius: 2px;
+  box-shadow: inset 2px 0 0 var(--tag-color);
   white-space: nowrap;
   user-select: none;
 }

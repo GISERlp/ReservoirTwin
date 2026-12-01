@@ -24,12 +24,16 @@
 
 ## 2. P1 交付清单
 
-### 2.1 UI-02 九款精密机甲顶栏（`headerVariants.ts` + `TwinHeader.vue`）
-彻底摒弃全宽拉伸 SVG 线框，改为 **“内容自适应拉丝金属主舱 + 两侧 1:1 非拉伸精密护肩 SVG + 连续导光翼轨 + 体积光晕”** 三段咬合结构，实现零畸变圆铆钉、零斜纹侵入、零接缝融合：
+### 2.1 UI-02 九款一体成型精密顶栏（`headerVariants.ts` + `TwinHeader.vue`）
+采用 **`ResizeObserver` 实测像素宽高 + 单张 1:1 像素坐标系 SVG（`viewBox="0 0 W H"`）** 一体绘制：彻底移除标题背后的矩形 `<div>` 发光背景，金属渐变、内凹底纹与底部径向体积光晕全部直接填充在连续多边形装甲轮廓内部，实现零接缝、零切边、零变形圆铆钉：
 - **6 款居中对称风格**（数学严格居中 `1fr auto 1fr`，实测 `reactor-spine delta = 0px`）：
   - `reactor-spine`（H-01 反应堆主脊，默认主推）、`crown-reactor`（H-02 冠顶反应舱，主推）、`command-console`（H-03 重装指挥台·1:1 真实立体圆铆钉斜角钢柱，主推）、`horizon-wings`（H-04 展翼流光轨·轻盈开放式航天导光翼，主推）、`matrix-beam`（H-05 矩阵光束·外置渐隐电平光柱）、`minimal-tactical`（H-06 极简战术细轨）。
 - **3 款左锚定与分栏桥风格**（均预留通用 `#center` 扩展槽，零硬编码越界业务菜单）：
   - `left-forge`（H-07 左锻造重甲，主推）、`chassis-bridge`（H-08 底盘桥分栏，主推）、`beacon-deck`（H-09 信标甲板）。
+
+### 2.1.1 全量基础组件细节微调
+- 统一排查并清除了 `TwinStatusTag`、`TwinMetric`、`TwinModuleSwitcher`、`TwinTimeController`、`TwinMapToolbar` 上因 CSS `clip-path` 截断 `1px` 边框造成的“缺角断边”现象，改为完整闭合细边框 + 左/底发光指示条 + 顶部微高光棱。
+- 为 `TwinPanel` 补充柔和顶左漫射光晕与渐变收尾标题光条；为 `TwinTable` 补充斑马行层次与选中行渐隐光带；为 `TwinLayerControl` 选中项增加左导光条渐变。
 
 ### 2.2 UI-07 ECharts 6 动态工业图表库（`C01`–`C16` 完整 16 类）
 - 覆盖 `docs/05_TWINUI_CATALOG.md` 第 5 节全表：`C01` 单系列时序线（末端雷达脉冲+警戒线）、`C02` 渐变面积极值标注、`C03` 多系列双轴对比、`C04` 工业直角渐变柱（错峰入场）、`C05` 切缝分段环形、`C06` 外置刻度分色仪表、`C07` 水平排行进度条、`C08` 微趋势 Sparkline、`C09` 时段强度热力矩阵、`C10` 降雨-径流倒置双轴组合、`C11` 分类堆叠柱、`C12` 三色阈值区间带、`C13` 动态涟漪散点（EffectScatter）、`C14` 阶跃工况状态线、`C15` 工业 LED 分段柱（PictorialBar）、`C16` 长时序 DataZoom 交互缩放窗。
@@ -55,7 +59,7 @@
 | `npm run typecheck` | **PASS (exit 0)** | `vue-tsc -b --noEmit` 零类型错误 |
 | `npm run test` | **PASS (exit 0)** | **64 / 64** 用例全部通过（架构隔离 3 + P0 基础 15 + P1 全量 46） |
 | `npm run build` | **PASS (exit 0)** | 生产 `dist/assets` 10 个产物，零 Studio/playground 泄漏 |
-| `npm run test:smoke:p1` | **PASS (exit 0)** | **9 / 9** 检查通过，19 张实拍截图，0 console/page error |
+| `npm run test:smoke:p1` | **PASS (exit 0)** | **9 / 9** 检查通过，21 张实拍截图（含 H-01/H-03 1:1 放大特写），0 console/page error |
 | `npm run test:smoke` | **PASS (exit 0)** | **10 / 10** P0 回归通过（1920/2560/3840/1366 与生产阻断 `/dev/twin-ui`） |
 | `npm run audit:licenses` | **PASS (exit 0)** | 200 个解析包（MIT 175 / ISC 9 / BlueOak 5 / Apache-2.0 4 / BSD 7），零 Copyleft |
 

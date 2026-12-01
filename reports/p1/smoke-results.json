@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-12-01T04:21:17.537Z",
+  "executedAt": "2026-12-01T06:06:22.011Z",
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "dpr": 1,
@@ -55,6 +55,8 @@
   ],
   "screenshots": [
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_headers_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_header_h01_closeup.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_header_h03_closeup.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_headers_left_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_theme_amber_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_theme_light_1920x1080.png",

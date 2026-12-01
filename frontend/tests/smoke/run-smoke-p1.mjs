@@ -159,6 +159,14 @@ async function run() {
     await page.screenshot({ path: headersPath })
     results.screenshots.push(headersPath)
 
+    // Tight 1:1 close-up screenshots of flagship headers to verify zero rectangular div seams
+    const h01Closeup = path.join(screenshotDir, 'p1_header_h01_closeup.png')
+    await page.locator('[data-testid="header-card-reactor-spine"] header').screenshot({ path: h01Closeup })
+    results.screenshots.push(h01Closeup)
+    const h03Closeup = path.join(screenshotDir, 'p1_header_h03_closeup.png')
+    await page.locator('[data-testid="header-card-command-console"] header').screenshot({ path: h03Closeup })
+    results.screenshots.push(h03Closeup)
+
     // Filter to left-anchored / split-bay 3 styles and screenshot
     await page.click('[data-testid="header-filter-left"]')
     await page.waitForTimeout(260)

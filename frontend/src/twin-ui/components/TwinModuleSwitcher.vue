@@ -170,12 +170,15 @@ onBeforeUnmount(() => {
   padding: 4px;
   background: rgba(var(--twin-color-bg-rgb), 0.88);
   border: 1px solid var(--twin-color-border-subtle);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   max-width: 100%;
 }
 
 .twin-switcher--dock {
-  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px);
   padding: 5px 10px;
+  border-color: var(--twin-color-border-strong);
+  backdrop-filter: blur(10px);
 }
 
 .twin-switcher--cards {
@@ -186,6 +189,7 @@ onBeforeUnmount(() => {
   padding: 0;
   background: transparent;
   border: 0;
+  box-shadow: none;
 }
 
 .twin-switcher__indicator {
@@ -196,7 +200,10 @@ onBeforeUnmount(() => {
   z-index: 0;
   background: var(--twin-color-accent-soft);
   border: 1px solid var(--twin-color-accent);
-  box-shadow: inset 0 -2px 0 var(--twin-color-accent);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 -2px 0 var(--twin-color-accent),
+    0 0 10px rgba(var(--twin-color-accent-rgb), 0.18);
   pointer-events: none;
   transition:
     transform var(--twin-motion-mode) var(--twin-ease-hud),
@@ -253,7 +260,8 @@ onBeforeUnmount(() => {
   padding: 11px 8px;
   background: rgba(var(--twin-color-canvas-rgb), 0.62);
   border-color: var(--twin-color-border-subtle);
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .twin-switcher--cards .twin-switcher__btn:hover:not(:disabled) {

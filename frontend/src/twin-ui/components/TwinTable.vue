@@ -228,12 +228,21 @@ function formatCell(value: unknown): string {
     box-shadow var(--twin-motion-hover) var(--twin-ease-hud);
 }
 
+.twin-table__row:nth-child(even) {
+  background: rgba(var(--twin-color-panel-rgb), 0.24);
+}
+
 .twin-table__row:hover {
-  background: rgba(var(--twin-color-accent-rgb), 0.08);
+  background: rgba(var(--twin-color-accent-rgb), 0.09);
 }
 
 .twin-table__row--selected {
-  background: rgba(var(--twin-color-accent-rgb), 0.16);
+  background: linear-gradient(
+    90deg,
+    rgba(var(--twin-color-accent-rgb), 0.18) 0%,
+    rgba(var(--twin-color-accent-rgb), 0.05) 75%,
+    transparent 100%
+  );
   box-shadow: inset 3px 0 0 var(--twin-color-accent);
 }
 

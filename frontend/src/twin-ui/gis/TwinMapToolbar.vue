@@ -89,7 +89,9 @@ function trigger(id: string) {
   gap: 4px;
   background: rgba(var(--twin-color-bg-rgb), 0.9);
   border: 1px solid var(--twin-color-border-subtle);
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(10px);
 }
 
 .twin-map-toolbar--vertical {

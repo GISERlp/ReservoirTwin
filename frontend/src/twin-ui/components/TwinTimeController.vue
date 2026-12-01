@@ -276,7 +276,9 @@ function cycleSpeed() {
   padding: 8px 12px;
   background: rgba(var(--twin-color-bg-rgb), 0.92);
   border: 1px solid var(--twin-color-border-subtle);
-  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(10px);
   width: 100%;
   min-width: 0;
 }
@@ -368,11 +370,13 @@ function cycleSpeed() {
 .twin-time__thumb {
   position: absolute;
   top: 50%;
-  width: 10px;
+  width: 11px;
   height: 16px;
   transform: translate(-50%, -50%);
   background: var(--twin-color-accent);
-  border: 1px solid var(--twin-color-text);
+  border: 1.5px solid var(--twin-color-text);
+  border-radius: 2px;
+  box-shadow: 0 0 10px rgba(var(--twin-color-accent-rgb), 0.72);
   pointer-events: none;
 }
 
