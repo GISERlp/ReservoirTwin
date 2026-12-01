@@ -36,6 +36,44 @@ export interface StudioApiSpec {
 }
 
 export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
+  scientific: {
+    component: 'ScientificHeader / TwinStyleScope / Scientific Pro SP-* Variants',
+    batch: 'P1.2A · SP',
+    reviewStatus: 'Candidate',
+    props: 'ScientificHeader(variant: SP-H01|SP-H02|SP-H03, contextLabel, showUtilityBand); TwinPanel(frameStyle: SP-P01..04, titleStyle: SP-T01..03, unit, updatedAt); TwinStyleScope(theme, family, density)',
+    events: 'TwinLayerControl: toggle / select; TwinMapToolbar: action; TwinTimeController: play/pause/seek',
+    slots: 'ScientificHeader: left, brand, center, actions, right, utility; TwinPanel: header, icon, extra, default, empty, footer',
+    propsTable: [
+      { name: 'variant (ScientificHeader)', type: "'SP-H01' | 'SP-H02' | 'SP-H03'", defaultVal: "'SP-H01'", desc: '左品牌科研顶栏 / 几何居中科研顶栏 / 对象上下文顶栏（零工业 SVG）' },
+      { name: 'frameStyle (TwinPanel)', type: "'SP-P01' | 'SP-P02' | 'SP-P03' | 'SP-P04'", defaultVal: "'SP-P01'", desc: '纯白卡片 / 无框分节 / 高不透明地图浮层 / 属性检视面板' },
+      { name: 'titleStyle (TwinPanel)', type: "'SP-T01' | 'SP-T02' | 'SP-T03'", defaultVal: "'SP-T01'", desc: '克制文本标题 / 短蓝强调底线 / 带单位时间戳元信息标题' },
+      { name: 'TwinStyleScope', type: 'theme, family, density', defaultVal: '—', desc: '容器级作用域隔离，支持同屏渲染不同设计体系且不泄漏 CSS/ECharts/Element Plus 弹层' },
+    ],
+    eventsTable: [
+      { name: 'select (TwinLayerControl)', payload: 'TwinLayerItem', desc: '图层行高亮选中，与 checkbox 可见性勾选解耦' },
+    ],
+    slotsTable: [
+      { name: 'utility (SP-H03)', desc: '独立可开关上下文工具带，仅渲染传入内容，绝不生成虚假菜单' },
+    ],
+    notes: [
+      'Scientific Pro 是平行于 Industrial HUD 的独立浅色科研设计语言，不采用机械装甲 SVG 变白方案。',
+      '默认中性灰画布 #F5F6F8 + 纯白表面 #FFFFFF + 1px #DDE2E8 边线 + #245DB5 克制深蓝交互（对比度 6.35:1），强调色修改经 WCAG AA ≥4.5:1 实时校验。',
+    ],
+    snippet: `<TwinStyleScope theme="scientific-pro-blue" family="scientific-pro">
+  <ScientificHeader
+    title="流域水文与生态数字孪生工作台"
+    variant="SP-H01"
+    timestamp="2026-12-01 10:40"
+    status="demo"
+    status-label="DEMO"
+  />
+  <TwinPanel title="断面水文指标" frame-style="SP-P01" title-style="SP-T03" unit="m" updated-at="10:40">
+    <TwinMetric label="示例断面水位" :value="2594.62" unit="m" demo />
+    <TwinDivider divider-style="SP-D01" label="过程趋势" />
+    <TwinChart kind="C01" height="200px" :data="hydroData" demo />
+  </TwinPanel>
+</TwinStyleScope>`,
+  },
   layouts: {
     component: 'TwinLayout',
     batch: 'UI-01',

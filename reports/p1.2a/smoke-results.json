@@ -1,0 +1,192 @@
+{
+  "executedAt": "2026-12-01T15:16:22.775Z",
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "platform": "Win32",
+    "dpr": 1,
+    "webgl2Supported": true,
+    "webglRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "checks": [
+    {
+      "name": "prod-bundle-excludes-studio-and-scientific-demo",
+      "status": "PASS",
+      "detail": "Checked 11 dist assets; zero Studio/demo chunks."
+    },
+    {
+      "name": "ab-light-comparison-same-data-isolated",
+      "status": "PASS",
+      "detail": "Verified isolated light-glass vs scientific-pro-blue scopes on identical data (0 SP industrial SVG frames)."
+    },
+    {
+      "name": "interactive-sp-l01-and-sp-l03-workbenches",
+      "status": "PASS",
+      "detail": "SP-L01 unobstructed center=59.3%, map pan/wheel zoom=1.25, SP-H02 delta=0.0px, SP-H03 utility band & SP-L03 verified."
+    },
+    {
+      "name": "sp-l01-four-resolutions-zero-overflow",
+      "status": "PASS",
+      "detail": "Zero horizontal overflow across 1366×768, 1920×1080, 2560×1440, and 3840×2160."
+    },
+    {
+      "name": "sp-headers-panels-titles-and-narrow-widths",
+      "status": "PASS",
+      "detail": "Verified SP-H01..03, SP-P01..04, SP-T01..03, SP-D01, and zero overflow across 240/280/320/360px widths."
+    },
+    {
+      "name": "sp-controls-charts-table-and-real-dom-contrast",
+      "status": "PASS",
+      "detail": "All 6 live rendered contrast checks PASS (>=4.5:1 text / >=3:1 border)."
+    },
+    {
+      "name": "sp-gis-timeline-spatial-and-registry",
+      "status": "PASS",
+      "detail": "Verified SP-G01–G05, SP-TL01, SP-S01 (light/dark strips), SP-FX01/02, and Candidate registry."
+    },
+    {
+      "name": "lifecycle-20x-stress-and-wcag-accent-guard",
+      "status": "PASS",
+      "detail": "20x family (1260ms), 20x chart (3558ms), 20x collapse (1011ms); post-stress FPS=144, longTasks=0."
+    },
+    {
+      "name": "simulated-high-dpi-1.5x-and-2x",
+      "status": "PASS",
+      "detail": "Simulated DPR 1.5 and 2.0 verified with crisp 1px borders and 0 overflow (physical HiDPI screen noted as NOT_RUN)."
+    }
+  ],
+  "contrastSamples": [
+    {
+      "name": "SP-B01 Primary Button Text",
+      "fg": "rgb(255, 255, 255)",
+      "bg": "rgb(36, 93, 181)",
+      "ratio": 6.35,
+      "target": 4.5,
+      "status": "PASS"
+    },
+    {
+      "name": "SP-B02 Outline Button Text",
+      "fg": "rgb(24, 34, 48)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.03,
+      "target": 4.5,
+      "status": "PASS"
+    },
+    {
+      "name": "SP-B02 Outline Border vs Surface",
+      "fg": "rgb(123, 135, 152)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 3.65,
+      "target": 3,
+      "status": "PASS"
+    },
+    {
+      "name": "SP-M01 Metric Core Value",
+      "fg": "rgb(24, 34, 48)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 16.03,
+      "target": 4.5,
+      "status": "PASS"
+    },
+    {
+      "name": "SP-M01 Metric Label",
+      "fg": "rgb(70, 84, 105)",
+      "bg": "rgb(255, 255, 255)",
+      "ratio": 7.69,
+      "target": 4.5,
+      "status": "PASS"
+    },
+    {
+      "name": "SP-TB01 Table Header Text",
+      "fg": "rgb(70, 84, 105)",
+      "bg": "rgb(248, 249, 251)",
+      "ratio": 7.3,
+      "target": 4.5,
+      "status": "PASS"
+    }
+  ],
+  "resolutions": [
+    {
+      "viewport": "1920x1080",
+      "horizontalOverflow": false,
+      "status": "PASS"
+    },
+    {
+      "viewport": "1366x768",
+      "horizontalOverflow": false,
+      "status": "PASS"
+    },
+    {
+      "viewport": "2560x1440",
+      "horizontalOverflow": false,
+      "status": "PASS"
+    },
+    {
+      "viewport": "3840x2160",
+      "horizontalOverflow": false,
+      "status": "PASS"
+    }
+  ],
+  "dpiChecks": [
+    {
+      "simulatedDpr": 1.5,
+      "measuredDpr": 1.5,
+      "horizontalOverflow": false,
+      "status": "PASS"
+    },
+    {
+      "simulatedDpr": 2,
+      "measuredDpr": 2,
+      "horizontalOverflow": false,
+      "status": "PASS"
+    }
+  ],
+  "performance": {
+    "workbenchBaseline": {
+      "fps": 144,
+      "frameCount": 174,
+      "maxFrameMs": 7.2,
+      "longTaskCount": 0,
+      "memory": {
+        "usedJSHeapMB": 30.79,
+        "totalJSHeapMB": 46.97
+      }
+    },
+    "postStress": {
+      "fps": 144,
+      "frameCount": 173,
+      "maxFrameMs": 7.1,
+      "longTaskCount": 0,
+      "memory": {
+        "usedJSHeapMB": 54.42,
+        "totalJSHeapMB": 108.36
+      }
+    },
+    "stressTimingsMs": {
+      "familyRoundTrip20x": 1260,
+      "chartMountUnmount20x": 3558,
+      "panelCollapse20x": 1011
+    },
+    "tenMinuteSoakTest": "NOT_RUN (interactive session; reproducible command documented)"
+  },
+  "screenshots": [
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_ab_split_lightmap_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_ab_split_darkmap_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_ab_toggle_scientific_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_ab_toggle_legacy_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_l01_h01_lightmap_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_l01_h02_centered_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_l01_h03_context_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_l01_darkmap_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_l03_single_rail_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_l01_fullscreen_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_l01_res_1366x768.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_l01_res_2560x1440.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_l01_res_3840x2160.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_surfaces_headers_panels_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_data_controls_charts_table_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_gis_timeline_spatial_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1.2a\\screenshots\\sp_dpr2_workbench_1440x900.png"
+  ],
+  "consoleErrors": [],
+  "pageErrors": []
+}

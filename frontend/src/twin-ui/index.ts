@@ -6,30 +6,56 @@
 export {
   INDUSTRIAL_HUD_TOKENS,
   TWIN_ACCENT_SWATCHES,
+  TWIN_ALL_THEME_LIST,
   TWIN_GEOMETRY_PRESETS,
+  TWIN_SCIENTIFIC_THEME_LIST,
   TWIN_THEME_LIST,
   TWIN_THEME_PRESETS,
   hexToRgbTriplet,
   tokensToCssVars,
 } from './themes/tokens'
 export type {
+  TwinDensity,
   TwinDesignTokens,
   TwinGeometryPreset,
   TwinPanelVariant,
   TwinStatusKind,
+  TwinStyleFamily,
   TwinThemeName,
 } from './themes/tokens'
 
 export {
+  SCIENTIFIC_PRO_ACCENT_SWATCHES,
+  SCIENTIFIC_PRO_BLUE_TOKENS,
+  SCIENTIFIC_PRO_CHART_PALETTE,
+  SCIENTIFIC_PRO_SCHEMA,
+  computeContrastRatio,
+  evaluateAccentContrast,
+  relativeLuminance,
+  scientificProTokensToCssVars,
+} from './themes/scientific-pro.tokens'
+export type {
+  AccentContrastEvaluation,
+  ScientificProSemanticColors,
+} from './themes/scientific-pro.tokens'
+
+export {
+  TWIN_STYLE_SCOPE_KEY,
   applyTwinThemeToDom,
   initTwinThemeFromStorage,
+  provideTwinStyleScope,
   resetTwinTheme,
   resolveThemeTokens,
+  setTwinDensity,
+  setTwinFamily,
   setTwinTheme,
   updateTwinThemeOverrides,
+  useTwinScope,
   useTwinTheme,
 } from './themes/useTwinTheme'
-export type { TwinThemeOverrides } from './themes/useTwinTheme'
+export type { TwinStyleScopeContext, TwinThemeOverrides } from './themes/useTwinTheme'
+export { default as TwinStyleScope } from './themes/TwinStyleScope.vue'
+export type { TwinStyleScopeProps } from './themes/TwinStyleScope.vue'
 
 export { useReducedMotion, setGlobalMotionMode, getGlobalMotionMode } from './animations/useReducedMotion'
 export type { MotionPreferenceMode } from './animations/useReducedMotion'
@@ -56,8 +82,19 @@ export type {
 export {
   ALL_THEMES_LABEL,
   REVIEW_STATUS_META,
+  SCIENTIFIC_PRO_THEMES_LABEL,
 } from './registry/styleRegistry'
 export type { TwinStyleRegistryItem, TwinStyleReviewStatus } from './registry/styleRegistry'
+export { SCIENTIFIC_PRO_VARIANTS } from './registry/scientificProVariants'
+export type {
+  ScientificButtonVariant,
+  ScientificDividerVariant,
+  ScientificHeaderVariant,
+  ScientificPanelVariant,
+  ScientificTitleVariant,
+} from './registry/scientificProVariants'
+export { default as ScientificHeader } from './components/header/ScientificHeader.vue'
+export type { ScientificHeaderProps } from './components/header/ScientificHeader.vue'
 
 export {
   TWIN_PANEL_FRAMES,

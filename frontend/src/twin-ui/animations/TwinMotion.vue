@@ -117,4 +117,29 @@ const transitionName = computed(() =>
   opacity: 0;
   filter: blur(2px);
 }
+
+/* SP-FX01: Scientific Pro utility fade (180ms cubic-bezier(0.2,0,0,1), zero shift) */
+.twin-m-sp-fade-enter-active,
+.twin-m-sp-fade-leave-active {
+  transition: opacity calc(180ms * var(--twin-motion-scale, 1)) cubic-bezier(0.2, 0, 0, 1) !important;
+  will-change: opacity;
+}
+.twin-m-sp-fade-enter-from,
+.twin-m-sp-fade-leave-to {
+  opacity: 0;
+}
+
+/* SP-FX02: Scientific Pro short reveal/collapse slide (200ms, 8px calm glide) */
+.twin-m-sp-slide-enter-active,
+.twin-m-sp-slide-leave-active {
+  transition:
+    opacity calc(200ms * var(--twin-motion-scale, 1)) cubic-bezier(0.2, 0, 0, 1),
+    transform calc(200ms * var(--twin-motion-scale, 1)) cubic-bezier(0.2, 0, 0, 1) !important;
+  will-change: opacity, transform;
+}
+.twin-m-sp-slide-enter-from,
+.twin-m-sp-slide-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
 </style>

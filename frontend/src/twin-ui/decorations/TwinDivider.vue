@@ -1,18 +1,27 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { TwinDividerStyleId } from './titleStyles'
+import type { ScientificDividerVariant } from '../registry/scientificProVariants'
+import { useTwinScope } from '../themes/useTwinTheme'
 
 export interface TwinDividerProps {
-  dividerStyle?: TwinDividerStyleId
+  dividerStyle?: TwinDividerStyleId | ScientificDividerVariant
   label?: string
   align?: 'left' | 'center' | 'right'
   spacing?: 'sm' | 'md' | 'lg'
 }
 
-withDefaults(defineProps<TwinDividerProps>(), {
-  dividerStyle: 'D01',
+const props = withDefaults(defineProps<TwinDividerProps>(), {
+  dividerStyle: undefined,
   label: '',
   align: 'center',
   spacing: 'md',
+})
+
+const scope = useTwinScope()
+const resolvedStyle = computed<TwinDividerStyleId | ScientificDividerVariant>(() => {
+  if (props.dividerStyle) return props.dividerStyle
+  return scope.family.value === 'scientific-pro' ? 'SP-D01' : 'D01'
 })
 </script>
 
@@ -20,17 +29,17 @@ withDefaults(defineProps<TwinDividerProps>(), {
   <div
     class="twin-divider"
     :class="[
-      `twin-divider--${dividerStyle}`,
+      `twin-divider--${resolvedStyle}`,
       `twin-divider--align-${align}`,
       `twin-divider--space-${spacing}`,
     ]"
-    :data-divider-style="dividerStyle"
+    :data-divider-style="resolvedStyle"
     role="separator"
     :aria-label="label || undefined"
   >
     <span class="twin-divider__track twin-divider__track--l" aria-hidden="true">
-      <i v-if="dividerStyle === 'D01'" class="twin-divider__node" />
-      <i v-if="dividerStyle === 'D03'" class="twin-divider__chevrons" />
+      <i v-if="resolvedStyle === 'D01'" class="twin-divider__node" />
+      <i v-if="resolvedStyle === 'D03'" class="twin-divider__chevrons" />
     </span>
 
     <span v-if="label || $slots.default" class="twin-divider__label twin-tabular">
@@ -38,8 +47,8 @@ withDefaults(defineProps<TwinDividerProps>(), {
     </span>
 
     <span class="twin-divider__track twin-divider__track--r" aria-hidden="true">
-      <i v-if="dividerStyle === 'D03'" class="twin-divider__chevrons" />
-      <i v-if="dividerStyle === 'D01'" class="twin-divider__node" />
+      <i v-if="resolvedStyle === 'D03'" class="twin-divider__chevrons" />
+      <i v-if="resolvedStyle === 'D01'" class="twin-divider__node" />
     </span>
   </div>
 </template>
@@ -176,5 +185,18 @@ withDefaults(defineProps<TwinDividerProps>(), {
 .twin-divider--D04 .twin-divider__track--r {
   height: 2px;
   background: linear-gradient(90deg, rgba(var(--twin-color-accent-rgb), 0.85) 0%, transparent 100%);
+}
+
+/* SP-D01: Scientific Pro neutral 1px solid hairline divider (zero glow) */
+.twin-divider--SP-D01 .twin-divider__track {
+  height: 1px;
+  background: var(--twin-sp-border, #dde2e8);
+}
+
+.twin-divider--SP-D01 .twin-divider__label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--twin-sp-text-muted, #5e6b7b);
 }
 </style>

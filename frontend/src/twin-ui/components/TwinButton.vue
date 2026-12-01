@@ -1,5 +1,13 @@
 <script setup lang="ts">
-export type TwinButtonVariant = 'chamfer' | 'armor' | 'energy-rail' | 'wireframe' | 'icon-ring'
+export type TwinButtonVariant =
+  | 'chamfer'
+  | 'armor'
+  | 'energy-rail'
+  | 'wireframe'
+  | 'icon-ring'
+  | 'sp-solid'
+  | 'sp-outline'
+  | 'sp-ghost'
 export type TwinButtonTone = 'accent' | 'primary' | 'neutral' | 'success' | 'warning' | 'danger'
 export type TwinButtonSize = 'sm' | 'md' | 'lg'
 

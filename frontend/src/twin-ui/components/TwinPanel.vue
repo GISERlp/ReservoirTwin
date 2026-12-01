@@ -2,9 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ChevronUp, Inbox } from '@lucide/vue'
 import type { TwinPanelVariant, TwinStatusKind } from '../themes/tokens'
-import { useTwinTheme } from '../themes/useTwinTheme'
+import { useTwinScope } from '../themes/useTwinTheme'
 import { resolveDefaultFrameForVariant, type TwinPanelFrameId } from '../decorations/panelFrames'
 import type { TwinTitleStyleId } from '../decorations/titleStyles'
+import type { ScientificPanelVariant, ScientificTitleVariant } from '../registry/scientificProVariants'
 import TwinPanelFrame from '../decorations/TwinPanelFrame.vue'
 import TwinSectionTitle from '../decorations/TwinSectionTitle.vue'
 
@@ -12,11 +13,14 @@ export interface TwinPanelProps {
   title: string
   subtitle?: string
   variant?: TwinPanelVariant
-  /** Decoupled UI-03 panel border style (P01–P10). Auto-mapped from variant when omitted. */
-  frameStyle?: TwinPanelFrameId
-  /** Decoupled UI-04 title decoration style (T01–T08). */
-  titleStyle?: TwinTitleStyleId
+  /** Decoupled UI-03 panel border style (P01–P10) or Scientific Pro surface (SP-P01–SP-P04). */
+  frameStyle?: TwinPanelFrameId | ScientificPanelVariant
+  /** Decoupled UI-04 title decoration style (T01–T08) or Scientific Pro title (SP-T01–SP-T03). */
+  titleStyle?: TwinTitleStyleId | ScientificTitleVariant
   titleAlign?: 'left' | 'center'
+  /** Optional scientific metadata displayed in SP-T03 Labeled title */
+  unit?: string
+  updatedAt?: string
   status?: TwinStatusKind
   statusLabel?: string
   cutCorner?: number
@@ -40,6 +44,8 @@ const props = withDefaults(defineProps<TwinPanelProps>(), {
   frameStyle: undefined,
   titleStyle: undefined,
   titleAlign: 'left',
+  unit: '',
+  updatedAt: '',
   status: undefined,
   statusLabel: '',
   cutCorner: undefined,
@@ -57,7 +63,8 @@ const props = withDefaults(defineProps<TwinPanelProps>(), {
   hideHeader: false,
 })
 
-const { tokens: themeTokens } = useTwinTheme()
+const scope = useTwinScope()
+const themeTokens = scope.tokens
 
 const emit = defineEmits<{
   'update:collapsed': [value: boolean]
@@ -100,12 +107,36 @@ onBeforeUnmount(() => {
   resizeObserver = null
 })
 
-const resolvedFrame = computed<TwinPanelFrameId>(
-  () => props.frameStyle ?? resolveDefaultFrameForVariant(props.variant),
-)
+const isScientificMode = computed(() => {
+  if (typeof props.frameStyle === 'string' && props.frameStyle.startsWith('SP-')) return true
+  return scope.family.value === 'scientific-pro'
+})
 
-const resolvedTitleStyle = computed<TwinTitleStyleId>(() => {
-  if (props.titleStyle) return props.titleStyle
+const resolvedScientificSurface = computed<ScientificPanelVariant>(() => {
+  if (props.frameStyle === 'SP-P01' || props.frameStyle === 'SP-P02' || props.frameStyle === 'SP-P03' || props.frameStyle === 'SP-P04') {
+    return props.frameStyle
+  }
+  if (props.variant === 'overlay') return 'SP-P03'
+  if (props.variant === 'structural') return 'SP-P04'
+  return 'SP-P01'
+})
+
+const resolvedFrame = computed<TwinPanelFrameId>(() => {
+  if (props.frameStyle && !props.frameStyle.startsWith('SP-')) {
+    return props.frameStyle as TwinPanelFrameId
+  }
+  return resolveDefaultFrameForVariant(props.variant)
+})
+
+const resolvedTitleStyle = computed<TwinTitleStyleId | ScientificTitleVariant>(() => {
+  if (isScientificMode.value) {
+    if (props.titleStyle === 'SP-T01' || props.titleStyle === 'SP-T02' || props.titleStyle === 'SP-T03') {
+      return props.titleStyle
+    }
+    if (resolvedScientificSurface.value === 'SP-P04') return 'SP-T03'
+    return 'SP-T01'
+  }
+  if (props.titleStyle && !props.titleStyle.startsWith('SP-')) return props.titleStyle as TwinTitleStyleId
   if (resolvedFrame.value === 'P08') return 'T08'
   if (resolvedFrame.value === 'P10') return 'T07'
   if (props.variant === 'structural') return 'T03'
@@ -113,6 +144,7 @@ const resolvedTitleStyle = computed<TwinTitleStyleId>(() => {
 })
 
 const safeCut = computed(() => {
+  if (isScientificMode.value) return 0
   if (resolvedFrame.value === 'P05' || resolvedFrame.value === 'P08' || resolvedFrame.value === 'P10') {
     return 0
   }
@@ -121,6 +153,10 @@ const safeCut = computed(() => {
 })
 
 const safeOpacity = computed(() => {
+  if (isScientificMode.value) {
+    const raw = props.opacity ?? (resolvedScientificSurface.value === 'SP-P03' ? 0.98 : 1)
+    return Math.max(0.92, Math.min(1, raw))
+  }
   const raw = props.opacity ?? themeTokens.value.geometry.panelOpacity
   const clamped = Math.max(0.45, Math.min(1, raw))
   if (resolvedFrame.value === 'P07' || props.variant === 'overlay') {
@@ -163,35 +199,36 @@ function handleToggleCollapse() {
     class="twin-panel"
     :class="[
       `twin-panel--${variant}`,
-      `twin-panel--frame-${resolvedFrame}`,
+      isScientificMode ? `twin-panel--sp twin-panel--sp-${resolvedScientificSurface}` : `twin-panel--frame-${resolvedFrame}`,
       {
         'twin-panel--collapsed': collapsed,
         'twin-panel--interactive': interactive,
         'twin-panel--loading': loading,
-        'twin-panel--sweep': sweep,
+        'twin-panel--sweep': !isScientificMode && sweep,
       },
     ]"
     :style="clipPolygonStyle"
     :data-variant="variant"
-    :data-frame-style="resolvedFrame"
+    :data-frame-style="isScientificMode ? resolvedScientificSurface : resolvedFrame"
     :data-title-style="resolvedTitleStyle"
     :data-collapsed="collapsed ? 'true' : 'false'"
     :aria-busy="loading ? 'true' : undefined"
   >
-    <!-- Chamfered background plate (isolated so interactive popovers are never clipped) -->
-    <div class="twin-panel__bg" aria-hidden="true">
-      <span v-if="sweep" class="twin-panel__sweep-bar" />
-    </div>
+    <!-- Industrial HUD Chamfered Plate + 1:1 SVG Frame (skipped completely in Scientific Pro) -->
+    <template v-if="!isScientificMode">
+      <div class="twin-panel__bg" aria-hidden="true">
+        <span v-if="sweep" class="twin-panel__sweep-bar" />
+      </div>
 
-    <!-- Decoupled UI-03 1:1 non-stretched Industrial HUD SVG Frame (pointer-events: none) -->
-    <TwinPanelFrame
-      :frame-style="resolvedFrame"
-      :width="boxWidth"
-      :height="boxHeight"
-      :cut-corner="safeCut"
-      :accent-level="accentLevel"
-      :animated="animated || sweep"
-    />
+      <TwinPanelFrame
+        :frame-style="resolvedFrame"
+        :width="boxWidth"
+        :height="boxHeight"
+        :cut-corner="safeCut"
+        :accent-level="accentLevel"
+        :animated="animated || sweep"
+      />
+    </template>
 
     <!-- Decoupled UI-04 Panel Header -->
     <header v-if="!hideHeader" class="twin-panel__header-wrap">
@@ -200,12 +237,14 @@ function handleToggleCollapse() {
           :title="title"
           :subtitle="subtitle"
           :badge="badge"
+          :unit="unit"
+          :updated-at="updatedAt"
           :title-style="resolvedTitleStyle"
           :align="titleAlign"
           :status="status"
           :status-label="statusLabel"
-          :animated="animated || sweep"
-          :compact="resolvedFrame === 'P08'"
+          :animated="!isScientificMode && (animated || sweep)"
+          :compact="!isScientificMode && resolvedFrame === 'P08'"
           class="twin-panel__header"
         >
           <template v-if="$slots.icon" #icon>
@@ -543,5 +582,105 @@ function handleToggleCollapse() {
 [data-twin-motion='reduced'] .twin-panel__sweep-bar {
   animation: none;
   display: none;
+}
+
+/* ==========================================================================
+   Scientific Pro Surfaces (SP-P01 / SP-P02 / SP-P03 / SP-P04)
+   Pure CSS, neutral-first, zero mechanical SVG, zero clip-path, zero glow.
+   ========================================================================== */
+.twin-panel--sp {
+  color: var(--twin-sp-text, #182230);
+  font-family: var(--twin-font-sans);
+  transition:
+    box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.twin-panel--sp-SP-P01 {
+  background: var(--twin-sp-surface, #ffffff);
+  border: 1px solid var(--twin-sp-border, #dde2e8);
+  border-radius: var(--twin-sp-radius, 4px);
+  box-shadow: var(--twin-sp-shadow-panel, 0 1px 2px rgba(24, 34, 48, 0.06));
+}
+
+.twin-panel--sp-SP-P02 {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--twin-sp-border, #dde2e8);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.twin-panel--sp-SP-P03 {
+  background: rgba(255, 255, 255, var(--panel-bg-alpha, 0.98));
+  border: 1px solid var(--twin-sp-border, #dde2e8);
+  border-radius: var(--twin-sp-radius-float, 6px);
+  box-shadow: var(--twin-sp-shadow-float, 0 2px 8px rgba(24, 34, 48, 0.12));
+}
+
+.twin-panel--sp-SP-P04 {
+  background: var(--twin-sp-surface, #ffffff);
+  border: 1px solid var(--twin-sp-border, #dde2e8);
+  border-radius: var(--twin-sp-radius, 4px);
+  box-shadow: var(--twin-sp-shadow-panel, 0 1px 2px rgba(24, 34, 48, 0.06));
+  overflow: hidden;
+}
+
+.twin-panel--sp-SP-P04 > .twin-panel__header-wrap {
+  background: var(--twin-sp-surface-subtle, #f8f9fb);
+}
+
+.twin-panel--sp .twin-panel__body--padded {
+  padding: 12px 16px;
+}
+
+.twin-panel--sp-SP-P02 .twin-panel__body--padded {
+  padding: 10px 4px 14px;
+}
+
+.twin-panel--sp .twin-panel__footer {
+  padding: 10px 16px;
+  border-top: 1px solid var(--twin-sp-border, #dde2e8);
+  background: var(--twin-sp-surface-subtle, #f8f9fb);
+  color: var(--twin-sp-text-muted, #5e6b7b);
+}
+
+.twin-panel--sp-SP-P02 .twin-panel__footer {
+  background: transparent;
+  padding: 8px 4px;
+}
+
+.twin-panel--sp .twin-panel__collapse-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--twin-sp-text-secondary, #465469);
+}
+
+.twin-panel--sp .twin-panel__collapse-btn:hover {
+  background: var(--twin-sp-surface-hover, #f0f3f7);
+  border-color: var(--twin-sp-border, #dde2e8);
+  color: var(--twin-sp-text, #182230);
+}
+
+.twin-panel--sp .twin-panel__loading-overlay {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: none;
+}
+
+.twin-panel--sp .twin-panel__loading-text {
+  color: var(--twin-sp-text-secondary, #465469);
+  letter-spacing: 0;
+}
+
+.twin-panel--sp .twin-panel__empty {
+  color: var(--twin-sp-text-muted, #5e6b7b);
+}
+
+.twin-panel--sp.twin-panel--interactive:hover {
+  filter: none;
+  border-color: var(--twin-sp-border-interactive, #7b8798);
 }
 </style>

@@ -14,6 +14,7 @@ import {
 } from '@lucide/vue'
 import {
   REVIEW_STATUS_META,
+  ScientificHeader,
   TwinHeader,
   TwinPanel,
   TwinStatusTag,
@@ -34,8 +35,10 @@ import GisShowcase from './sections/GisShowcase.vue'
 import TimelineShowcase from './sections/TimelineShowcase.vue'
 import SpatialShowcase from './sections/SpatialShowcase.vue'
 import MotionShowcase from './sections/MotionShowcase.vue'
+import ScientificProShowcase from './sections/ScientificProShowcase.vue'
 
 type StudioSectionId =
+  | 'scientific'
   | 'layouts'
   | 'headers'
   | 'panels'
@@ -57,11 +60,13 @@ const themeDrawerOpen = ref(false)
 const entranceKey = ref(0)
 const copied = ref(false)
 const { isReducedMotion, motionMode } = useReducedMotion()
-const { tokens, exportConfigJson } = useTwinTheme()
+const { family, tokens, setTwinFamily, exportConfigJson } = useTwinTheme()
 
+const isScientificFamily = computed(() => family.value === 'scientific-pro')
 const lightBackdrop = computed(() => backdropKind.value === 'light')
 
 const navItems: { id: StudioSectionId; code: string; label: string; badge?: string }[] = [
+  { id: 'scientific', code: 'SP · P1.2A', label: 'Scientific Pro 浅色体系', badge: '候选' },
   { id: 'layouts', code: 'UI-01', label: '六种大屏布局模板', badge: '6' },
   { id: 'headers', code: 'UI-02', label: '顶部标题栏多风格', badge: '13 风格' },
   { id: 'panels', code: 'UI-03/04', label: '工业面板边框与标题', badge: 'P10×T8' },
@@ -73,7 +78,7 @@ const navItems: { id: StudioSectionId; code: string; label: string; badge?: stri
   { id: 'controls', code: 'UI-10', label: '时间轴与模式控制', badge: '4 形态' },
   { id: 'spatial', code: 'UI-11', label: '空间标注与悬浮浮窗', badge: '2D 画布' },
   { id: 'motion', code: 'UI-12', label: '公共动态效果实验室', badge: 'FX01–09' },
-  { id: 'tokens', code: 'THEME', label: '主题换肤与色彩工坊', badge: '5 预设' },
+  { id: 'tokens', code: 'THEME', label: '主题换肤与色彩工坊', badge: '双系列' },
 ]
 
 const backdropLabel = computed(() => {
@@ -125,16 +130,83 @@ async function copySnippet() {
     }"
     data-testid="twin-ui-studio"
   >
-    <TwinHeader
-      title="TwinUI 工业 HUD 组件库"
-      subtitle="开发预览 · UI-01 至 UI-12 全量工业视觉与交互中心"
-      variant="left-forge"
-      fx="subtle"
-      timestamp="2026.12.01 P1.1 STUDIO"
+    <ScientificHeader
+      v-if="isScientificFamily"
+      title="TwinUI · Scientific Pro 浅色科研组件库"
+      subtitle="P1.2A 独立浅色设计语言 · 与 Industrial HUD 平行独立"
+      variant="SP-H01"
+      timestamp="2026-12-01 P1.2A STUDIO"
       status="demo"
       status-label="开发预览（生产自动排除）"
     >
       <template #actions>
+        <button
+          type="button"
+          class="studio-top-btn twin-focus-ring"
+          data-testid="studio-family-toggle"
+          @click="setTwinFamily('industrial-hud')"
+        >
+          <span>切回 Industrial HUD</span>
+        </button>
+
+        <button
+          type="button"
+          class="studio-top-btn twin-focus-ring"
+          :class="{ 'studio-top-btn--active': themeDrawerOpen }"
+          data-testid="studio-theme-drawer-btn"
+          @click="themeDrawerOpen = !themeDrawerOpen"
+        >
+          <Palette :size="14" aria-hidden="true" />
+          <span>主题工坊：Scientific Pro</span>
+        </button>
+
+        <button
+          type="button"
+          class="studio-top-btn twin-focus-ring"
+          data-testid="studio-motion-toggle"
+          @click="toggleMotionMode"
+        >
+          <Sparkles :size="14" aria-hidden="true" />
+          <span>动效：{{ isReducedMotion ? '降级' : '完整' }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="studio-top-btn twin-focus-ring"
+          data-testid="studio-backdrop-toggle"
+          @click="cycleBackdrop"
+        >
+          <SunMoon :size="14" aria-hidden="true" />
+          <span>底板：{{ backdropLabel }}</span>
+        </button>
+
+        <RouterLink to="/overview" class="studio-top-btn twin-focus-ring">
+          <ExternalLink :size="14" aria-hidden="true" />
+          <span>/overview</span>
+        </RouterLink>
+      </template>
+    </ScientificHeader>
+
+    <TwinHeader
+      v-else
+      title="TwinUI 工业 HUD 组件库"
+      subtitle="开发预览 · UI-01 至 UI-12 全量工业视觉与交互中心"
+      variant="left-forge"
+      fx="subtle"
+      timestamp="2026.12.01 P1.2A STUDIO"
+      status="demo"
+      status-label="开发预览（生产自动排除）"
+    >
+      <template #actions>
+        <button
+          type="button"
+          class="studio-top-btn twin-focus-ring"
+          data-testid="studio-family-toggle"
+          @click="setTwinFamily('scientific-pro'); activeSection = 'scientific'"
+        >
+          <span>切换 Scientific Pro</span>
+        </button>
+
         <button
           type="button"
           class="studio-top-btn twin-focus-ring"
@@ -215,7 +287,11 @@ async function copySnippet() {
       <!-- Main Interactive Showcase Area -->
       <main class="studio-main twin-scroll" :key="entranceKey">
         <Transition name="studio-section" mode="out-in">
-          <section v-if="activeSection === 'layouts'" key="layouts" data-testid="section-layouts" class="section-stack twin-hud-enter">
+          <section v-if="activeSection === 'scientific'" key="scientific" class="section-stack twin-hud-enter">
+            <ScientificProShowcase />
+          </section>
+
+          <section v-else-if="activeSection === 'layouts'" key="layouts" data-testid="section-layouts" class="section-stack twin-hud-enter">
             <LayoutsShowcase :light-backdrop="lightBackdrop" />
           </section>
 
@@ -261,10 +337,10 @@ async function copySnippet() {
 
           <section v-else key="tokens" data-testid="section-tokens" class="section-stack twin-hud-enter">
             <TwinPanel
-              title="主题换肤与色彩工坊（普通用户零代码调色）"
-              subtitle="三层色彩联动：预设主题 / 单色自动派生 → CSS Tokens → 全站组件 + SVG 顶栏 + ECharts 6 图表"
+              title="主题换肤与色彩工坊（Industrial HUD 与 Scientific Pro 双设计体系）"
+              subtitle="三层色彩联动：设计家族 / 预设主题 / 对比度校验强调色 → CSS Tokens → 全站组件 + ECharts 6"
               variant="highlight"
-              frame-style="P04"
+              :frame-style="isScientificFamily ? 'SP-P01' : 'P04'"
               badge="LIVE THEME"
             >
               <template #icon><Palette :size="15" color="var(--twin-color-accent)" /></template>
@@ -272,7 +348,7 @@ async function copySnippet() {
             </TwinPanel>
 
             <div class="two-col">
-              <TwinPanel title="当前生效的 Design Tokens（实时跟随主题变化）" frame-style="P01">
+              <TwinPanel title="当前生效的 Design Tokens（实时跟随主题变化）" :frame-style="isScientificFamily ? 'SP-P01' : 'P01'">
                 <div class="token-grid">
                   <div v-for="entry in colorEntries" :key="entry.key" class="token-swatch">
                     <span class="token-swatch__chip" :style="{ background: entry.value }" />
@@ -283,11 +359,11 @@ async function copySnippet() {
                   </div>
                 </div>
                 <template #footer>
-                  <span>当前模式：{{ tokens.mode.toUpperCase() }} · 动效偏好：{{ motionMode }}（reduced={{ isReducedMotion }}）</span>
+                  <span>当前系列：{{ family }} · 模式：{{ tokens.mode.toUpperCase() }} · 动效偏好：{{ motionMode }}（reduced={{ isReducedMotion }}）</span>
                 </template>
               </TwinPanel>
 
-              <TwinPanel title="实时导出主题配置 JSON（可持久化或写入项目配置）" frame-style="P08" title-style="T08">
+              <TwinPanel title="实时导出主题配置 JSON（可持久化或写入项目配置）" :frame-style="isScientificFamily ? 'SP-P01' : 'P08'" :title-style="isScientificFamily ? 'SP-T02' : 'T08'">
                 <pre class="code-block code-block--tall"><code>{{ themeJsonPreview }}</code></pre>
               </TwinPanel>
             </div>
@@ -297,8 +373,8 @@ async function copySnippet() {
         <!-- Element Plus-grade Structured API Docs & Verified Copyable Vue Snippet -->
         <TwinPanel
           :title="`组件文档与 API 规范 · ${currentApiSpec.batch} ${currentApiSpec.component}`"
-          frame-style="P08"
-          title-style="T08"
+          :frame-style="isScientificFamily ? 'SP-P01' : 'P08'"
+          :title-style="isScientificFamily ? 'SP-T02' : 'T08'"
           class="api-panel"
         >
           <template #icon><Terminal :size="14" color="var(--twin-color-highlight)" aria-hidden="true" /></template>

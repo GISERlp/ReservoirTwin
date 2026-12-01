@@ -1,12 +1,14 @@
 /**
  * TwinUI Central Style & Review Status Registry
- * Tracks every component style variant's code, category, review status, and supported themes.
+ * Tracks every component style variant's code, family, category, review status, and supported themes.
  * Statuses strictly separate automated QA from human visual approval:
  * - Candidate: Initial candidate implementation
  * - Reviewing: Ready for user visual review in TwinUI Studio
  * - Approved: Explicitly confirmed by human review
  * - Deprecated: Scheduled for removal
  */
+
+import type { TwinStyleFamily } from '../themes/tokens'
 
 export type TwinStyleReviewStatus = 'Candidate' | 'Reviewing' | 'Approved' | 'Deprecated'
 
@@ -15,10 +17,12 @@ export interface TwinStyleRegistryItem {
   id: string
   component: string
   batch: string
+  family?: TwinStyleFamily
   name: string
   category: string
   description: string
   themes: readonly string[]
+  compatibility?: string
   status: TwinStyleReviewStatus
 }
 
@@ -29,6 +33,8 @@ export const ALL_THEMES_LABEL = [
   'dark-glass',
   'light-glass',
 ] as const
+
+export const SCIENTIFIC_PRO_THEMES_LABEL = ['scientific-pro-blue'] as const
 
 export const REVIEW_STATUS_META: Record<
   TwinStyleReviewStatus,

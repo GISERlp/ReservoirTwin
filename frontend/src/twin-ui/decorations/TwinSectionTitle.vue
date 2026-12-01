@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TwinTitleStyleId } from './titleStyles'
+import type { ScientificTitleVariant } from '../registry/scientificProVariants'
 import type { TwinStatusKind } from '../themes/tokens'
 import TwinStatusTag from '../components/TwinStatusTag.vue'
 
@@ -7,7 +8,9 @@ export interface TwinSectionTitleProps {
   title: string
   subtitle?: string
   badge?: string
-  titleStyle?: TwinTitleStyleId
+  unit?: string
+  updatedAt?: string
+  titleStyle?: TwinTitleStyleId | ScientificTitleVariant
   align?: 'left' | 'center'
   status?: TwinStatusKind
   statusLabel?: string
@@ -18,6 +21,8 @@ export interface TwinSectionTitleProps {
 withDefaults(defineProps<TwinSectionTitleProps>(), {
   subtitle: '',
   badge: '',
+  unit: '',
+  updatedAt: '',
   titleStyle: 'T01',
   align: 'left',
   status: undefined,
@@ -66,6 +71,8 @@ withDefaults(defineProps<TwinSectionTitleProps>(), {
         <span v-if="subtitle" class="twin-sec-title__sub" :title="subtitle">{{ subtitle }}</span>
       </div>
 
+      <span v-if="unit" class="twin-sec-title__meta-chip twin-tabular">{{ unit }}</span>
+      <span v-if="updatedAt" class="twin-sec-title__meta-time twin-tabular">{{ updatedAt }}</span>
       <span v-if="badge" class="twin-sec-title__badge twin-tabular">{{ badge }}</span>
       <TwinStatusTag v-if="status" :status="status" :label="statusLabel" compact />
     </div>
@@ -81,6 +88,9 @@ withDefaults(defineProps<TwinSectionTitleProps>(), {
       />
       <slot name="extra" />
     </div>
+
+    <!-- SP-T02 subtle short blue accent rule -->
+    <span v-if="titleStyle === 'SP-T02'" class="twin-sec-title__sp-accent-rule" aria-hidden="true" />
 
     <!-- Optional luminous bottom rail / scan shimmer -->
     <span v-if="titleStyle === 'T06' || titleStyle === 'T04'" class="twin-sec-title__rail" aria-hidden="true">
@@ -444,5 +454,91 @@ withDefaults(defineProps<TwinSectionTitleProps>(), {
 [data-twin-motion='reduced'] .twin-sec-title__rail-scan {
   animation: none;
   display: none;
+}
+
+/* ==========================================================================
+   Scientific Pro Titles (SP-T01 Text / SP-T02 Underline / SP-T03 Labeled)
+   Calm typography-first hierarchy, zero diagonal slashes or glow rails.
+   ========================================================================== */
+.twin-sec-title--SP-T01,
+.twin-sec-title--SP-T02,
+.twin-sec-title--SP-T03 {
+  padding: 12px 16px 10px;
+  color: var(--twin-sp-text, #182230);
+  background: transparent;
+  border-bottom: 1px solid var(--twin-sp-border, #dde2e8);
+  font-family: var(--twin-font-sans);
+}
+
+.twin-sec-title--SP-T01 {
+  border-bottom-color: transparent;
+  padding-bottom: 6px;
+}
+
+.twin-sec-title--SP-T01 .twin-sec-title__heading,
+.twin-sec-title--SP-T02 .twin-sec-title__heading,
+.twin-sec-title--SP-T03 .twin-sec-title__heading {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--twin-sp-text, #182230);
+  letter-spacing: 0;
+}
+
+.twin-sec-title--SP-T01 .twin-sec-title__sub,
+.twin-sec-title--SP-T02 .twin-sec-title__sub,
+.twin-sec-title--SP-T03 .twin-sec-title__sub {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--twin-sp-text-muted, #5e6b7b);
+}
+
+.twin-sec-title--SP-T03 {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.twin-sec-title--SP-T03 .twin-sec-title__main {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.twin-sec-title__sp-accent-rule {
+  position: absolute;
+  left: 16px;
+  bottom: -1px;
+  width: 24px;
+  height: 2px;
+  background: var(--twin-sp-accent, #245db5);
+  border-radius: 1px;
+}
+
+.twin-sec-title__meta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  font-size: 11.5px;
+  line-height: 17px;
+  color: var(--twin-sp-text-secondary, #465469);
+  background: var(--twin-sp-surface-subtle, #f8f9fb);
+  border: 1px solid var(--twin-sp-border, #dde2e8);
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.twin-sec-title__meta-time {
+  font-size: 11.5px;
+  line-height: 17px;
+  color: var(--twin-sp-text-muted, #5e6b7b);
+  flex-shrink: 0;
+}
+
+.twin-sec-title--SP-T01 .twin-sec-title__badge,
+.twin-sec-title--SP-T02 .twin-sec-title__badge,
+.twin-sec-title--SP-T03 .twin-sec-title__badge {
+  background: var(--twin-sp-surface-subtle, #f8f9fb);
+  border: 1px solid var(--twin-sp-border, #dde2e8);
+  color: var(--twin-sp-text-secondary, #465469);
+  border-radius: 3px;
 }
 </style>

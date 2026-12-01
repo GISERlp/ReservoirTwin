@@ -16,18 +16,23 @@ export type TwinLayerLayout = 'tree' | 'compact' | 'pills'
 export interface TwinLayerControlProps {
   layers: readonly TwinLayerItem[]
   checkedKeys: readonly string[]
+  /** Optional independently selected layer key (decoupled from checkbox visibility) */
+  selectedKey?: string | null
   showSelectAll?: boolean
   layout?: TwinLayerLayout
 }
 
 const props = withDefaults(defineProps<TwinLayerControlProps>(), {
+  selectedKey: null,
   showSelectAll: true,
   layout: 'tree',
 })
 
 const emit = defineEmits<{
   'update:checkedKeys': [keys: string[]]
+  'update:selectedKey': [key: string]
   toggle: [payload: { key: string; checked: boolean }]
+  select: [item: TwinLayerItem]
 }>()
 
 const collapsedGroups = ref<Set<string>>(new Set())
@@ -64,6 +69,12 @@ function toggleLayer(item: TwinLayerItem) {
   else next.delete(item.key)
   emit('update:checkedKeys', [...next])
   emit('toggle', { key: item.key, checked: willCheck })
+}
+
+function selectLayer(item: TwinLayerItem) {
+  if (item.disabled) return
+  emit('update:selectedKey', item.key)
+  emit('select', item)
 }
 
 function toggleAll() {
@@ -143,7 +154,51 @@ function toggleAll() {
 
         <ul v-show="layout !== 'tree' || !collapsedGroups.has(group.name)" class="twin-layers__list">
           <li v-for="item in group.items" :key="item.key">
+            <!-- Split checkbox + independent row selection when selectedKey is bound -->
+            <div
+              v-if="selectedKey !== null"
+              class="twin-layers__item"
+              :class="{
+                'twin-layers__item--checked': checkedSet.has(item.key),
+                'twin-layers__item--selected': selectedKey === item.key,
+                'twin-layers__item--disabled': item.disabled,
+              }"
+              :data-layer-key="item.key"
+            >
+              <button
+                type="button"
+                role="checkbox"
+                class="twin-layers__check-btn twin-focus-ring"
+                :aria-checked="checkedSet.has(item.key)"
+                :aria-label="`切换图层可见性：${item.label}`"
+                :disabled="item.disabled"
+                @click="toggleLayer(item)"
+              >
+                <span class="twin-layers__box" aria-hidden="true">
+                  <Check v-if="checkedSet.has(item.key)" :size="12" class="twin-layers__check" />
+                </span>
+              </button>
+              <button
+                type="button"
+                class="twin-layers__row-btn twin-focus-ring"
+                :aria-current="selectedKey === item.key ? 'true' : undefined"
+                :disabled="item.disabled"
+                @click="selectLayer(item)"
+              >
+                <span
+                  v-if="item.color"
+                  class="twin-layers__swatch"
+                  :style="{ background: item.color }"
+                  aria-hidden="true"
+                />
+                <span class="twin-layers__label" :title="item.label">{{ item.label }}</span>
+                <span v-if="item.badge" class="twin-layers__badge twin-tabular">{{ item.badge }}</span>
+              </button>
+            </div>
+
+            <!-- Backward-compatible single button mode when selectedKey is not used -->
             <button
+              v-else
               type="button"
               role="checkbox"
               class="twin-layers__item twin-focus-ring"
@@ -153,6 +208,7 @@ function toggleAll() {
               }"
               :aria-checked="checkedSet.has(item.key)"
               :disabled="item.disabled"
+              :data-layer-key="item.key"
               @click="toggleLayer(item)"
             >
               <span class="twin-layers__box" aria-hidden="true">
@@ -272,17 +328,46 @@ function toggleAll() {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 9px;
+  padding: 6px 9px;
   font-size: 12.5px;
   color: var(--twin-color-muted);
   background: rgba(var(--twin-color-canvas-rgb), 0.52);
   border: 1px solid rgba(var(--twin-color-structure-rgb), 0.9);
-  cursor: pointer;
   text-align: left;
   transition:
     border-color var(--twin-motion-hover) var(--twin-ease-hud),
     background-color var(--twin-motion-hover) var(--twin-ease-hud),
     color var(--twin-motion-hover) var(--twin-ease-hud);
+}
+
+.twin-layers__check-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.twin-layers__row-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.twin-layers__check-btn:disabled,
+.twin-layers__row-btn:disabled {
+  cursor: not-allowed;
 }
 
 .twin-layers--compact .twin-layers__item {

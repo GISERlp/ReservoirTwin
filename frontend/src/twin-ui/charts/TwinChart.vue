@@ -25,7 +25,7 @@ import {
 } from 'echarts/components'
 import { AlertCircle, BarChart3 } from '@lucide/vue'
 import { useReducedMotion } from '../animations/useReducedMotion'
-import { useTwinTheme } from '../themes/useTwinTheme'
+import { useTwinScope, useTwinTheme } from '../themes/useTwinTheme'
 import { buildTwinChartOption, type TwinChartDataInput, type TwinChartPresetKind } from './presets'
 import type { TwinChartVisualTheme } from './chartThemes'
 
@@ -66,7 +66,7 @@ export interface TwinChartProps {
 
 const props = withDefaults(defineProps<TwinChartProps>(), {
   kind: 'C01',
-  chartTheme: 'industrial-hud',
+  chartTheme: undefined,
   data: () => ({}),
   option: null,
   height: '220px',
@@ -83,7 +83,9 @@ const emit = defineEmits<{
 }>()
 
 const { isReducedMotion } = useReducedMotion()
-const { tokens, themeVersion } = useTwinTheme()
+const { themeVersion } = useTwinTheme()
+const scope = useTwinScope()
+const tokens = scope.tokens
 const containerRef = ref<HTMLElement | null>(null)
 const internalError = ref('')
 
@@ -92,11 +94,16 @@ let resizeObserver: ResizeObserver | null = null
 let resizeRafId: number | null = null
 let lastStructureKey = ''
 
+const effectiveChartTheme = computed<TwinChartVisualTheme>(() => {
+  if (props.chartTheme) return props.chartTheme
+  return scope.family.value === 'scientific-pro' ? 'scientific-visualization' : 'industrial-hud'
+})
+
 const resolvedOption = computed<EChartsCoreOption>(() => {
-  // Explicitly track themeVersion so runtime theme/accent switches smoothly repaint every chart
+  // Explicitly track themeVersion & scoped tokens so runtime theme/accent switches smoothly repaint every chart
   void themeVersion.value
   if (props.option) return props.option
-  return buildTwinChartOption(props.kind, props.data, isReducedMotion.value, tokens.value, props.chartTheme)
+  return buildTwinChartOption(props.kind, props.data, isReducedMotion.value, tokens.value, effectiveChartTheme.value)
 })
 
 defineExpose({
@@ -139,7 +146,7 @@ function ensureAndRender() {
         })
       })
     }
-    const structureKey = `${props.kind}|${props.chartTheme}|${themeVersion.value}|${isReducedMotion.value ? '1' : '0'}|${props.option ? 'custom' : 'preset'}`
+    const structureKey = `${props.kind}|${effectiveChartTheme.value}|${scope.family.value}|${scope.themeName.value}|${themeVersion.value}|${isReducedMotion.value ? '1' : '0'}|${props.option ? 'custom' : 'preset'}`
     const fullReplace = structureKey !== lastStructureKey
     lastStructureKey = structureKey
     chartInstance.setOption(resolvedOption.value, { notMerge: fullReplace, lazyUpdate: !fullReplace })

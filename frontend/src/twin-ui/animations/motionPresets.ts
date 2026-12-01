@@ -7,6 +7,8 @@ export type TwinMotionPresetId =
   | 'sidebar-slide-right'
   | 'module-switch'
   | 'state-fade'
+  | 'sp-fade'
+  | 'sp-slide'
 
 export interface TwinMotionCatalogItem extends TwinStyleRegistryItem {
   code: string

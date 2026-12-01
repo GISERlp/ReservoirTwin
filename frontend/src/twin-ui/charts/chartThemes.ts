@@ -1,4 +1,5 @@
 import { INDUSTRIAL_HUD_TOKENS, hexToRgbTriplet, type TwinDesignTokens } from '../themes/tokens'
+import { SCIENTIFIC_PRO_CHART_PALETTE } from '../themes/scientific-pro.tokens'
 import { ALL_THEMES_LABEL, type TwinStyleRegistryItem, type TwinStyleReviewStatus } from '../registry/styleRegistry'
 
 export type TwinChartVisualTheme =
@@ -80,6 +81,55 @@ export function resolveChartStyleProfile(
 ): ResolvedChartStyleProfile {
   const C = tokens.colors
   const isLight = tokens.mode === 'light'
+  const isScientificFamily = tokens.family === 'scientific-pro'
+
+  if (isScientificFamily) {
+    if (chartTheme === 'professional-monitoring') {
+      return {
+        theme: 'professional-monitoring',
+        palette: SCIENTIFIC_PRO_CHART_PALETTE,
+        lineWidth: 1.8,
+        areaAlphaTop: 0.1,
+        areaAlphaBottom: 0.01,
+        splitLineColor: '#E6EBF1',
+        splitLineType: 'solid',
+        axisLineColor: '#CBD5E1',
+        axisTickShow: true,
+        axisTickInside: false,
+        axisLabelColor: '#5E6B7B',
+        axisFontFamily: "system-ui, 'Noto Sans SC', 'Microsoft YaHei', sans-serif",
+        trackBg: '#EDF1F6',
+        tooltipBg: '#FFFFFF',
+        tooltipBorder: '#DDE2E8',
+        showLivePulse: false,
+        barRadius: 2,
+        symbolShape: 'circle',
+        symbolSize: 4,
+      }
+    }
+    // Scientific Pro default (SP-C01): calm scientific clarity, zero glow, zero live pulse
+    return {
+      theme: 'scientific-visualization',
+      palette: SCIENTIFIC_PRO_CHART_PALETTE,
+      lineWidth: 1.8,
+      areaAlphaTop: 0.08,
+      areaAlphaBottom: 0,
+      splitLineColor: '#EAEEF3',
+      splitLineType: 'dashed',
+      axisLineColor: '#94A3B8',
+      axisTickShow: true,
+      axisTickInside: true,
+      axisLabelColor: '#465469',
+      axisFontFamily: "system-ui, 'Noto Sans SC', 'Microsoft YaHei', sans-serif",
+      trackBg: '#EDF1F6',
+      tooltipBg: '#FFFFFF',
+      tooltipBorder: '#CBD5E1',
+      showLivePulse: false,
+      barRadius: 2,
+      symbolShape: 'circle',
+      symbolSize: 5,
+    }
+  }
 
   if (chartTheme === 'professional-monitoring') {
     return {

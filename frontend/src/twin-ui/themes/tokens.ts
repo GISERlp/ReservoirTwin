@@ -5,12 +5,18 @@
  * Strict TwinUI boundary: zero business/domain/engine imports.
  */
 
+import { SCIENTIFIC_PRO_BLUE_TOKENS, scientificProTokensToCssVars } from './scientific-pro.tokens'
+
+export type TwinStyleFamily = 'industrial-hud' | 'scientific-pro'
+export type TwinDensity = 'comfortable' | 'compact'
+
 export type TwinThemeName =
   | 'industrial-hud'
   | 'emerald-hydro'
   | 'tactical-amber'
   | 'dark-glass'
   | 'light-glass'
+  | 'scientific-pro-blue'
 
 export type TwinPanelVariant = 'standard' | 'highlight' | 'structural' | 'overlay'
 export type TwinStatusKind = 'normal' | 'warning' | 'danger' | 'offline' | 'unknown' | 'demo'
@@ -18,6 +24,7 @@ export type TwinGeometryPreset = 'chamfer-lg' | 'chamfer-sm' | 'sharp' | 'soft-g
 
 export interface TwinDesignTokens {
   theme: TwinThemeName
+  family: TwinStyleFamily
   label: string
   description: string
   mode: 'dark' | 'light'
@@ -96,6 +103,7 @@ const SHARED_REDUCED = {
 
 export const INDUSTRIAL_HUD_TOKENS: Readonly<TwinDesignTokens> = Object.freeze({
   theme: 'industrial-hud',
+  family: 'industrial-hud',
   label: '工业科技青（默认）',
   description: 'H01–H05 默认基准：深空蓝灰 + 科技青高亮 + 硬朗斜切角。',
   mode: 'dark',
@@ -247,9 +255,28 @@ export const TWIN_THEME_PRESETS: Record<TwinThemeName, Readonly<TwinDesignTokens
       panelOpacity: 0.94,
     },
   }),
+  'scientific-pro-blue': SCIENTIFIC_PRO_BLUE_TOKENS,
 })
 
-export const TWIN_THEME_LIST: readonly Readonly<TwinDesignTokens>[] = Object.values(TWIN_THEME_PRESETS)
+/** Legacy 5 Industrial HUD family presets (preserved intact for backward compatibility). */
+export const TWIN_THEME_LIST: readonly Readonly<TwinDesignTokens>[] = [
+  TWIN_THEME_PRESETS['industrial-hud'],
+  TWIN_THEME_PRESETS['emerald-hydro'],
+  TWIN_THEME_PRESETS['tactical-amber'],
+  TWIN_THEME_PRESETS['dark-glass'],
+  TWIN_THEME_PRESETS['light-glass'],
+]
+
+/** Scientific Pro light design family presets (P1.2A candidate). */
+export const TWIN_SCIENTIFIC_THEME_LIST: readonly Readonly<TwinDesignTokens>[] = [
+  TWIN_THEME_PRESETS['scientific-pro-blue'],
+]
+
+/** All registered presets across both families. */
+export const TWIN_ALL_THEME_LIST: readonly Readonly<TwinDesignTokens>[] = [
+  ...TWIN_THEME_LIST,
+  ...TWIN_SCIENTIFIC_THEME_LIST,
+]
 
 export const TWIN_ACCENT_SWATCHES = [
   { id: 'cyan', label: '科技青', hex: '#00D8FF' },
@@ -280,6 +307,10 @@ export function hexToRgbTriplet(hex: string): string | null {
 }
 
 export function tokensToCssVars(tokens: TwinDesignTokens = INDUSTRIAL_HUD_TOKENS): Record<string, string> {
+  if (tokens.family === 'scientific-pro') {
+    return scientificProTokensToCssVars(tokens)
+  }
+
   const panelRgb = hexToRgbTriplet(tokens.colors.panel) ?? '27, 39, 56'
   const bgRgb = hexToRgbTriplet(tokens.colors.background) ?? '15, 26, 43'
   const canvasRgb = hexToRgbTriplet(tokens.colors.canvas) ?? '11, 18, 32'

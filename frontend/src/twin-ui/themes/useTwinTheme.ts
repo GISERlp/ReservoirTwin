@@ -1,14 +1,21 @@
-import { computed, ref } from 'vue'
+import { computed, inject, provide, ref, type ComputedRef, type InjectionKey } from 'vue'
 import {
   INDUSTRIAL_HUD_TOKENS,
   TWIN_GEOMETRY_PRESETS,
   TWIN_THEME_PRESETS,
   hexToRgbTriplet,
   tokensToCssVars,
+  type TwinDensity,
   type TwinDesignTokens,
   type TwinGeometryPreset,
+  type TwinStyleFamily,
   type TwinThemeName,
 } from './tokens'
+import {
+  SCIENTIFIC_PRO_SCHEMA,
+  evaluateAccentContrast,
+  type AccentContrastEvaluation,
+} from './scientific-pro.tokens'
 
 export interface TwinThemeOverrides {
   accent?: string | null
@@ -16,32 +23,129 @@ export interface TwinThemeOverrides {
   panelOpacity?: number | null
 }
 
-const STORAGE_KEY = 'twin-ui-style-config-v1'
+interface FamilyStateSnapshot {
+  theme: TwinThemeName
+  overrides: TwinThemeOverrides
+}
+
+const LEGACY_STORAGE_KEY = 'twin-ui-style-config-v1'
+const STORAGE_KEY_V2 = 'twin-ui-style-config-v2'
 
 const activeThemeName = ref<TwinThemeName>('industrial-hud')
+const activeFamily = ref<TwinStyleFamily>('industrial-hud')
+const activeDensity = ref<TwinDensity>('comfortable')
 const activeOverrides = ref<TwinThemeOverrides>({
   accent: null,
   geometryPreset: null,
   panelOpacity: null,
 })
+const accentContrastWarning = ref<string | null>(null)
 const themeVersion = ref(0)
+
+const familySnapshots: Record<TwinStyleFamily, FamilyStateSnapshot> = {
+  'industrial-hud': {
+    theme: 'industrial-hud',
+    overrides: { accent: null, geometryPreset: null, panelOpacity: null },
+  },
+  'scientific-pro': {
+    theme: 'scientific-pro-blue',
+    overrides: { accent: null, geometryPreset: null, panelOpacity: null },
+  },
+}
+
+function isValidThemeName(value: unknown): value is TwinThemeName {
+  return typeof value === 'string' && value in TWIN_THEME_PRESETS
+}
+
+function isValidFamily(value: unknown): value is TwinStyleFamily {
+  return value === 'industrial-hud' || value === 'scientific-pro'
+}
+
+function isValidDensity(value: unknown): value is TwinDensity {
+  return value === 'comfortable' || value === 'compact'
+}
+
+function sanitizeOverrides(
+  raw: unknown,
+  family: TwinStyleFamily,
+): TwinThemeOverrides {
+  if (!raw || typeof raw !== 'object') {
+    return { accent: null, geometryPreset: null, panelOpacity: null }
+  }
+  const obj = raw as Record<string, unknown>
+  let accent = typeof obj.accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(obj.accent) ? obj.accent : null
+  if (accent && family === 'scientific-pro' && !evaluateAccentContrast(accent).valid) {
+    accent = null
+  }
+  const geometryPreset =
+    typeof obj.geometryPreset === 'string' && obj.geometryPreset in TWIN_GEOMETRY_PRESETS
+      ? (obj.geometryPreset as TwinGeometryPreset)
+      : null
+  const minOpacity = family === 'scientific-pro' ? SCIENTIFIC_PRO_SCHEMA.geometry.mapFloatingOpacityMin : 0.55
+  const panelOpacity =
+    typeof obj.panelOpacity === 'number' && Number.isFinite(obj.panelOpacity)
+      ? Math.max(minOpacity, Math.min(1, obj.panelOpacity))
+      : null
+
+  return {
+    accent,
+    geometryPreset: family === 'scientific-pro' ? null : geometryPreset,
+    panelOpacity,
+  }
+}
 
 export function resolveThemeTokens(
   themeName: TwinThemeName = activeThemeName.value,
   overrides: TwinThemeOverrides = activeOverrides.value,
 ): TwinDesignTokens {
   const base = TWIN_THEME_PRESETS[themeName] ?? INDUSTRIAL_HUD_TOKENS
-  const accent = overrides.accent && /^#[0-9a-fA-F]{6}$/.test(overrides.accent)
-    ? overrides.accent
-    : base.colors.accent
+  const isScientific = base.family === 'scientific-pro'
+
+  let accent =
+    overrides.accent && /^#[0-9a-fA-F]{6}$/.test(overrides.accent)
+      ? overrides.accent
+      : base.colors.accent
+
+  // Scientific Pro enforces WCAG AA contrast before applying any accent override
+  if (isScientific && accent.toLowerCase() !== base.colors.accent.toLowerCase()) {
+    const check = evaluateAccentContrast(accent, base.colors.panel)
+    if (!check.valid) {
+      accent = base.colors.accent
+    }
+  }
+
+  const accentCustomized = accent.toLowerCase() !== base.colors.accent.toLowerCase()
+
+  if (isScientific) {
+    const minOpacity = SCIENTIFIC_PRO_SCHEMA.geometry.mapFloatingOpacityMin
+    const panelOpacity =
+      typeof overrides.panelOpacity === 'number' && Number.isFinite(overrides.panelOpacity)
+        ? Math.max(minOpacity, Math.min(1, overrides.panelOpacity))
+        : base.geometry.panelOpacity
+
+    // Neutral-first: accent override NEVER turns neutral borders/tables blue
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        accent,
+        highlight: accent,
+      },
+      geometry: {
+        ...base.geometry,
+        cutCornerPx: 0,
+        panelOpacity,
+      },
+    }
+  }
+
+  // Industrial HUD legacy derivation (100% preserved)
   const accentRgb = hexToRgbTriplet(accent) ?? '0, 216, 255'
   const geoPreset = overrides.geometryPreset ? TWIN_GEOMETRY_PRESETS[overrides.geometryPreset] : null
   const panelOpacity =
     typeof overrides.panelOpacity === 'number' && Number.isFinite(overrides.panelOpacity)
       ? Math.max(0.55, Math.min(1, overrides.panelOpacity))
       : base.geometry.panelOpacity
-
-  const accentCustomized = accent.toLowerCase() !== base.colors.accent.toLowerCase()
 
   return {
     ...base,
@@ -64,11 +168,14 @@ export function resolveThemeTokens(
   }
 }
 
-export function applyTwinThemeToDom(tokens: TwinDesignTokens) {
+export function applyTwinThemeToDom(tokens: TwinDesignTokens, density: TwinDensity = activeDensity.value) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
   root.setAttribute('data-twin-theme', tokens.theme)
   root.setAttribute('data-twin-mode', tokens.mode)
+  root.setAttribute('data-twin-family', tokens.family)
+  root.setAttribute('data-twin-density', density)
+
   if (tokens.mode === 'light') {
     root.classList.remove('dark')
   } else {
@@ -83,13 +190,31 @@ export function applyTwinThemeToDom(tokens: TwinDesignTokens) {
 function persistState() {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
+      familySnapshots[activeFamily.value] = {
+        theme: activeThemeName.value,
+        overrides: { ...activeOverrides.value },
+      }
       window.localStorage.setItem(
-        STORAGE_KEY,
+        STORAGE_KEY_V2,
         JSON.stringify({
+          version: 2,
+          family: activeFamily.value,
+          density: activeDensity.value,
           theme: activeThemeName.value,
           overrides: activeOverrides.value,
+          familySnapshots,
         }),
       )
+      // Maintain legacy v1 key when in industrial-hud so older readers keep working seamlessly
+      if (activeFamily.value === 'industrial-hud') {
+        window.localStorage.setItem(
+          LEGACY_STORAGE_KEY,
+          JSON.stringify({
+            theme: activeThemeName.value,
+            overrides: activeOverrides.value,
+          }),
+        )
+      }
     }
   } catch {
     // ignore storage restrictions
@@ -97,60 +222,190 @@ function persistState() {
 }
 
 export function initTwinThemeFromStorage() {
+  accentContrastWarning.value = null
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      const raw = window.localStorage.getItem(STORAGE_KEY)
-      if (raw) {
-        const parsed = JSON.parse(raw) as { theme?: TwinThemeName; overrides?: TwinThemeOverrides }
-        if (parsed.theme && parsed.theme in TWIN_THEME_PRESETS) {
-          activeThemeName.value = parsed.theme
+      const rawV2 = window.localStorage.getItem(STORAGE_KEY_V2)
+      if (rawV2) {
+        const parsed = JSON.parse(rawV2) as Record<string, unknown>
+        const parsedSnapshots = parsed.familySnapshots as Record<string, { theme?: unknown; overrides?: unknown }> | undefined
+        if (parsedSnapshots && typeof parsedSnapshots === 'object') {
+          for (const fam of ['industrial-hud', 'scientific-pro'] as const) {
+            const snap = parsedSnapshots[fam]
+            if (snap && isValidThemeName(snap.theme) && TWIN_THEME_PRESETS[snap.theme].family === fam) {
+              familySnapshots[fam] = {
+                theme: snap.theme,
+                overrides: sanitizeOverrides(snap.overrides, fam),
+              }
+            }
+          }
         }
-        if (parsed.overrides && typeof parsed.overrides === 'object') {
-          activeOverrides.value = {
-            accent: parsed.overrides.accent ?? null,
-            geometryPreset: parsed.overrides.geometryPreset ?? null,
-            panelOpacity: parsed.overrides.panelOpacity ?? null,
+        if (isValidDensity(parsed.density)) {
+          activeDensity.value = parsed.density
+        }
+        if (isValidThemeName(parsed.theme)) {
+          const preset = TWIN_THEME_PRESETS[parsed.theme]
+          activeThemeName.value = preset.theme
+          activeFamily.value = preset.family
+          activeOverrides.value = sanitizeOverrides(parsed.overrides, preset.family)
+        } else if (isValidFamily(parsed.family)) {
+          activeFamily.value = parsed.family
+          activeThemeName.value = familySnapshots[parsed.family].theme
+          activeOverrides.value = { ...familySnapshots[parsed.family].overrides }
+        }
+        applyTwinThemeToDom(resolveThemeTokens(), activeDensity.value)
+        return
+      }
+
+      // Backward-compatible read of v1 storage — NEVER auto-migrates light-glass users!
+      const rawV1 = window.localStorage.getItem(LEGACY_STORAGE_KEY)
+      if (rawV1) {
+        const parsed = JSON.parse(rawV1) as { theme?: unknown; overrides?: unknown }
+        if (isValidThemeName(parsed.theme)) {
+          const preset = TWIN_THEME_PRESETS[parsed.theme]
+          activeThemeName.value = preset.theme
+          activeFamily.value = preset.family
+          activeOverrides.value = sanitizeOverrides(parsed.overrides, preset.family)
+          familySnapshots[preset.family] = {
+            theme: preset.theme,
+            overrides: { ...activeOverrides.value },
           }
         }
       }
     }
   } catch {
-    // ignore malformed storage
+    // ignore malformed storage and keep safe Industrial HUD defaults
+    activeThemeName.value = 'industrial-hud'
+    activeFamily.value = 'industrial-hud'
+    activeOverrides.value = { accent: null, geometryPreset: null, panelOpacity: null }
   }
-  applyTwinThemeToDom(resolveThemeTokens())
+  applyTwinThemeToDom(resolveThemeTokens(), activeDensity.value)
 }
 
 export function setTwinTheme(theme: TwinThemeName, clearAccent = true) {
-  activeThemeName.value = theme
+  if (!isValidThemeName(theme)) return
+  const preset = TWIN_THEME_PRESETS[theme]
+  // Save current family snapshot before switching away
+  familySnapshots[activeFamily.value] = {
+    theme: activeThemeName.value,
+    overrides: { ...activeOverrides.value },
+  }
+
+  activeThemeName.value = preset.theme
+  activeFamily.value = preset.family
+  accentContrastWarning.value = null
+
   if (clearAccent) {
     activeOverrides.value = {
-      ...activeOverrides.value,
       accent: null,
       geometryPreset: null,
       panelOpacity: null,
     }
+  } else {
+    activeOverrides.value = sanitizeOverrides(activeOverrides.value, preset.family)
   }
-  applyTwinThemeToDom(resolveThemeTokens())
+
+  applyTwinThemeToDom(resolveThemeTokens(), activeDensity.value)
   themeVersion.value += 1
   persistState()
 }
 
-export function updateTwinThemeOverrides(patch: Partial<TwinThemeOverrides>) {
-  activeOverrides.value = {
-    ...activeOverrides.value,
-    ...patch,
+export function setTwinFamily(family: TwinStyleFamily) {
+  if (!isValidFamily(family) || family === activeFamily.value) return
+  // Remember current family settings so returning restores prior HUD/SP choices cleanly
+  familySnapshots[activeFamily.value] = {
+    theme: activeThemeName.value,
+    overrides: { ...activeOverrides.value },
   }
-  applyTwinThemeToDom(resolveThemeTokens())
+  const target = familySnapshots[family]
+  activeFamily.value = family
+  activeThemeName.value = target.theme
+  activeOverrides.value = { ...target.overrides }
+  accentContrastWarning.value = null
+
+  applyTwinThemeToDom(resolveThemeTokens(), activeDensity.value)
   themeVersion.value += 1
   persistState()
+}
+
+export function setTwinDensity(density: TwinDensity) {
+  if (!isValidDensity(density)) return
+  activeDensity.value = density
+  applyTwinThemeToDom(resolveThemeTokens(), activeDensity.value)
+  themeVersion.value += 1
+  persistState()
+}
+
+export function updateTwinThemeOverrides(patch: Partial<TwinThemeOverrides>): AccentContrastEvaluation | null {
+  let evalResult: AccentContrastEvaluation | null = null
+  const next: TwinThemeOverrides = { ...activeOverrides.value, ...patch }
+
+  if (activeFamily.value === 'scientific-pro' && patch.accent !== undefined) {
+    if (patch.accent === null) {
+      accentContrastWarning.value = null
+      next.accent = null
+    } else {
+      evalResult = evaluateAccentContrast(patch.accent, SCIENTIFIC_PRO_SCHEMA.colors.surface)
+      if (!evalResult.valid) {
+        accentContrastWarning.value = evalResult.warning
+        return evalResult
+      }
+      accentContrastWarning.value = null
+      next.accent = patch.accent
+    }
+  }
+
+  activeOverrides.value = sanitizeOverrides(next, activeFamily.value)
+  applyTwinThemeToDom(resolveThemeTokens(), activeDensity.value)
+  themeVersion.value += 1
+  persistState()
+  return evalResult
 }
 
 export function resetTwinTheme() {
-  activeThemeName.value = 'industrial-hud'
+  accentContrastWarning.value = null
+  if (activeFamily.value === 'scientific-pro') {
+    activeThemeName.value = 'scientific-pro-blue'
+  } else {
+    activeThemeName.value = 'industrial-hud'
+  }
+  activeDensity.value = 'comfortable'
   activeOverrides.value = { accent: null, geometryPreset: null, panelOpacity: null }
-  applyTwinThemeToDom(resolveThemeTokens())
+  applyTwinThemeToDom(resolveThemeTokens(), activeDensity.value)
   themeVersion.value += 1
   persistState()
+}
+
+export interface TwinStyleScopeContext {
+  family: ComputedRef<TwinStyleFamily>
+  themeName: ComputedRef<TwinThemeName>
+  density: ComputedRef<TwinDensity>
+  tokens: ComputedRef<TwinDesignTokens>
+  isScoped: boolean
+}
+
+export const TWIN_STYLE_SCOPE_KEY: InjectionKey<TwinStyleScopeContext> = Symbol('TwinStyleScope')
+
+export function provideTwinStyleScope(ctx: TwinStyleScopeContext) {
+  provide(TWIN_STYLE_SCOPE_KEY, ctx)
+}
+
+/**
+ * Resolves the effective style scope for any TwinUI component:
+ * prefers an enclosing <TwinStyleScope> provider (enabling side-by-side A/B comparisons),
+ * falling back transparently to the global useTwinTheme() state.
+ */
+export function useTwinScope(): TwinStyleScopeContext {
+  const injected = inject(TWIN_STYLE_SCOPE_KEY, null)
+  if (injected) return injected
+  const globalTokens = computed(() => resolveThemeTokens(activeThemeName.value, activeOverrides.value))
+  return {
+    family: computed(() => activeFamily.value),
+    themeName: computed(() => activeThemeName.value),
+    density: computed(() => activeDensity.value),
+    tokens: globalTokens,
+    isScoped: false,
+  }
 }
 
 export function useTwinTheme() {
@@ -159,6 +414,9 @@ export function useTwinTheme() {
   function exportConfigJson(): string {
     return JSON.stringify(
       {
+        version: 2,
+        family: activeFamily.value,
+        density: activeDensity.value,
         theme: activeThemeName.value,
         overrides: activeOverrides.value,
         resolvedTokens: tokens.value,
@@ -169,11 +427,16 @@ export function useTwinTheme() {
   }
 
   return {
+    family: activeFamily,
+    density: activeDensity,
     themeName: activeThemeName,
     overrides: activeOverrides,
     tokens,
     themeVersion,
+    accentContrastWarning,
     setTwinTheme,
+    setTwinFamily,
+    setTwinDensity,
     updateTwinThemeOverrides,
     resetTwinTheme,
     exportConfigJson,

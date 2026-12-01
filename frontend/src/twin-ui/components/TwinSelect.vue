@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { ElOption, ElSelect } from 'element-plus'
+import { useTwinScope } from '../themes/useTwinTheme'
 
 export interface TwinSelectOption {
   value: string | number
@@ -31,6 +33,13 @@ const emit = defineEmits<{
   change: [value: string | number | null]
 }>()
 
+const scope = useTwinScope()
+const popperClassName = computed(() =>
+  scope.family.value === 'scientific-pro'
+    ? 'twin-select-popper twin-sp-popper'
+    : 'twin-select-popper',
+)
+
 function onUpdate(val: string | number | undefined) {
   const normalized = val === undefined ? null : val
   emit('update:modelValue', normalized)
@@ -47,7 +56,7 @@ function onUpdate(val: string | number | undefined) {
       :clearable="clearable"
       :filterable="filterable"
       :size="size"
-      popper-class="twin-select-popper"
+      :popper-class="popperClassName"
       @update:model-value="onUpdate"
     >
       <ElOption
