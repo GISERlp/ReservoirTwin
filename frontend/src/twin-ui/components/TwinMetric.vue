@@ -163,8 +163,8 @@ const labelRef = toRef(props, 'label')
   gap: 8px;
   padding: 11px 12px;
   min-width: 0;
-  background: rgba(11, 18, 32, 0.64);
-  border: 1px solid rgba(110, 200, 255, 0.22);
+  background: rgba(var(--twin-color-canvas-rgb), 0.62);
+  border: 1px solid var(--twin-color-border-subtle);
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
   transition:
     border-color var(--twin-motion-hover) var(--twin-ease-hud),
@@ -173,14 +173,18 @@ const labelRef = toRef(props, 'label')
 }
 
 .twin-metric:hover {
-  border-color: rgba(0, 216, 255, 0.56);
-  background: rgba(15, 29, 48, 0.8);
+  border-color: var(--twin-color-border-strong);
+  background: rgba(var(--twin-color-bg-rgb), 0.85);
   transform: translateY(-1px);
 }
 
 .twin-metric--highlight {
-  background: linear-gradient(135deg, rgba(0, 216, 255, 0.14) 0%, rgba(15, 26, 43, 0.84) 65%);
-  border-color: rgba(0, 216, 255, 0.52);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--twin-color-accent-rgb), 0.14) 0%,
+    rgba(var(--twin-color-bg-rgb), 0.86) 68%
+  );
+  border-color: var(--twin-color-border-strong);
 }
 
 .twin-metric--compact {
@@ -190,7 +194,7 @@ const labelRef = toRef(props, 'label')
 
 .twin-metric--animating {
   border-color: var(--twin-color-accent);
-  box-shadow: inset 0 0 14px rgba(0, 216, 255, 0.14);
+  box-shadow: inset 0 0 14px rgba(var(--twin-color-accent-rgb), 0.16);
 }
 
 .twin-metric--quality-stale {
@@ -219,8 +223,8 @@ const labelRef = toRef(props, 'label')
 .twin-metric__corner--br {
   right: 0;
   bottom: 0;
-  border-right: 2px solid rgba(110, 200, 255, 0.55);
-  border-bottom: 2px solid rgba(110, 200, 255, 0.55);
+  border-right: 2px solid rgba(var(--twin-color-highlight-rgb), 0.55);
+  border-bottom: 2px solid rgba(var(--twin-color-highlight-rgb), 0.55);
 }
 
 .twin-metric:hover .twin-metric__corner--br {
@@ -308,7 +312,7 @@ const labelRef = toRef(props, 'label')
   gap: 8px;
   font-size: 11.5px;
   padding-top: 5px;
-  border-top: 1px solid rgba(42, 58, 79, 0.72);
+  border-top: 1px solid rgba(var(--twin-color-structure-rgb), 0.72);
 }
 
 .twin-metric__trend {

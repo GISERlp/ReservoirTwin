@@ -4,21 +4,26 @@
 [data-twin-theme='industrial-hud'] {
   /* Core Industrial HUD Palette */
   --twin-color-canvas: #0b1220;
+  --twin-color-canvas-rgb: 11, 18, 32;
   --twin-color-bg: #0f1a2b;
+  --twin-color-bg-rgb: 15, 26, 43;
   --twin-color-panel: #1b2738;
   --twin-color-panel-rgb: 27, 39, 56;
-  --twin-color-bg-rgb: 15, 26, 43;
   --twin-color-panel-elevated: #213147;
   --twin-color-structure: #2a3a4f;
+  --twin-color-structure-rgb: 42, 58, 79;
   --twin-color-border-subtle: rgba(110, 200, 255, 0.24);
-  --twin-color-border-strong: rgba(0, 216, 255, 0.62);
+  --twin-color-border-strong: rgba(0, 216, 255, 0.68);
 
   /* Brand / Tech Cyan Highlights */
   --twin-color-accent: #00d8ff;
+  --twin-color-accent-rgb: 0, 216, 255;
   --twin-color-primary: #1ba7ff;
   --twin-color-highlight: #6ec8ff;
-  --twin-color-accent-soft: rgba(0, 216, 255, 0.12);
-  --twin-color-accent-glow: rgba(0, 216, 255, 0.32);
+  --twin-color-highlight-rgb: 110, 200, 255;
+  --twin-color-accent-soft: rgba(0, 216, 255, 0.13);
+  --twin-color-accent-glow: rgba(0, 216, 255, 0.34);
+  --twin-color-on-accent: #061322;
 
   /* Typography Colors (WCAG AA compliant on dark slate) */
   --twin-color-text: #e7f2fa;
@@ -35,7 +40,7 @@
   --twin-cut-corner: 10px;
   --twin-border-width: 1px;
   --twin-panel-opacity: 0.9;
-  --twin-header-height: clamp(60px, 6.2vh, 72px);
+  --twin-header-height: clamp(64px, 6.6vh, 76px);
   --twin-sidebar-width: clamp(316px, 18.5vw, 360px);
   --twin-gap: 12px;
 
@@ -170,7 +175,7 @@
 .twin-skeleton-bar {
   position: relative;
   overflow: hidden;
-  background: rgba(42, 58, 79, 0.55);
+  background: rgba(var(--twin-color-structure-rgb), 0.55);
 }
 
 .twin-skeleton-bar::after {
@@ -180,7 +185,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(0, 216, 255, 0.16) 50%,
+    rgba(var(--twin-color-accent-rgb), 0.18) 50%,
     transparent 100%
   );
   animation: twinShimmer 1.35s linear infinite;
@@ -210,10 +215,10 @@
   outline-offset: 2px;
 }
 
-/* Custom thin dark industrial scrollbar for floating sidebars */
+/* Custom thin industrial scrollbar for floating sidebars */
 .twin-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(110, 200, 255, 0.35) rgba(11, 18, 32, 0.5);
+  scrollbar-color: rgba(var(--twin-color-highlight-rgb), 0.38) rgba(var(--twin-color-canvas-rgb), 0.5);
 }
 
 .twin-scroll::-webkit-scrollbar {
@@ -222,13 +227,13 @@
 }
 
 .twin-scroll::-webkit-scrollbar-track {
-  background: rgba(11, 18, 32, 0.45);
+  background: rgba(var(--twin-color-canvas-rgb), 0.45);
 }
 
 .twin-scroll::-webkit-scrollbar-thumb {
-  background: rgba(110, 200, 255, 0.32);
+  background: rgba(var(--twin-color-highlight-rgb), 0.34);
 }
 
 .twin-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 216, 255, 0.65);
+  background: rgba(var(--twin-color-accent-rgb), 0.68);
 }

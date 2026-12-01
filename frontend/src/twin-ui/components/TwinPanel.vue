@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ChevronUp } from '@lucide/vue'
 import type { TwinPanelVariant } from '../themes/tokens'
+import { useTwinTheme } from '../themes/useTwinTheme'
 
 export interface TwinPanelProps {
   title: string
@@ -21,16 +22,18 @@ export interface TwinPanelProps {
 const props = withDefaults(defineProps<TwinPanelProps>(), {
   subtitle: '',
   variant: 'standard',
-  cutCorner: 10,
+  cutCorner: undefined,
   collapsible: false,
   collapsed: false,
-  opacity: 0.9,
+  opacity: undefined,
   badge: '',
   padded: true,
   interactive: false,
   loading: false,
   sweep: false,
 })
+
+const { tokens: themeTokens } = useTwinTheme()
 
 const emit = defineEmits<{
   'update:collapsed': [value: boolean]
@@ -73,8 +76,14 @@ onBeforeUnmount(() => {
   resizeObserver = null
 })
 
-const safeCut = computed(() => Math.max(0, Math.min(16, Math.round(props.cutCorner))))
-const safeOpacity = computed(() => Math.max(0.45, Math.min(1, props.opacity)))
+const safeCut = computed(() => {
+  const raw = props.cutCorner ?? themeTokens.value.geometry.cutCornerPx
+  return Math.max(0, Math.min(16, Math.round(raw)))
+})
+const safeOpacity = computed(() => {
+  const raw = props.opacity ?? themeTokens.value.geometry.panelOpacity
+  return Math.max(0.45, Math.min(1, raw))
+})
 
 const chamferPoints = computed(() => {
   const w = Math.max(40, boxWidth.value)
@@ -107,18 +116,18 @@ const clipPolygonStyle = computed(() => {
 const strokeColor = computed(() => {
   switch (props.variant) {
     case 'highlight':
-      return 'rgba(0, 216, 255, 0.72)'
+      return 'var(--twin-color-border-strong)'
     case 'structural':
-      return 'rgba(110, 200, 255, 0.42)'
+      return 'var(--twin-color-border-subtle)'
     case 'overlay':
-      return 'rgba(110, 200, 255, 0.34)'
+      return 'var(--twin-color-border-subtle)'
     default:
-      return 'rgba(110, 200, 255, 0.36)'
+      return 'var(--twin-color-border-subtle)'
   }
 })
 
 const cornerAccentColor = computed(() => {
-  return props.variant === 'overlay' ? '#6EC8FF' : '#00D8FF'
+  return props.variant === 'overlay' ? 'var(--twin-color-highlight)' : 'var(--twin-color-accent)'
 })
 
 function handleToggleCollapse() {
@@ -189,7 +198,7 @@ function handleToggleCollapse() {
         y1="1"
         :x2="Math.max(safeCut + 80, Math.round(boxWidth * 0.45))"
         y2="1"
-        stroke="#00D8FF"
+        stroke="var(--twin-color-accent)"
         stroke-opacity="0.88"
         stroke-width="2"
       />
@@ -286,17 +295,17 @@ function handleToggleCollapse() {
 .twin-panel--highlight .twin-panel__bg {
   background: linear-gradient(
     180deg,
-    rgba(0, 216, 255, 0.14) 0%,
-    rgba(27, 39, 56, var(--panel-bg-alpha, 0.92)) 26%,
-    rgba(15, 26, 43, var(--panel-bg-alpha, 0.94)) 100%
+    rgba(var(--twin-color-accent-rgb), 0.14) 0%,
+    rgba(var(--twin-color-panel-rgb), var(--panel-bg-alpha, 0.92)) 26%,
+    rgba(var(--twin-color-bg-rgb), var(--panel-bg-alpha, 0.94)) 100%
   );
 }
 
 .twin-panel--structural .twin-panel__bg {
   background: linear-gradient(
     180deg,
-    rgba(15, 26, 43, 0.96) 0%,
-    rgba(27, 39, 56, var(--panel-bg-alpha, 0.92)) 100%
+    rgba(var(--twin-color-bg-rgb), 0.96) 0%,
+    rgba(var(--twin-color-panel-rgb), var(--panel-bg-alpha, 0.92)) 100%
   );
 }
 
@@ -321,14 +330,14 @@ function handleToggleCollapse() {
   justify-content: space-between;
   gap: 8px;
   padding: 9px 12px 8px 14px;
-  border-bottom: 1px solid rgba(110, 200, 255, 0.18);
-  background: linear-gradient(90deg, rgba(0, 216, 255, 0.1) 0%, rgba(27, 39, 56, 0) 68%);
+  border-bottom: 1px solid var(--twin-color-border-subtle);
+  background: linear-gradient(90deg, rgba(var(--twin-color-accent-rgb), 0.11) 0%, rgba(var(--twin-color-panel-rgb), 0) 68%);
   min-width: 0;
 }
 
 .twin-panel--structural .twin-panel__header {
-  background: linear-gradient(90deg, rgba(42, 58, 79, 0.75) 0%, rgba(15, 26, 43, 0.35) 100%);
-  border-bottom-color: rgba(110, 200, 255, 0.28);
+  background: linear-gradient(90deg, rgba(var(--twin-color-structure-rgb), 0.55) 0%, rgba(var(--twin-color-bg-rgb), 0.28) 100%);
+  border-bottom-color: var(--twin-color-border-subtle);
 }
 
 .twin-panel--collapsed .twin-panel__header {
@@ -417,8 +426,8 @@ function handleToggleCollapse() {
   font-size: 11px;
   font-family: var(--twin-font-numeric);
   color: var(--twin-color-accent);
-  border: 1px solid rgba(0, 216, 255, 0.42);
-  background: rgba(0, 216, 255, 0.1);
+  border: 1px solid var(--twin-color-border-strong);
+  background: var(--twin-color-accent-soft);
   flex-shrink: 0;
 }
 
@@ -434,8 +443,8 @@ function handleToggleCollapse() {
   height: 9px;
   background: repeating-linear-gradient(
     -58deg,
-    rgba(110, 200, 255, 0.42) 0px,
-    rgba(110, 200, 255, 0.42) 2px,
+    rgba(var(--twin-color-highlight-rgb), 0.42) 0px,
+    rgba(var(--twin-color-highlight-rgb), 0.42) 2px,
     transparent 2px,
     transparent 5px
   );
@@ -461,8 +470,8 @@ function handleToggleCollapse() {
   width: 24px;
   height: 22px;
   padding: 0;
-  border: 1px solid rgba(110, 200, 255, 0.34);
-  background: rgba(11, 18, 32, 0.65);
+  border: 1px solid var(--twin-color-border-subtle);
+  background: rgba(var(--twin-color-canvas-rgb), 0.65);
   color: var(--twin-color-highlight);
   cursor: pointer;
   transition:
@@ -473,7 +482,7 @@ function handleToggleCollapse() {
 
 .twin-panel__collapse-btn:hover {
   border-color: var(--twin-color-accent);
-  background: rgba(0, 216, 255, 0.16);
+  background: var(--twin-color-accent-soft);
   color: var(--twin-color-text);
 }
 

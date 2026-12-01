@@ -210,8 +210,8 @@ function toggleRight() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(110, 200, 255, 0.42);
-  background: rgba(15, 26, 43, 0.9);
+  border: 1px solid var(--twin-color-border-subtle);
+  background: rgba(var(--twin-color-bg-rgb), 0.92);
   color: var(--twin-color-accent);
   cursor: pointer;
   transition:
@@ -222,7 +222,7 @@ function toggleRight() {
 }
 
 .twin-screen__rail-toggle:hover {
-  background: rgba(0, 216, 255, 0.16);
+  background: var(--twin-color-accent-soft);
   border-color: var(--twin-color-accent);
 }
 

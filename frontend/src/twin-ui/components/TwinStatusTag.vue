@@ -172,7 +172,7 @@ const iconComponent = computed(() => {
 
 .twin-status-tag--demo {
   --tag-color: var(--twin-color-accent);
-  --tag-bg: rgba(0, 216, 255, 0.14);
-  --tag-border: rgba(0, 216, 255, 0.52);
+  --tag-bg: var(--twin-color-accent-soft);
+  --tag-border: var(--twin-color-border-strong);
 }
 </style>

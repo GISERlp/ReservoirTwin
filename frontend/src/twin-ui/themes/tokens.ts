@@ -1,15 +1,26 @@
 /**
- * TwinUI Design Tokens — Industrial HUD Default Theme
- * Derived from handoff docs/03_VISUAL_SYSTEM.md, schemas/design-tokens.example.json, and H01–H05.
- * Strict TwinUI boundary: no business/domain/engine imports.
+ * TwinUI Design Tokens & Reactive Multi-Theme Registry
+ * Supports 5 curated presets (Industrial Cyan, Emerald Hydro, Tactical Amber, Dark Glass, Light Glass)
+ * plus single-accent auto-derivation so ordinary users can restyle the entire HUD effortlessly.
+ * Strict TwinUI boundary: zero business/domain/engine imports.
  */
 
-export type TwinThemeName = 'industrial-hud'
+export type TwinThemeName =
+  | 'industrial-hud'
+  | 'emerald-hydro'
+  | 'tactical-amber'
+  | 'dark-glass'
+  | 'light-glass'
+
 export type TwinPanelVariant = 'standard' | 'highlight' | 'structural' | 'overlay'
 export type TwinStatusKind = 'normal' | 'warning' | 'danger' | 'offline' | 'unknown' | 'demo'
+export type TwinGeometryPreset = 'chamfer-lg' | 'chamfer-sm' | 'sharp' | 'soft-glass'
 
 export interface TwinDesignTokens {
   theme: TwinThemeName
+  label: string
+  description: string
+  mode: 'dark' | 'light'
   colors: {
     canvas: string
     background: string
@@ -17,6 +28,7 @@ export interface TwinDesignTokens {
     panelElevated: string
     structure: string
     borderSubtle: string
+    borderStrong: string
     accent: string
     primary: string
     highlight: string
@@ -60,8 +72,33 @@ export interface TwinDesignTokens {
   }
 }
 
+const SHARED_SPACING = [4, 8, 12, 16, 24, 32] as const
+const SHARED_TYPOGRAPHY = {
+  caption: 12,
+  body: 14,
+  panelTitle: 17,
+  headerTitle: 26,
+  metric: 28,
+} as const
+const SHARED_MOTION = {
+  hover: 150,
+  panel: 240,
+  mode: 200,
+  number: 350,
+  entrance: 400,
+  sceneOverlay: 500,
+  camera: 1500,
+} as const
+const SHARED_REDUCED = {
+  respectSystem: true,
+  disableDecorativeLoops: true,
+} as const
+
 export const INDUSTRIAL_HUD_TOKENS: Readonly<TwinDesignTokens> = Object.freeze({
   theme: 'industrial-hud',
+  label: '工业科技青（默认）',
+  description: 'H01–H05 默认基准：深空蓝灰 + 科技青高亮 + 硬朗斜切角。',
+  mode: 'dark',
   colors: {
     canvas: '#0B1220',
     background: '#0F1A2B',
@@ -69,6 +106,7 @@ export const INDUSTRIAL_HUD_TOKENS: Readonly<TwinDesignTokens> = Object.freeze({
     panelElevated: '#213147',
     structure: '#2A3A4F',
     borderSubtle: 'rgba(110, 200, 255, 0.24)',
+    borderStrong: 'rgba(0, 216, 255, 0.68)',
     accent: '#00D8FF',
     primary: '#1BA7FF',
     highlight: '#6EC8FF',
@@ -84,45 +122,191 @@ export const INDUSTRIAL_HUD_TOKENS: Readonly<TwinDesignTokens> = Object.freeze({
     cutCornerPx: 10,
     borderPx: 1,
     panelOpacity: 0.9,
-    headerPx: 66,
+    headerPx: 68,
     sidebarMinPx: 320,
     sidebarMaxPx: 360,
     gapPx: 12,
   },
-  spacingPx: [4, 8, 12, 16, 24, 32] as const,
-  typographyPx: {
-    caption: 12,
-    body: 14,
-    panelTitle: 17,
-    headerTitle: 28,
-    metric: 28,
-  },
-  motionMs: {
-    hover: 150,
-    panel: 240,
-    mode: 200,
-    number: 350,
-    entrance: 400,
-    sceneOverlay: 500,
-    camera: 1500,
-  },
-  reducedMotion: {
-    respectSystem: true,
-    disableDecorativeLoops: true,
-  },
+  spacingPx: SHARED_SPACING,
+  typographyPx: SHARED_TYPOGRAPHY,
+  motionMs: SHARED_MOTION,
+  reducedMotion: SHARED_REDUCED,
 })
 
+export const TWIN_THEME_PRESETS: Record<TwinThemeName, Readonly<TwinDesignTokens>> = Object.freeze({
+  'industrial-hud': INDUSTRIAL_HUD_TOKENS,
+  'emerald-hydro': Object.freeze({
+    ...INDUSTRIAL_HUD_TOKENS,
+    theme: 'emerald-hydro',
+    label: '生态碧青（水文/湿地）',
+    description: '深松青底色 + 翡翠青主高亮，适合流域生态与水资源孪生场景。',
+    mode: 'dark',
+    colors: {
+      canvas: '#071416',
+      background: '#0B1E21',
+      panel: '#122B30',
+      panelElevated: '#18373D',
+      structure: '#244A52',
+      borderSubtle: 'rgba(94, 234, 212, 0.24)',
+      borderStrong: 'rgba(16, 229, 178, 0.68)',
+      accent: '#10E5B2',
+      primary: '#06B6D4',
+      highlight: '#5EEAD4',
+      text: '#E6F7F5',
+      muted: '#9EC2BE',
+      success: '#22C55E',
+      warning: '#F59E0B',
+      danger: '#EF4444',
+      offline: '#7D9694',
+    },
+  }),
+  'tactical-amber': Object.freeze({
+    ...INDUSTRIAL_HUD_TOKENS,
+    theme: 'tactical-amber',
+    label: '战术琥珀（重装指挥）',
+    description: '深曜石钢灰 + 装备琥珀金高亮，适合防汛值守与高辨识调度控制台。',
+    mode: 'dark',
+    colors: {
+      canvas: '#0E1117',
+      background: '#151A22',
+      panel: '#1E2530',
+      panelElevated: '#262F3D',
+      structure: '#364152',
+      borderSubtle: 'rgba(251, 191, 36, 0.24)',
+      borderStrong: 'rgba(245, 158, 11, 0.72)',
+      accent: '#F59E0B',
+      primary: '#EA8C00',
+      highlight: '#FCD34D',
+      text: '#F5F3EE',
+      muted: '#B5BAC4',
+      success: '#22C55E',
+      warning: '#F59E0B',
+      danger: '#EF4444',
+      offline: '#8A93A2',
+    },
+  }),
+  'dark-glass': Object.freeze({
+    ...INDUSTRIAL_HUD_TOKENS,
+    theme: 'dark-glass',
+    label: '深色沉浸（R04 弱边框）',
+    description: '低干扰石墨深灰 + 冰蓝克制高亮，减少装饰干扰以突出三维实景。',
+    mode: 'dark',
+    colors: {
+      canvas: '#090D14',
+      background: '#111824',
+      panel: '#161F2E',
+      panelElevated: '#1D293B',
+      structure: '#2B394F',
+      borderSubtle: 'rgba(148, 163, 184, 0.24)',
+      borderStrong: 'rgba(96, 165, 250, 0.62)',
+      accent: '#60A5FA',
+      primary: '#3B82F6',
+      highlight: '#93C5FD',
+      text: '#F1F5F9',
+      muted: '#94A3B8',
+      success: '#22C55E',
+      warning: '#F59E0B',
+      danger: '#EF4444',
+      offline: '#64748B',
+    },
+    geometry: {
+      ...INDUSTRIAL_HUD_TOKENS.geometry,
+      radiusPx: 2,
+      cutCornerPx: 6,
+      panelOpacity: 0.82,
+    },
+  }),
+  'light-glass': Object.freeze({
+    ...INDUSTRIAL_HUD_TOKENS,
+    theme: 'light-glass',
+    label: '浅色实景（R01 科研白）',
+    description: '高对比浅雾白卡片 + 工程深蓝主色，适合强光展厅或日间实景地图。',
+    mode: 'light',
+    colors: {
+      canvas: '#E2E8F0',
+      background: '#F1F5F9',
+      panel: '#FFFFFF',
+      panelElevated: '#F8FAFC',
+      structure: '#CBD5E1',
+      borderSubtle: 'rgba(15, 23, 42, 0.14)',
+      borderStrong: 'rgba(2, 132, 199, 0.68)',
+      accent: '#0284C7',
+      primary: '#0369A1',
+      highlight: '#0284C7',
+      text: '#0F172A',
+      muted: '#475569',
+      success: '#15803D',
+      warning: '#B45309',
+      danger: '#DC2626',
+      offline: '#64748B',
+    },
+    geometry: {
+      ...INDUSTRIAL_HUD_TOKENS.geometry,
+      radiusPx: 4,
+      cutCornerPx: 6,
+      panelOpacity: 0.94,
+    },
+  }),
+})
+
+export const TWIN_THEME_LIST: readonly Readonly<TwinDesignTokens>[] = Object.values(TWIN_THEME_PRESETS)
+
+export const TWIN_ACCENT_SWATCHES = [
+  { id: 'cyan', label: '科技青', hex: '#00D8FF' },
+  { id: 'blue', label: '工程蓝', hex: '#38BDF8' },
+  { id: 'emerald', label: '生态青', hex: '#10E5B2' },
+  { id: 'amber', label: '战术琥珀', hex: '#F59E0B' },
+  { id: 'indigo', label: '深空靛', hex: '#818CF8' },
+  { id: 'coral', label: '警戒红橙', hex: '#FB7185' },
+] as const
+
+export const TWIN_GEOMETRY_PRESETS: Record<
+  TwinGeometryPreset,
+  { label: string; cutCornerPx: number; radiusPx: number }
+> = {
+  'chamfer-lg': { label: '硬朗斜切 (10px)', cutCornerPx: 10, radiusPx: 0 },
+  'chamfer-sm': { label: '微斜切 (6px)', cutCornerPx: 6, radiusPx: 0 },
+  sharp: { label: '极简直角 (0px)', cutCornerPx: 0, radiusPx: 0 },
+  'soft-glass': { label: '轻圆角玻璃 (4px)', cutCornerPx: 0, radiusPx: 4 },
+}
+
+export function hexToRgbTriplet(hex: string): string | null {
+  const clean = hex.trim().replace(/^#/, '')
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null
+  const r = Number.parseInt(clean.slice(0, 2), 16)
+  const g = Number.parseInt(clean.slice(2, 4), 16)
+  const b = Number.parseInt(clean.slice(4, 6), 16)
+  return `${r}, ${g}, ${b}`
+}
+
 export function tokensToCssVars(tokens: TwinDesignTokens = INDUSTRIAL_HUD_TOKENS): Record<string, string> {
+  const panelRgb = hexToRgbTriplet(tokens.colors.panel) ?? '27, 39, 56'
+  const bgRgb = hexToRgbTriplet(tokens.colors.background) ?? '15, 26, 43'
+  const canvasRgb = hexToRgbTriplet(tokens.colors.canvas) ?? '11, 18, 32'
+  const accentRgb = hexToRgbTriplet(tokens.colors.accent) ?? '0, 216, 255'
+  const highlightRgb = hexToRgbTriplet(tokens.colors.highlight) ?? '110, 200, 255'
+  const structureRgb = hexToRgbTriplet(tokens.colors.structure) ?? '42, 58, 79'
+
   return {
     '--twin-color-canvas': tokens.colors.canvas,
+    '--twin-color-canvas-rgb': canvasRgb,
     '--twin-color-bg': tokens.colors.background,
+    '--twin-color-bg-rgb': bgRgb,
     '--twin-color-panel': tokens.colors.panel,
+    '--twin-color-panel-rgb': panelRgb,
     '--twin-color-panel-elevated': tokens.colors.panelElevated,
     '--twin-color-structure': tokens.colors.structure,
+    '--twin-color-structure-rgb': structureRgb,
     '--twin-color-border-subtle': tokens.colors.borderSubtle,
+    '--twin-color-border-strong': tokens.colors.borderStrong,
     '--twin-color-accent': tokens.colors.accent,
+    '--twin-color-accent-rgb': accentRgb,
     '--twin-color-primary': tokens.colors.primary,
     '--twin-color-highlight': tokens.colors.highlight,
+    '--twin-color-highlight-rgb': highlightRgb,
+    '--twin-color-accent-soft': `rgba(${accentRgb}, 0.13)`,
+    '--twin-color-accent-glow': `rgba(${accentRgb}, 0.34)`,
+    '--twin-color-on-accent': tokens.mode === 'light' ? '#FFFFFF' : '#061322',
     '--twin-color-text': tokens.colors.text,
     '--twin-color-muted': tokens.colors.muted,
     '--twin-color-success': tokens.colors.success,
@@ -147,5 +331,11 @@ export function tokensToCssVars(tokens: TwinDesignTokens = INDUSTRIAL_HUD_TOKENS
     '--twin-motion-mode': `${tokens.motionMs.mode}ms`,
     '--twin-motion-number': `${tokens.motionMs.number}ms`,
     '--twin-motion-entrance': `${tokens.motionMs.entrance}ms`,
+    '--el-color-primary': tokens.colors.accent,
+    '--el-bg-color': tokens.colors.background,
+    '--el-bg-color-overlay': tokens.colors.panel,
+    '--el-text-color-primary': tokens.colors.text,
+    '--el-text-color-secondary': tokens.colors.muted,
+    '--el-border-color': tokens.colors.structure,
   }
 }

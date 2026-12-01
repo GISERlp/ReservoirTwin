@@ -1,5 +1,5 @@
 {
-  "executedAt": "2026-12-01T03:05:44.875Z",
+  "executedAt": "2026-12-01T04:01:30.922Z",
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "dpr": 1,
@@ -13,14 +13,19 @@
       "detail": "Verified 10 dist assets; zero Studio/playground leaks."
     },
     {
-      "name": "ui02-six-header-variants-and-centering",
+      "name": "ui02-ten-header-styles-and-centering",
       "status": "PASS",
-      "detail": "All 6 header styles rendered; center-crown mathematical centering verified (delta=0px with left slot active)."
+      "detail": "All 10 architectural header styles rendered (7 centered + 3 left/split); reactor-spine delta=0px."
+    },
+    {
+      "name": "live-theme-customizer-dark-amber-light",
+      "status": "PASS",
+      "detail": "Verified 1-click theme switching across Industrial HUD, Tactical Amber (#F59E0B), and Light Glass (light mode)."
     },
     {
       "name": "ui01-layouts-l01-to-l06",
       "status": "PASS",
-      "detail": "L01/L02 primary layouts (incl. fullscreen + Esc exit) and L03-L06 candidates verified."
+      "detail": "L01/L02 primary layouts (incl. fullscreen + Esc exit) and L03-L06 candidates verified with reactor-spine header & fixed C06."
     },
     {
       "name": "metrics-raf-tween-and-quality-states",
@@ -28,9 +33,9 @@
       "detail": "Smooth rAF metric update verified (1,284.62 -> 1,368.15); missing/stale/invalid badges rendered."
     },
     {
-      "name": "echarts6-six-industrial-presets",
+      "name": "echarts6-sixteen-dynamic-presets",
       "status": "PASS",
-      "detail": "All 6 presets (C01/C03/C04/C05/C06/C08) rendered non-zero canvases and animated updates cleanly."
+      "detail": "All 16 dynamic presets (C01–C16) rendered live canvases, fixed C06 gauge audited, live update animation verified."
     },
     {
       "name": "switcher-slide-and-timeline-raf-playback",
@@ -50,6 +55,9 @@
   ],
   "screenshots": [
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_headers_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_headers_left_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_theme_amber_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_theme_light_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_layouts_L01_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_layouts_L02_fullscreen_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_layouts_L05_grid_1920x1080.png",
@@ -58,8 +66,11 @@
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_metrics_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_table_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_charts_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_chart_c06_fix.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_charts_gallery_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_gis_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_controls_1920x1080.png",
+    "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_themes_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_light_contrast_1920x1080.png",
     "D:\\a_lp\\ReservoirTwin\\reports\\p1\\screenshots\\p1_studio_1366x768.png"
   ],

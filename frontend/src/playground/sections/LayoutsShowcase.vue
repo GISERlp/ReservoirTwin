@@ -26,7 +26,7 @@ const props = defineProps<{
 }>()
 
 const activeLayout = ref<TwinLayoutId>('L01')
-const activeHeaderVariant = ref<TwinHeaderVariant>('center-crown')
+const activeHeaderVariant = ref<TwinHeaderVariant>('reactor-spine')
 const leftCollapsed = ref(false)
 const rightCollapsed = ref(false)
 const showTimeline = ref(true)
@@ -136,7 +136,7 @@ onBeforeUnmount(() => {
           <span>头部风格</span>
           <select v-model="activeHeaderVariant" class="mini-select twin-focus-ring" aria-label="切换布局头部栏风格">
             <option v-for="hv in TWIN_HEADER_VARIANTS" :key="hv.id" :value="hv.id">
-              {{ hv.name }}
+              {{ hv.code }} {{ hv.name }}
             </option>
           </select>
         </label>
@@ -454,8 +454,8 @@ onBeforeUnmount(() => {
   padding: 6px 11px;
   font-size: 12px;
   color: var(--twin-color-highlight);
-  background: rgba(11, 18, 32, 0.8);
-  border: 1px solid rgba(110, 200, 255, 0.36);
+  background: rgba(var(--twin-color-canvas-rgb), 0.8);
+  border: 1px solid var(--twin-color-border-subtle);
   cursor: pointer;
   transition:
     border-color var(--twin-motion-hover) var(--twin-ease-hud),
@@ -466,7 +466,7 @@ onBeforeUnmount(() => {
 .mini-ctrl-btn:hover,
 .fs-exit-fab:hover {
   border-color: var(--twin-color-accent);
-  background: rgba(0, 216, 255, 0.16);
+  background: var(--twin-color-accent-soft);
   color: var(--twin-color-text);
 }
 
@@ -477,8 +477,8 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  background: rgba(15, 26, 43, 0.85);
-  border: 1px solid rgba(110, 200, 255, 0.24);
+  background: rgba(var(--twin-color-bg-rgb), 0.88);
+  border: 1px solid var(--twin-color-border-subtle);
 }
 
 .preset-meta-strip__info {
@@ -517,15 +517,15 @@ onBeforeUnmount(() => {
   padding: 5px 8px;
   font-size: 12px;
   color: var(--twin-color-accent);
-  background: rgba(11, 18, 32, 0.88);
-  border: 1px solid rgba(0, 216, 255, 0.45);
+  background: rgba(var(--twin-color-canvas-rgb), 0.88);
+  border: 1px solid var(--twin-color-border-strong);
 }
 
 .layout-stage {
   position: relative;
   width: 100%;
   height: 580px;
-  border: 1px solid rgba(0, 216, 255, 0.36);
+  border: 1px solid var(--twin-color-border-strong);
   overflow: hidden;
 }
 

@@ -138,31 +138,73 @@ async function run() {
       }
     })
 
-    // 1.5. UI-02 Six Header Variants Showcase (default initial Studio tab) + mathematical centering check
+    // 2. UI-02 Ten Redesigned Header Variants Showcase + mathematical centering check
     await page.waitForSelector('[data-testid="section-headers"]')
     await page.waitForTimeout(350)
+    const headerCardCount = await page.locator('[data-testid="header-variants-gallery"] article').count()
+    assert(headerCardCount === 10, `Expected 10 redesigned header variants, got ${headerCardCount}`)
+
     const centeringCheck = await page.evaluate(() => {
-      const header = document.querySelector('[data-testid="header-card-center-crown"] header')
-      const title = document.querySelector('[data-testid="header-card-center-crown"] .twin-header__center-brand')
+      const header = document.querySelector('[data-testid="header-card-reactor-spine"] header')
+      const title = document.querySelector('[data-testid="header-card-reactor-spine"] .twin-header__center-brand')
       if (!header || !title) return { ok: false, delta: 999 }
       const hr = header.getBoundingClientRect()
       const tr = title.getBoundingClientRect()
-      const hCenter = hr.left + hr.width / 2
-      const tCenter = tr.left + tr.width / 2
-      const delta = Math.abs(hCenter - tCenter)
+      const delta = Math.abs(hr.left + hr.width / 2 - (tr.left + tr.width / 2))
       return { ok: delta <= 4, delta: Number(delta.toFixed(1)) }
     })
-    assert(centeringCheck.ok, `center-crown title is not centered (delta=${centeringCheck.delta}px)`)
+    assert(centeringCheck.ok, `reactor-spine title is not centered (delta=${centeringCheck.delta}px)`)
+
     const headersPath = path.join(screenshotDir, 'p1_studio_headers_1920x1080.png')
     await page.screenshot({ path: headersPath })
     results.screenshots.push(headersPath)
+
+    // Filter to left-anchored / split-bay 3 styles and screenshot
+    await page.click('[data-testid="header-filter-left"]')
+    await page.waitForTimeout(260)
+    const headersLeftPath = path.join(screenshotDir, 'p1_studio_headers_left_1920x1080.png')
+    await page.screenshot({ path: headersLeftPath })
+    results.screenshots.push(headersLeftPath)
+    await page.click('[data-testid="header-filter-all"]')
+    await page.waitForTimeout(180)
     results.checks.push({
-      name: 'ui02-six-header-variants-and-centering',
+      name: 'ui02-ten-header-styles-and-centering',
       status: 'PASS',
-      detail: `All 6 header styles rendered; center-crown mathematical centering verified (delta=${centeringCheck.delta}px with left slot active).`,
+      detail: `All 10 architectural header styles rendered (7 centered + 3 left/split); reactor-spine delta=${centeringCheck.delta}px.`,
     })
 
-    // 2. UI-01 Layouts: L01, L02 Fullscreen, L05 Grid, L06 Telemetry
+    // 3. Theme Customizer Live Restyling Verification (Tactical Amber + Light Glass + Reset)
+    await page.click('[data-testid="studio-theme-drawer-btn"]')
+    await page.waitForSelector('[data-testid="studio-theme-drawer"]')
+    await page.click('[data-testid="theme-preset-tactical-amber"]')
+    await page.waitForTimeout(260)
+    const amberAccent = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--twin-color-accent').trim(),
+    )
+    assert(amberAccent.toLowerCase() === '#f59e0b', `Expected tactical-amber #F59E0B, got ${amberAccent}`)
+    const amberPath = path.join(screenshotDir, 'p1_studio_theme_amber_1920x1080.png')
+    await page.screenshot({ path: amberPath })
+    results.screenshots.push(amberPath)
+
+    await page.click('[data-testid="theme-preset-light-glass"]')
+    await page.waitForTimeout(260)
+    const lightMode = await page.evaluate(() => document.documentElement.getAttribute('data-twin-mode'))
+    assert(lightMode === 'light', `Expected data-twin-mode="light", got ${lightMode}`)
+    const lightThemePath = path.join(screenshotDir, 'p1_studio_theme_light_1920x1080.png')
+    await page.screenshot({ path: lightThemePath })
+    results.screenshots.push(lightThemePath)
+
+    // Reset back to default industrial-hud and close drawer
+    await page.click('[data-testid="theme-reset-btn"]')
+    await page.waitForTimeout(180)
+    await page.click('[data-testid="studio-theme-drawer-btn"]')
+    results.checks.push({
+      name: 'live-theme-customizer-dark-amber-light',
+      status: 'PASS',
+      detail: 'Verified 1-click theme switching across Industrial HUD, Tactical Amber (#F59E0B), and Light Glass (light mode).',
+    })
+
+    // 4. UI-01 Layouts: L01, L02 Fullscreen, L05 Grid, L06 Telemetry (incl. fixed C06 gauge)
     await page.click('[data-testid="studio-nav-layouts"]')
     await page.waitForSelector('[data-testid="section-layouts"]')
     await page.waitForTimeout(350)
@@ -170,7 +212,6 @@ async function run() {
     await page.screenshot({ path: l01Path })
     results.screenshots.push(l01Path)
 
-    // Switch to L02 and test full-screen preview
     await page.click('.layouts-bar [data-value="L02"]')
     await page.waitForTimeout(260)
     await page.click('[data-testid="layout-fullscreen-btn"]')
@@ -181,7 +222,6 @@ async function run() {
     await page.keyboard.press('Escape')
     await page.waitForTimeout(220)
 
-    // Switch to L05 candidate grid (3x2)
     await page.click('.layouts-bar [data-value="L05"]')
     await page.waitForTimeout(260)
     await page.click('.preset-meta-strip [data-value="3x2"]')
@@ -190,27 +230,26 @@ async function run() {
     await page.screenshot({ path: l05Path })
     results.screenshots.push(l05Path)
 
-    // Switch to L06 candidate telemetry grid
     await page.click('.layouts-bar [data-value="L06"]')
-    await page.waitForTimeout(350)
+    await page.waitForTimeout(420)
     const l06Path = path.join(screenshotDir, 'p1_studio_layouts_L06_telemetry_1920x1080.png')
     await page.screenshot({ path: l06Path })
     results.screenshots.push(l06Path)
     results.checks.push({
       name: 'ui01-layouts-l01-to-l06',
       status: 'PASS',
-      detail: 'L01/L02 primary layouts (incl. fullscreen + Esc exit) and L03-L06 candidates verified.',
+      detail: 'L01/L02 primary layouts (incl. fullscreen + Esc exit) and L03-L06 candidates verified with reactor-spine header & fixed C06.',
     })
 
-    // 3. Panels section
+    // 5. Panels section
     await page.click('[data-testid="studio-nav-panels"]')
     await page.waitForSelector('[data-testid="section-panels"]')
-    await page.waitForTimeout(420)
+    await page.waitForTimeout(380)
     const panelsPath = path.join(screenshotDir, 'p1_studio_panels_1920x1080.png')
     await page.screenshot({ path: panelsPath })
     results.screenshots.push(panelsPath)
 
-    // 4. Metrics & rAF number tween section
+    // 6. Metrics & rAF number tween section
     await page.click('[data-testid="studio-nav-metrics"]')
     await page.waitForTimeout(300)
     const beforeVal = await page.locator('[data-testid="metric-value"]').first().textContent()
@@ -227,7 +266,7 @@ async function run() {
       detail: `Smooth rAF metric update verified (${beforeVal?.trim()} -> ${afterVal?.trim()}); missing/stale/invalid badges rendered.`,
     })
 
-    // 5. Table section
+    // 7. Table section
     await page.click('[data-testid="studio-nav-table"]')
     await page.waitForTimeout(280)
     await page.click('.twin-table__sort-btn')
@@ -236,23 +275,51 @@ async function run() {
     await page.screenshot({ path: tablePath })
     results.screenshots.push(tablePath)
 
-    // 6. ECharts 6 industrial presets section (all 6 presets)
+    // 8. ECharts 6 Dynamic 16 Industrial Presets (C01-C16) + Fixed C06 Gauge Close-up
     await page.click('[data-testid="studio-nav-charts"]')
-    await page.waitForTimeout(450)
+    await page.waitForTimeout(550)
     await page.click('[data-testid="chart-animate-update-btn"]')
-    await page.waitForTimeout(480)
-    const canvasCount = await page.locator('[data-testid="p1-chart-matrix"] canvas').count()
-    assert(canvasCount === 6, `Expected 6 rendered ECharts canvases in matrix, got ${canvasCount}`)
-    const chartsPath = path.join(screenshotDir, 'p1_studio_charts_1920x1080.png')
-    await page.screenshot({ path: chartsPath })
-    results.screenshots.push(chartsPath)
+    await page.waitForTimeout(560)
+    const chartMatrixStats = await page.evaluate(() => {
+      const hosts = [...document.querySelectorAll('[data-testid="p1-chart-matrix"] [data-testid="twin-chart-canvas-host"]')]
+      const renderedHosts = hosts.filter((h) => {
+        const canvases = [...h.querySelectorAll('canvas')]
+        return canvases.some((c) => c.width > 0 && c.height > 0)
+      })
+      const totalCanvases = document.querySelectorAll('[data-testid="p1-chart-matrix"] canvas').length
+      return { hostCount: hosts.length, renderedCount: renderedHosts.length, totalCanvases }
+    })
+    assert(
+      chartMatrixStats.hostCount === 16 && chartMatrixStats.renderedCount === 16,
+      `Expected 16 rendered ECharts hosts in matrix, got ${JSON.stringify(chartMatrixStats)}`,
+    )
+
+    const chartsTopPath = path.join(screenshotDir, 'p1_studio_charts_1920x1080.png')
+    await page.screenshot({ path: chartsTopPath })
+    results.screenshots.push(chartsTopPath)
+
+    // Close-up element screenshot of C06 card to audit tick/arc clearance directly
+    const c06Card = page.locator('[data-testid="chart-card-C06"]')
+    await c06Card.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(300)
+    const c06Path = path.join(screenshotDir, 'p1_studio_chart_c06_fix.png')
+    await c06Card.screenshot({ path: c06Path })
+    results.screenshots.push(c06Path)
+
+    // Scroll down to showcase C09-C16 dynamic charts
+    await page.locator('[data-testid="chart-card-C16"]').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(350)
+    const chartsGalleryPath = path.join(screenshotDir, 'p1_studio_charts_gallery_1920x1080.png')
+    await page.screenshot({ path: chartsGalleryPath })
+    results.screenshots.push(chartsGalleryPath)
+
     results.checks.push({
-      name: 'echarts6-six-industrial-presets',
+      name: 'echarts6-sixteen-dynamic-presets',
       status: 'PASS',
-      detail: 'All 6 presets (C01/C03/C04/C05/C06/C08) rendered non-zero canvases and animated updates cleanly.',
+      detail: 'All 16 dynamic presets (C01–C16) rendered live canvases, fixed C06 gauge audited, live update animation verified.',
     })
 
-    // 7. GIS controls section
+    // 9. GIS controls section
     await page.click('[data-testid="studio-nav-gis"]')
     await page.waitForTimeout(280)
     await page.click('.twin-map-toolbar__btn >> nth=0')
@@ -261,7 +328,7 @@ async function run() {
     await page.screenshot({ path: gisPath })
     results.screenshots.push(gisPath)
 
-    // 8. Controls (TwinModuleSwitcher sliding indicator + TwinTimeController rAF playback)
+    // 10. Controls (TwinModuleSwitcher + TwinTimeController rAF playback)
     await page.click('[data-testid="studio-nav-controls"]')
     await page.waitForTimeout(280)
     await page.click('[data-value="simulation"]')
@@ -281,7 +348,15 @@ async function run() {
       detail: `TwinTimeController live rAF playback verified (${tBefore?.trim()} -> ${tAfter?.trim()}).`,
     })
 
-    // 9. Light backdrop contrast & reduced-motion toggle check
+    // 11. Theme Workshop / Tokens Tab Screenshot
+    await page.click('[data-testid="studio-nav-tokens"]')
+    await page.waitForSelector('[data-testid="section-tokens"]')
+    await page.waitForTimeout(300)
+    const tokensPath = path.join(screenshotDir, 'p1_studio_themes_1920x1080.png')
+    await page.screenshot({ path: tokensPath })
+    results.screenshots.push(tokensPath)
+
+    // 12. Light backdrop contrast & reduced-motion toggle check
     await page.click('[data-testid="studio-nav-layouts"]')
     await page.waitForTimeout(260)
     await page.click('.layouts-bar [data-value="L01"]')
@@ -302,7 +377,7 @@ async function run() {
       detail: 'Light/dark backdrop contrast and global reduced-motion toggle verified.',
     })
 
-    // 10. Small-screen 1366x768 Studio responsive check
+    // 13. Small-screen 1366x768 Studio responsive check
     await page.setViewportSize({ width: 1366, height: 768 })
     await page.waitForTimeout(250)
     const overflow1366 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)

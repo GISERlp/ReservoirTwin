@@ -1,13 +1,13 @@
 {
-  "executedAt": "2026-12-01T03:04:41.909Z",
+  "executedAt": "2026-12-01T04:01:55.206Z",
   "environment": {
     "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
     "dpr": 1,
     "webgl2Supported": true,
     "webglRenderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)",
     "webglVendor": "Google Inc. (NVIDIA)",
-    "tokenCanvas": "#0b1220",
-    "tokenAccent": "#00d8ff"
+    "tokenCanvas": "#0B1220",
+    "tokenAccent": "#00D8FF"
   },
   "checks": [
     {
@@ -18,7 +18,7 @@
     {
       "name": "overview-1920x1080-layout-and-pick",
       "status": "PASS",
-      "detail": "Equal sidebars (989px), center unobstructed 61.8%, scene click verified."
+      "detail": "Equal sidebars (988px), center unobstructed 61.8%, scene click verified."
     },
     {
       "name": "sidebar-collapse-and-restore",
@@ -58,7 +58,7 @@
     {
       "name": "prod-preview-blocks-dev-studio",
       "status": "PASS",
-      "detail": "Production preview redirected /dev/twin-ui -> http://127.0.0.1:49156/overview; Studio unreachable and absent from header."
+      "detail": "Production preview redirected /dev/twin-ui -> http://127.0.0.1:65356/overview; Studio unreachable and absent from header."
     }
   ],
   "screenshots": [

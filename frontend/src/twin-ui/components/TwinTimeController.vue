@@ -274,15 +274,15 @@ function cycleSpeed() {
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  background: rgba(11, 18, 32, 0.9);
-  border: 1px solid rgba(110, 200, 255, 0.36);
+  background: rgba(var(--twin-color-bg-rgb), 0.92);
+  border: 1px solid var(--twin-color-border-subtle);
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
   width: 100%;
   min-width: 0;
 }
 
 .twin-time--playing {
-  border-color: rgba(0, 216, 255, 0.68);
+  border-color: var(--twin-color-border-strong);
 }
 
 .twin-time--disabled {
@@ -306,8 +306,8 @@ function cycleSpeed() {
   justify-content: center;
   font-size: 12px;
   color: var(--twin-color-text);
-  background: rgba(27, 39, 56, 0.78);
-  border: 1px solid rgba(110, 200, 255, 0.28);
+  background: rgba(var(--twin-color-panel-rgb), 0.82);
+  border: 1px solid var(--twin-color-border-subtle);
   cursor: pointer;
   transition:
     border-color var(--twin-motion-hover) var(--twin-ease-hud),
@@ -318,7 +318,7 @@ function cycleSpeed() {
 .twin-time__btn:hover:not(:disabled),
 .twin-time__speed:hover:not(:disabled) {
   border-color: var(--twin-color-accent);
-  background: rgba(0, 216, 255, 0.16);
+  background: var(--twin-color-accent-soft);
 }
 
 .twin-time__btn:active:not(:disabled) {
@@ -326,7 +326,7 @@ function cycleSpeed() {
 }
 
 .twin-time__btn--primary {
-  color: #061322;
+  color: var(--twin-color-on-accent);
   background: var(--twin-color-accent);
   border-color: var(--twin-color-accent);
 }
@@ -354,14 +354,14 @@ function cycleSpeed() {
   position: relative;
   width: 100%;
   height: 6px;
-  background: rgba(42, 58, 79, 0.9);
-  border: 1px solid rgba(110, 200, 255, 0.24);
+  background: rgba(var(--twin-color-structure-rgb), 0.88);
+  border: 1px solid var(--twin-color-border-subtle);
 }
 
 .twin-time__fill {
   height: 100%;
   background: linear-gradient(90deg, var(--twin-color-primary), var(--twin-color-accent));
-  box-shadow: 0 0 8px rgba(0, 216, 255, 0.45);
+  box-shadow: 0 0 8px rgba(var(--twin-color-accent-rgb), 0.45);
   transition: width 60ms linear;
 }
 
@@ -372,7 +372,7 @@ function cycleSpeed() {
   height: 16px;
   transform: translate(-50%, -50%);
   background: var(--twin-color-accent);
-  border: 1px solid #e7f2fa;
+  border: 1px solid var(--twin-color-text);
   pointer-events: none;
 }
 

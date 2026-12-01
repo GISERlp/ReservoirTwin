@@ -168,8 +168,8 @@ onBeforeUnmount(() => {
   align-items: stretch;
   gap: 4px;
   padding: 4px;
-  background: rgba(11, 18, 32, 0.84);
-  border: 1px solid rgba(110, 200, 255, 0.34);
+  background: rgba(var(--twin-color-bg-rgb), 0.88);
+  border: 1px solid var(--twin-color-border-subtle);
   max-width: 100%;
 }
 
@@ -194,7 +194,7 @@ onBeforeUnmount(() => {
   bottom: 4px;
   left: 0;
   z-index: 0;
-  background: rgba(0, 216, 255, 0.16);
+  background: var(--twin-color-accent-soft);
   border: 1px solid var(--twin-color-accent);
   box-shadow: inset 0 -2px 0 var(--twin-color-accent);
   pointer-events: none;
@@ -251,19 +251,19 @@ onBeforeUnmount(() => {
 .twin-switcher--cards .twin-switcher__btn {
   flex-direction: column;
   padding: 11px 8px;
-  background: rgba(11, 18, 32, 0.62);
-  border-color: rgba(110, 200, 255, 0.24);
+  background: rgba(var(--twin-color-canvas-rgb), 0.62);
+  border-color: var(--twin-color-border-subtle);
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
 
 .twin-switcher--cards .twin-switcher__btn:hover:not(:disabled) {
-  border-color: rgba(0, 216, 255, 0.55);
-  background: rgba(0, 216, 255, 0.08);
+  border-color: var(--twin-color-border-strong);
+  background: rgba(var(--twin-color-accent-rgb), 0.08);
 }
 
 .twin-switcher--cards .twin-switcher__btn--active {
   border-color: var(--twin-color-accent);
-  background: rgba(0, 216, 255, 0.16);
+  background: var(--twin-color-accent-soft);
   box-shadow: inset 0 -2px 0 var(--twin-color-accent);
 }
 
@@ -282,6 +282,6 @@ onBeforeUnmount(() => {
   padding: 0 5px;
   font-size: 10px;
   color: var(--twin-color-accent);
-  border: 1px solid rgba(0, 216, 255, 0.42);
+  border: 1px solid rgba(var(--twin-color-accent-rgb), 0.44);
 }
 </style>

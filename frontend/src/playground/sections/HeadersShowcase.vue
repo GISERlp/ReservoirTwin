@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowLeft, Check, Copy } from '@lucide/vue'
+import { ArrowLeft, Check, Copy, Layers, Sparkles } from '@lucide/vue'
 import {
   TWIN_HEADER_VARIANTS,
   TwinHeader,
@@ -15,14 +15,23 @@ const showBrandMark = ref(true)
 const animated = ref(true)
 const compact = ref(false)
 const showLeftSlot = ref(true)
-const selectedVariant = ref<TwinHeaderVariant>('center-crown')
+const categoryFilter = ref<'all' | 'centered' | 'left-split'>('all')
+const selectedVariant = ref<TwinHeaderVariant>('reactor-spine')
 const copied = ref(false)
+
+const filteredVariants = computed(() => {
+  if (categoryFilter.value === 'all') return TWIN_HEADER_VARIANTS
+  return TWIN_HEADER_VARIANTS.filter((v) => v.category === categoryFilter.value)
+})
 
 const selectedMeta = computed(
   () => TWIN_HEADER_VARIANTS.find((v) => v.id === selectedVariant.value) ?? TWIN_HEADER_VARIANTS[0],
 )
 
 const liveCode = computed(() => {
+  const centerSlotSnippet = selectedMeta.value.supportsCenterBay
+    ? `\n  <template #center>\n    <!-- 可选居中业务/态势槽位 -->\n  </template>`
+    : ''
   return `<TwinHeader
   title="${title.value}"
   subtitle="${subtitle.value}"
@@ -33,7 +42,8 @@ const liveCode = computed(() => {
   :show-brand-mark="${showBrandMark.value}"
   :animated="${animated.value}"
   :compact="${compact.value}"
-/>`
+>${centerSlotSnippet}
+</TwinHeader>`
 })
 
 async function copyCode() {
@@ -52,10 +62,10 @@ async function copyCode() {
 <template>
   <div class="headers-showcase" data-testid="section-headers">
     <TwinPanel
-      title="UI-02 顶部标题栏六风格对比（居中对称 × 左侧铭牌）"
-      subtitle="点击任意样式卡片即可切换选中项并生成对应 Vue 代码"
+      title="UI-02 顶部标题栏十风格重设计（7 款居中对称重装 + 3 款左锚定/分栏桥）"
+      subtitle="全部采用多层工业装甲 SVG + CSS 令牌驱动，支持实时一键换肤与点击复制 Vue 代码"
       variant="structural"
-      badge="6 STYLES"
+      badge="10 STYLES"
     >
       <div class="controls-grid">
         <label class="ctrl-field">
@@ -67,43 +77,94 @@ async function copyCode() {
           <input v-model="subtitle" type="text" class="hud-input twin-focus-ring" />
         </label>
         <div class="ctrl-toggles">
-          <button type="button" class="toggle-chip twin-focus-ring" :class="{ 'toggle-chip--on': showBrandMark }" @click="showBrandMark = !showBrandMark">
+          <button
+            type="button"
+            class="toggle-chip twin-focus-ring"
+            :class="{ 'toggle-chip--on': categoryFilter === 'all' }"
+            data-testid="header-filter-all"
+            @click="categoryFilter = 'all'"
+          >
+            全部 (10)
+          </button>
+          <button
+            type="button"
+            class="toggle-chip twin-focus-ring"
+            :class="{ 'toggle-chip--on': categoryFilter === 'centered' }"
+            data-testid="header-filter-centered"
+            @click="categoryFilter = 'centered'"
+          >
+            居中对称 (7)
+          </button>
+          <button
+            type="button"
+            class="toggle-chip twin-focus-ring"
+            :class="{ 'toggle-chip--on': categoryFilter === 'left-split' }"
+            data-testid="header-filter-left"
+            @click="categoryFilter = 'left-split'"
+          >
+            左锚定/分栏 (3)
+          </button>
+          <button
+            type="button"
+            class="toggle-chip twin-focus-ring"
+            :class="{ 'toggle-chip--on': showBrandMark }"
+            @click="showBrandMark = !showBrandMark"
+          >
             品牌图标：{{ showBrandMark ? '开' : '关' }}
           </button>
-          <button type="button" class="toggle-chip twin-focus-ring" :class="{ 'toggle-chip--on': animated }" @click="animated = !animated">
-            微扫光动效：{{ animated ? '开' : '关' }}
+          <button
+            type="button"
+            class="toggle-chip twin-focus-ring"
+            :class="{ 'toggle-chip--on': animated }"
+            @click="animated = !animated"
+          >
+            微扫光：{{ animated ? '开' : '关' }}
           </button>
-          <button type="button" class="toggle-chip twin-focus-ring" :class="{ 'toggle-chip--on': showLeftSlot }" @click="showLeftSlot = !showLeftSlot">
-            左侧返回槽：{{ showLeftSlot ? '显示' : '隐藏' }}
+          <button
+            type="button"
+            class="toggle-chip twin-focus-ring"
+            :class="{ 'toggle-chip--on': showLeftSlot }"
+            @click="showLeftSlot = !showLeftSlot"
+          >
+            左翼操作槽：{{ showLeftSlot ? '开' : '关' }}
           </button>
-          <button type="button" class="toggle-chip twin-focus-ring" :class="{ 'toggle-chip--on': compact }" @click="compact = !compact">
-            紧凑模式：{{ compact ? '开' : '关' }}
+          <button
+            type="button"
+            class="toggle-chip twin-focus-ring"
+            :class="{ 'toggle-chip--on': compact }"
+            @click="compact = !compact"
+          >
+            紧凑高度：{{ compact ? '开' : '关' }}
           </button>
         </div>
       </div>
     </TwinPanel>
 
-    <!-- All 6 Header Variants Rendered Full-Width Live -->
+    <!-- All 10 Redesigned Header Variants Rendered Full-Width Live -->
     <div class="header-gallery" data-testid="header-variants-gallery">
       <article
-        v-for="(item, idx) in TWIN_HEADER_VARIANTS"
+        v-for="(item, idx) in filteredVariants"
         :key="item.id"
         class="header-card twin-hud-enter"
         :class="{ 'header-card--selected': selectedVariant === item.id }"
-        :style="{ '--twin-stagger-index': idx }"
+        :style="{ '--twin-stagger-index': Math.min(idx, 6) }"
         :data-testid="`header-card-${item.id}`"
         @click="selectedVariant = item.id"
       >
         <div class="header-card__meta">
           <div class="header-card__title-line">
+            <span class="header-card__code twin-tabular">{{ item.code }}</span>
             <span class="header-card__id twin-tabular">{{ item.id }}</span>
-            <strong>{{ item.name }}</strong>
+            <strong>{{ item.name }} · {{ item.englishName }}</strong>
             <TwinStatusTag
               :status="item.align === 'center' ? 'demo' : 'unknown'"
-              :label="item.align === 'center' ? '居中对称' : '左侧对齐'"
+              :label="item.align === 'center' ? '居中对称' : '左锚定分栏'"
               compact
             />
-            <span class="header-card__ref">参考：{{ item.references.join(' / ') }}</span>
+            <span v-if="item.recommended" class="header-card__rec">
+              <Sparkles :size="11" aria-hidden="true" />
+              <span>主推方案</span>
+            </span>
           </div>
           <span class="header-card__desc">{{ item.description }}</span>
         </div>
@@ -120,14 +181,41 @@ async function copyCode() {
             :animated="animated"
             :compact="compact"
           >
-            <template v-if="showLeftSlot" #left>
+            <template v-if="showLeftSlot && item.align === 'center'" #left>
               <button type="button" class="demo-back-btn" tabindex="-1">
                 <ArrowLeft :size="13" aria-hidden="true" />
                 <span>返回流域</span>
               </button>
             </template>
-            <template v-if="item.id === 'left-chassis'" #center>
-              <span class="demo-center-pill">单库上下文扩展槽（可选）</span>
+
+            <template v-if="item.id === 'chassis-bridge'" #center>
+              <div class="demo-bridge-bay">
+                <span class="demo-bridge-pill demo-bridge-pill--active">
+                  <Layers :size="12" aria-hidden="true" />
+                  <span>槽位 A（主视图）</span>
+                </span>
+                <span class="demo-bridge-pill">槽位 B（扩展）</span>
+                <span class="demo-bridge-pill">槽位 C（扩展）</span>
+              </div>
+            </template>
+
+            <template v-else-if="item.id === 'beacon-deck'" #center>
+              <div class="demo-beacon-strip twin-tabular">
+                <span class="demo-beacon-kpi">
+                  <small>DEMO 指标 A</small>
+                  <b>128.40</b>
+                </span>
+                <span class="demo-beacon-sep" aria-hidden="true" />
+                <span class="demo-beacon-kpi">
+                  <small>DEMO 指标 B</small>
+                  <b>96.8%</b>
+                </span>
+                <span class="demo-beacon-sep" aria-hidden="true" />
+                <span class="demo-beacon-kpi">
+                  <small>通道状态</small>
+                  <b class="ok">稳定</b>
+                </span>
+              </div>
             </template>
           </TwinHeader>
         </div>
@@ -136,14 +224,14 @@ async function copyCode() {
 
     <!-- Live selected variant snippet -->
     <TwinPanel
-      :title="`已选中风格代码 · ${selectedMeta.name} (${selectedMeta.id})`"
+      :title="`已选中风格代码 · ${selectedMeta.code} ${selectedMeta.name} (${selectedMeta.id})`"
       variant="standard"
     >
       <template #extra>
         <button type="button" class="toggle-chip toggle-chip--on twin-focus-ring" @click="copyCode">
           <Check v-if="copied" :size="13" />
           <Copy v-else :size="13" />
-          <span>{{ copied ? '已复制' : '复制代码' }}</span>
+          <span>{{ copied ? '已复制' : '复制 Vue 代码' }}</span>
         </button>
       </template>
       <pre class="code-box"><code>{{ liveCode }}</code></pre>
@@ -160,7 +248,7 @@ async function copyCode() {
 
 .controls-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto;
+  grid-template-columns: minmax(200px, 1fr) minmax(200px, 1fr) auto;
   gap: 12px;
   align-items: end;
 }
@@ -176,7 +264,7 @@ async function copyCode() {
 .hud-input {
   width: 100%;
   padding: 6px 9px;
-  background: rgba(11, 18, 32, 0.82);
+  background: rgba(var(--twin-color-canvas-rgb), 0.82);
   border: 1px solid var(--twin-color-structure);
   color: var(--twin-color-text);
 }
@@ -191,10 +279,10 @@ async function copyCode() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 10px;
+  padding: 5px 10px;
   font-size: 12px;
   color: var(--twin-color-muted);
-  background: rgba(11, 18, 32, 0.72);
+  background: rgba(var(--twin-color-canvas-rgb), 0.72);
   border: 1px solid var(--twin-color-structure);
   cursor: pointer;
   transition:
@@ -205,8 +293,8 @@ async function copyCode() {
 
 .toggle-chip--on {
   color: var(--twin-color-accent);
-  border-color: rgba(0, 216, 255, 0.56);
-  background: rgba(0, 216, 255, 0.12);
+  border-color: var(--twin-color-border-strong);
+  background: var(--twin-color-accent-soft);
 }
 
 .header-gallery {
@@ -220,8 +308,8 @@ async function copyCode() {
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px 12px;
-  background: rgba(15, 26, 43, 0.74);
-  border: 1px solid rgba(110, 200, 255, 0.24);
+  background: rgba(var(--twin-color-bg-rgb), 0.82);
+  border: 1px solid var(--twin-color-border-subtle);
   cursor: pointer;
   transition:
     border-color var(--twin-motion-hover) var(--twin-ease-hud),
@@ -229,12 +317,12 @@ async function copyCode() {
 }
 
 .header-card:hover {
-  border-color: rgba(0, 216, 255, 0.58);
+  border-color: var(--twin-color-border-strong);
 }
 
 .header-card--selected {
   border-color: var(--twin-color-accent);
-  box-shadow: 0 0 14px rgba(0, 216, 255, 0.16);
+  box-shadow: 0 0 16px rgba(var(--twin-color-accent-rgb), 0.18);
 }
 
 .header-card__meta {
@@ -251,19 +339,34 @@ async function copyCode() {
   align-items: center;
   gap: 8px;
   font-size: 13px;
+  color: var(--twin-color-text);
+}
+
+.header-card__code {
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--twin-color-on-accent);
+  background: var(--twin-color-accent);
 }
 
 .header-card__id {
   padding: 1px 6px;
   font-size: 11px;
   color: var(--twin-color-accent);
-  border: 1px solid rgba(0, 216, 255, 0.45);
-  background: rgba(0, 216, 255, 0.1);
+  border: 1px solid var(--twin-color-border-strong);
+  background: var(--twin-color-accent-soft);
 }
 
-.header-card__ref {
-  font-size: 11.5px;
-  color: var(--twin-color-highlight);
+.header-card__rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  font-size: 11px;
+  color: var(--twin-color-warning);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.12);
 }
 
 .header-card__desc {
@@ -272,13 +375,13 @@ async function copyCode() {
 }
 
 .header-card__stage {
-  border: 1px solid rgba(42, 58, 79, 0.9);
+  border: 1px solid var(--twin-color-structure);
   background:
-    linear-gradient(rgba(0, 216, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 216, 255, 0.05) 1px, transparent 1px),
-    #08101c;
-  background-size: 28px 28px;
-  padding-bottom: 18px;
+    linear-gradient(rgba(var(--twin-color-accent-rgb), 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--twin-color-accent-rgb), 0.05) 1px, transparent 1px),
+    var(--twin-color-canvas);
+  background-size: 26px 26px;
+  padding-bottom: 16px;
 }
 
 .demo-back-btn {
@@ -288,16 +391,65 @@ async function copyCode() {
   padding: 4px 9px;
   font-size: 12px;
   color: var(--twin-color-accent);
-  background: rgba(0, 216, 255, 0.1);
-  border: 1px solid rgba(0, 216, 255, 0.45);
+  background: var(--twin-color-accent-soft);
+  border: 1px solid var(--twin-color-border-strong);
 }
 
-.demo-center-pill {
-  padding: 4px 12px;
-  font-size: 12px;
-  color: var(--twin-color-highlight);
-  background: rgba(15, 26, 43, 0.72);
-  border: 1px dashed rgba(110, 200, 255, 0.35);
+.demo-bridge-bay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.demo-bridge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  color: var(--twin-color-muted);
+  background: rgba(var(--twin-color-canvas-rgb), 0.65);
+  border: 1px solid var(--twin-color-border-subtle);
+  white-space: nowrap;
+}
+
+.demo-bridge-pill--active {
+  color: var(--twin-color-accent);
+  border-color: var(--twin-color-accent);
+  background: var(--twin-color-accent-soft);
+}
+
+.demo-beacon-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 12px;
+}
+
+.demo-beacon-kpi {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.demo-beacon-kpi small {
+  font-size: 10px;
+  color: var(--twin-color-muted);
+}
+
+.demo-beacon-kpi b {
+  font-size: 13px;
+  color: var(--twin-color-text);
+}
+
+.demo-beacon-kpi b.ok {
+  color: var(--twin-color-success);
+}
+
+.demo-beacon-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--twin-color-structure);
 }
 
 .code-box {
@@ -306,8 +458,8 @@ async function copyCode() {
   font-family: var(--twin-font-mono);
   font-size: 12px;
   color: var(--twin-color-highlight);
-  background: rgba(11, 18, 32, 0.85);
-  border: 1px solid rgba(42, 58, 79, 0.9);
+  background: rgba(var(--twin-color-canvas-rgb), 0.85);
+  border: 1px solid var(--twin-color-structure);
   overflow-x: auto;
 }
 

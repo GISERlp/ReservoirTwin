@@ -123,7 +123,7 @@ function toggleAll() {
   align-items: center;
   justify-content: space-between;
   padding-bottom: 6px;
-  border-bottom: 1px solid rgba(42, 58, 79, 0.85);
+  border-bottom: 1px solid rgba(var(--twin-color-structure-rgb), 0.85);
   font-size: 12px;
   color: var(--twin-color-muted);
 }
@@ -138,8 +138,8 @@ function toggleAll() {
   padding: 2px 8px;
   font-size: 11.5px;
   color: var(--twin-color-highlight);
-  background: rgba(11, 18, 32, 0.65);
-  border: 1px solid rgba(110, 200, 255, 0.34);
+  background: rgba(var(--twin-color-canvas-rgb), 0.68);
+  border: 1px solid var(--twin-color-border-subtle);
   cursor: pointer;
   transition: border-color var(--twin-motion-hover) var(--twin-ease-hud);
 }
@@ -179,8 +179,8 @@ function toggleAll() {
   padding: 7px 9px;
   font-size: 12.5px;
   color: var(--twin-color-muted);
-  background: rgba(11, 18, 32, 0.52);
-  border: 1px solid rgba(42, 58, 79, 0.9);
+  background: rgba(var(--twin-color-canvas-rgb), 0.52);
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.9);
   cursor: pointer;
   text-align: left;
   transition:
@@ -190,14 +190,14 @@ function toggleAll() {
 }
 
 .twin-layers__item:hover:not(:disabled) {
-  border-color: rgba(0, 216, 255, 0.45);
+  border-color: rgba(var(--twin-color-accent-rgb), 0.48);
   color: var(--twin-color-text);
 }
 
 .twin-layers__item--checked {
   color: var(--twin-color-text);
-  border-color: rgba(0, 216, 255, 0.56);
-  background: rgba(0, 216, 255, 0.1);
+  border-color: var(--twin-color-border-strong);
+  background: var(--twin-color-accent-soft);
 }
 
 .twin-layers__item--disabled {
@@ -212,7 +212,7 @@ function toggleAll() {
   align-items: center;
   justify-content: center;
   border: 1px solid var(--twin-color-structure);
-  background: rgba(11, 18, 32, 0.85);
+  background: rgba(var(--twin-color-canvas-rgb), 0.85);
   flex-shrink: 0;
   transition:
     background-color var(--twin-motion-hover) var(--twin-ease-hud),
@@ -222,7 +222,7 @@ function toggleAll() {
 .twin-layers__item--checked .twin-layers__box {
   border-color: var(--twin-color-accent);
   background: var(--twin-color-accent);
-  color: #061322;
+  color: var(--twin-color-on-accent);
 }
 
 .twin-layers__check {
@@ -247,7 +247,7 @@ function toggleAll() {
   padding: 0 5px;
   font-size: 10.5px;
   color: var(--twin-color-highlight);
-  border: 1px solid rgba(110, 200, 255, 0.3);
+  border: 1px solid var(--twin-color-border-subtle);
   flex-shrink: 0;
 }
 </style>

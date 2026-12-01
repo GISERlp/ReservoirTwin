@@ -16,7 +16,6 @@ import {
   Video,
 } from '@lucide/vue'
 import {
-  INDUSTRIAL_HUD_TOKENS,
   TwinChart,
   TwinHeader,
   TwinLayerControl,
@@ -28,9 +27,11 @@ import {
   TwinPanel,
   TwinStatusTag,
   TwinTable,
+  TwinThemeCustomizer,
   TwinTimeController,
   setGlobalMotionMode,
   useReducedMotion,
+  useTwinTheme,
   type TwinPanelVariant,
   type TwinSortOrder,
   type TwinTimeMode,
@@ -51,20 +52,22 @@ type StudioSectionId = 'layouts' | 'headers' | 'panels' | 'metrics' | 'table' | 
 
 const activeSection = ref<StudioSectionId>('headers')
 const lightBackdrop = ref(false)
+const themeDrawerOpen = ref(false)
 const entranceKey = ref(0)
 const copied = ref(false)
 const { isReducedMotion, motionMode } = useReducedMotion()
+const { tokens, exportConfigJson } = useTwinTheme()
 
 const navItems: { id: StudioSectionId; code: string; label: string; badge?: string }[] = [
   { id: 'layouts', code: 'UI-01', label: '六种大屏布局模板', badge: '6' },
-  { id: 'headers', code: 'UI-02', label: '顶部标题栏多风格', badge: '6 风格' },
+  { id: 'headers', code: 'UI-02', label: '顶部标题栏多风格', badge: '10 风格' },
   { id: 'panels', code: 'UI-03', label: '工业面板容器与变体', badge: '4 变体' },
   { id: 'metrics', code: 'UI-06', label: '指标卡、网格与状态标签', badge: 'rAF' },
   { id: 'table', code: 'UI-08', label: '工业数据表格与状态列表' },
-  { id: 'charts', code: 'UI-07', label: 'ECharts 6 工业图表', badge: '6 类' },
+  { id: 'charts', code: 'UI-07', label: 'ECharts 6 动态图表库', badge: '16 类' },
   { id: 'gis', code: 'UI-09', label: 'GIS 图层 / 图例 / 工具条' },
   { id: 'controls', code: 'UI-05/10', label: '模式切换与时间轴控制', badge: '动效' },
-  { id: 'tokens', code: 'TOKENS', label: '设计令牌与动效总览' },
+  { id: 'tokens', code: 'THEME', label: '主题换肤与色彩工坊', badge: '5 预设' },
 ]
 
 // Panels section state
@@ -163,8 +166,11 @@ const timeModeOptions = [
   { value: 'simulation', label: '相对仿真时间' },
 ]
 
-const colorEntries = Object.entries(INDUSTRIAL_HUD_TOKENS.colors).map(([key, value]) => ({ key, value }))
+const colorEntries = computed(() =>
+  Object.entries(tokens.value.colors).map(([key, value]) => ({ key, value })),
+)
 
+const themeJsonPreview = computed(() => exportConfigJson())
 const currentApiSpec = computed(() => STUDIO_API_DOCS[activeSection.value] ?? STUDIO_API_DOCS.layouts)
 
 function toggleMotionMode() {
@@ -195,8 +201,9 @@ async function copySnippet() {
     data-testid="twin-ui-studio"
   >
     <TwinHeader
-      title="TwinUI Studio · 工业 HUD 组件库与布局展厅"
-      subtitle="DEV ONLY · P1 首批 12 组件 + UI-01 六布局"
+      title="TwinUI Studio · 工业 HUD 组件库"
+      subtitle="DEV ONLY · 10 顶栏风格 · 16 动态图表 · 5 主题预设"
+      variant="left-forge"
       timestamp="2026.12.01 P1 STUDIO"
       status="demo"
       status-label="开发预览（生产自动排除）"
@@ -205,11 +212,22 @@ async function copySnippet() {
         <button
           type="button"
           class="studio-top-btn twin-focus-ring"
+          :class="{ 'studio-top-btn--active': themeDrawerOpen }"
+          data-testid="studio-theme-drawer-btn"
+          @click="themeDrawerOpen = !themeDrawerOpen"
+        >
+          <Palette :size="14" aria-hidden="true" />
+          <span>主题工坊：{{ tokens.label.split('（')[0] }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="studio-top-btn twin-focus-ring"
           data-testid="studio-motion-toggle"
           @click="toggleMotionMode"
         >
           <Sparkles :size="14" aria-hidden="true" />
-          <span>动效：{{ isReducedMotion ? '已降级 (Reduced)' : '完整工业动效' }}</span>
+          <span>动效：{{ isReducedMotion ? '降级' : '完整' }}</span>
         </button>
 
         <button
@@ -219,7 +237,7 @@ async function copySnippet() {
           @click="lightBackdrop = !lightBackdrop"
         >
           <SunMoon :size="14" aria-hidden="true" />
-          <span>底板：{{ lightBackdrop ? '亮色实景对比' : '深空 HUD' }}</span>
+          <span>底板：{{ lightBackdrop ? '亮色对比' : '深空' }}</span>
         </button>
 
         <RouterLink to="/overview" class="studio-top-btn twin-focus-ring">
@@ -228,6 +246,13 @@ async function copySnippet() {
         </RouterLink>
       </template>
     </TwinHeader>
+
+    <!-- Collapsible Global Quick Theme Customizer Drawer -->
+    <Transition name="studio-section">
+      <div v-if="themeDrawerOpen" class="theme-drawer-bar" data-testid="studio-theme-drawer">
+        <TwinThemeCustomizer compact />
+      </div>
+    </Transition>
 
     <div class="studio-workspace">
       <!-- Left Catalog Sidebar -->
@@ -269,12 +294,12 @@ async function copySnippet() {
             <LayoutsShowcase :light-backdrop="lightBackdrop" />
           </section>
 
-          <!-- 1.5. UI-02 Global Header Six Styles -->
+          <!-- 1.5. UI-02 Global Header 10 Redesigned Styles -->
           <section v-else-if="activeSection === 'headers'" key="headers" class="section-stack twin-hud-enter">
             <HeadersShowcase />
           </section>
 
-          <!-- 2. TwinHeader & TwinPanel -->
+          <!-- 2. TwinPanel -->
           <section v-else-if="activeSection === 'panels'" key="panels" data-testid="section-panels" class="section-stack twin-hud-enter">
             <div class="two-col">
               <TwinPanel title="面板交互与动效调参" subtitle="实时调节切角、折叠动画、加载态与扫光" variant="structural">
@@ -334,7 +359,7 @@ async function copySnippet() {
                   interactive
                 >
                   <p class="body-note">
-                    采用 CSS Grid <code>grid-template-rows</code> 实现零跳动平滑折叠（M02），角标与顶缘扫光均自动遵循 <code>prefers-reduced-motion</code>。
+                    采用 CSS Grid <code>grid-template-rows</code> 实现零跳动平滑折叠（M02），角标与顶缘扫光均自动遵循 <code>prefers-reduced-motion</code>，且边框与发光色完全跟随全局主题联动。
                   </p>
                   <template #footer>
                     <span>鼠标悬停可观察角标微光聚焦效果（M05）。</span>
@@ -386,7 +411,7 @@ async function copySnippet() {
                   variant="highlight"
                   demo
                 >
-                  <template #icon><Gauge :size="14" color="#00D8FF" /></template>
+                  <template #icon><Gauge :size="14" color="var(--twin-color-accent)" /></template>
                   <template #sparkline>
                     <TwinChart kind="C08" :data="{ sparklineValues: metricSpark }" height="30px" />
                   </template>
@@ -487,7 +512,7 @@ async function copySnippet() {
             </TwinPanel>
           </section>
 
-          <!-- 5. TwinChart 6 Presets -->
+          <!-- 5. TwinChart 16 Dynamic Presets -->
           <section v-else-if="activeSection === 'charts'" key="charts" class="section-stack twin-hud-enter">
             <ChartsShowcase />
           </section>
@@ -529,7 +554,7 @@ async function copySnippet() {
             <TwinPanel title="TwinModuleSwitcher 模式切换器（平滑滑动指示条 M03/M05）" variant="highlight">
               <div class="section-stack">
                 <div>
-                  <div class="sub-label">Tabs 变体（滑动青色高亮框 + 左右方向键支持）</div>
+                  <div class="sub-label">Tabs 变体（滑动高亮框 + 左右方向键支持）</div>
                   <TwinModuleSwitcher :options="modeOptions" v-model="activeMode" variant="tabs" />
                 </div>
                 <div>
@@ -565,34 +590,48 @@ async function copySnippet() {
             </TwinPanel>
           </section>
 
-          <!-- 8. Design Tokens & Motion Overview -->
-          <section v-else key="tokens" class="section-stack twin-hud-enter">
-            <TwinPanel title="Industrial HUD Design Tokens" subtitle="单一数据源驱动全部组件样式" variant="standard">
-              <template #icon><Palette :size="15" color="#00D8FF" /></template>
-              <div class="token-grid">
-                <div v-for="entry in colorEntries" :key="entry.key" class="token-swatch">
-                  <span class="token-swatch__chip" :style="{ background: entry.value }" />
-                  <div class="token-swatch__meta">
-                    <strong>{{ entry.key }}</strong>
-                    <span class="twin-tabular">{{ entry.value }}</span>
+          <!-- 8. Interactive Theme Customizer & Live Design Tokens -->
+          <section v-else key="tokens" data-testid="section-tokens" class="section-stack twin-hud-enter">
+            <TwinPanel
+              title="主题换肤与色彩工坊（普通用户零代码调色）"
+              subtitle="三层色彩联动：预设主题 / 单色自动派生 → CSS Tokens → 全站组件 + SVG 顶栏 + ECharts 6 图表"
+              variant="highlight"
+              badge="LIVE THEME"
+            >
+              <template #icon><Palette :size="15" color="var(--twin-color-accent)" /></template>
+              <TwinThemeCustomizer />
+            </TwinPanel>
+
+            <div class="two-col">
+              <TwinPanel title="当前生效的 Design Tokens（实时跟随主题变化）" variant="standard">
+                <div class="token-grid">
+                  <div v-for="entry in colorEntries" :key="entry.key" class="token-swatch">
+                    <span class="token-swatch__chip" :style="{ background: entry.value }" />
+                    <div class="token-swatch__meta">
+                      <strong>{{ entry.key }}</strong>
+                      <span class="twin-tabular">{{ entry.value }}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <template #footer>
-                <span>当前全局动效偏好：{{ motionMode }}（reduced = {{ isReducedMotion }}）</span>
-              </template>
-            </TwinPanel>
+                <template #footer>
+                  <span>当前模式：{{ tokens.mode.toUpperCase() }} · 动效偏好：{{ motionMode }}（reduced={{ isReducedMotion }}）</span>
+                </template>
+              </TwinPanel>
+
+              <TwinPanel title="实时导出主题配置 JSON（可持久化或写入项目配置）" variant="structural">
+                <pre class="code-block code-block--tall"><code>{{ themeJsonPreview }}</code></pre>
+              </TwinPanel>
+            </div>
           </section>
         </Transition>
 
         <!-- Shared Live API Docs & Copyable Vue Code Panel -->
         <TwinPanel
-          v-if="activeSection !== 'tokens'"
           :title="`API 文档与 Vue 调用示例 · ${currentApiSpec.component}`"
           variant="structural"
           class="api-panel"
         >
-          <template #icon><Terminal :size="15" color="#6EC8FF" aria-hidden="true" /></template>
+          <template #icon><Terminal :size="15" color="var(--twin-color-highlight)" aria-hidden="true" /></template>
           <template #extra>
             <ElButton size="small" type="primary" plain @click="copySnippet">
               <Check v-if="copied" :size="13" />
@@ -622,13 +661,21 @@ async function copySnippet() {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(circle at 18% 0%, rgba(0, 216, 255, 0.08), transparent 46%),
+    radial-gradient(circle at 18% 0%, rgba(var(--twin-color-accent-rgb), 0.08), transparent 46%),
     var(--twin-color-canvas);
   overflow: hidden;
 }
 
 .studio-shell--light-stage .studio-main {
-  background: linear-gradient(135deg, rgba(196, 214, 232, 0.25) 0%, rgba(122, 152, 180, 0.2) 100%);
+  background: linear-gradient(135deg, rgba(196, 214, 232, 0.32) 0%, rgba(122, 152, 180, 0.24) 100%);
+}
+
+.theme-drawer-bar {
+  padding: 12px 20px;
+  background: rgba(var(--twin-color-bg-rgb), 0.96);
+  border-bottom: 1px solid var(--twin-color-border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  z-index: 25;
 }
 
 .studio-top-btn {
@@ -639,17 +686,19 @@ async function copySnippet() {
   font-size: 12px;
   color: var(--twin-color-highlight);
   text-decoration: none;
-  background: rgba(15, 26, 43, 0.86);
-  border: 1px solid rgba(110, 200, 255, 0.36);
+  background: rgba(var(--twin-color-bg-rgb), 0.88);
+  border: 1px solid var(--twin-color-border-subtle);
   cursor: pointer;
+  white-space: nowrap;
   transition:
     border-color var(--twin-motion-hover) var(--twin-ease-hud),
     background-color var(--twin-motion-hover) var(--twin-ease-hud);
 }
 
-.studio-top-btn:hover {
+.studio-top-btn:hover,
+.studio-top-btn--active {
   border-color: var(--twin-color-accent);
-  background: rgba(0, 216, 255, 0.14);
+  background: var(--twin-color-accent-soft);
   color: var(--twin-color-text);
 }
 
@@ -664,8 +713,8 @@ async function copySnippet() {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border-right: 1px solid rgba(110, 200, 255, 0.2);
-  background: rgba(11, 18, 32, 0.88);
+  border-right: 1px solid var(--twin-color-border-subtle);
+  background: rgba(var(--twin-color-bg-rgb), 0.9);
   padding: 12px 10px;
   overflow-y: auto;
 }
@@ -678,7 +727,7 @@ async function copySnippet() {
   font-size: 11px;
   letter-spacing: 0.08em;
   color: var(--twin-color-muted);
-  border-bottom: 1px solid rgba(42, 58, 79, 0.8);
+  border-bottom: 1px solid rgba(var(--twin-color-structure-rgb), 0.8);
 }
 
 .studio-nav__list {
@@ -708,14 +757,14 @@ async function copySnippet() {
 
 .studio-nav__item:hover {
   color: var(--twin-color-text);
-  background: rgba(0, 216, 255, 0.07);
-  border-color: rgba(110, 200, 255, 0.25);
+  background: rgba(var(--twin-color-accent-rgb), 0.08);
+  border-color: var(--twin-color-border-subtle);
 }
 
 .studio-nav__item--active {
   color: var(--twin-color-accent);
-  background: rgba(0, 216, 255, 0.14);
-  border-color: rgba(0, 216, 255, 0.55);
+  background: var(--twin-color-accent-soft);
+  border-color: var(--twin-color-border-strong);
   box-shadow: inset 3px 0 0 var(--twin-color-accent);
 }
 
@@ -737,13 +786,13 @@ async function copySnippet() {
   padding: 0 5px;
   font-size: 10px;
   color: var(--twin-color-accent);
-  border: 1px solid rgba(0, 216, 255, 0.4);
+  border: 1px solid var(--twin-color-border-strong);
   flex-shrink: 0;
 }
 
 .studio-nav__foot {
   padding-top: 10px;
-  border-top: 1px solid rgba(42, 58, 79, 0.8);
+  border-top: 1px solid rgba(var(--twin-color-structure-rgb), 0.8);
 }
 
 .replay-btn {
@@ -755,8 +804,8 @@ async function copySnippet() {
   padding: 8px;
   font-size: 12px;
   color: var(--twin-color-accent);
-  background: rgba(0, 216, 255, 0.1);
-  border: 1px solid rgba(0, 216, 255, 0.45);
+  background: var(--twin-color-accent-soft);
+  border: 1px solid var(--twin-color-border-strong);
   cursor: pointer;
 }
 
@@ -778,7 +827,7 @@ async function copySnippet() {
 
 .two-col {
   display: grid;
-  grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.35fr);
+  grid-template-columns: minmax(300px, 0.95fr) minmax(0, 1.25fr);
   gap: 14px;
   align-items: start;
 }
@@ -813,7 +862,7 @@ async function copySnippet() {
 .hud-input {
   width: 100%;
   padding: 6px 9px;
-  background: rgba(11, 18, 32, 0.8);
+  background: rgba(var(--twin-color-canvas-rgb), 0.8);
   border: 1px solid var(--twin-color-structure);
   color: var(--twin-color-text);
 }
@@ -828,7 +877,7 @@ async function copySnippet() {
   padding: 4px 9px;
   font-size: 11.5px;
   color: var(--twin-color-muted);
-  background: rgba(11, 18, 32, 0.72);
+  background: rgba(var(--twin-color-canvas-rgb), 0.72);
   border: 1px solid var(--twin-color-structure);
   cursor: pointer;
 }
@@ -836,7 +885,7 @@ async function copySnippet() {
 .pill-btn--active {
   color: var(--twin-color-accent);
   border-color: var(--twin-color-accent);
-  background: rgba(0, 216, 255, 0.14);
+  background: var(--twin-color-accent-soft);
 }
 
 .switch-row {
@@ -874,8 +923,8 @@ async function copySnippet() {
 
 .event-log {
   padding: 8px 10px;
-  background: rgba(11, 18, 32, 0.76);
-  border: 1px solid rgba(42, 58, 79, 0.9);
+  background: rgba(var(--twin-color-canvas-rgb), 0.76);
+  border: 1px solid var(--twin-color-structure);
   font-size: 11.5px;
   display: flex;
   flex-direction: column;
@@ -899,7 +948,7 @@ async function copySnippet() {
 
 .token-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -908,14 +957,14 @@ async function copySnippet() {
   align-items: center;
   gap: 8px;
   padding: 7px 8px;
-  background: rgba(11, 18, 32, 0.7);
-  border: 1px solid rgba(42, 58, 79, 0.85);
+  background: rgba(var(--twin-color-canvas-rgb), 0.7);
+  border: 1px solid var(--twin-color-structure);
 }
 
 .token-swatch__chip {
   width: 22px;
   height: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid var(--twin-color-border-subtle);
   flex-shrink: 0;
 }
 
@@ -924,6 +973,17 @@ async function copySnippet() {
   flex-direction: column;
   min-width: 0;
   font-size: 11px;
+}
+
+.token-swatch__meta strong {
+  color: var(--twin-color-text);
+}
+
+.token-swatch__meta span {
+  color: var(--twin-color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .api-grid {
@@ -960,9 +1020,14 @@ async function copySnippet() {
   font-size: 11.5px;
   line-height: 1.5;
   color: var(--twin-color-highlight);
-  background: rgba(11, 18, 32, 0.86);
-  border: 1px solid rgba(42, 58, 79, 0.9);
+  background: rgba(var(--twin-color-canvas-rgb), 0.86);
+  border: 1px solid var(--twin-color-structure);
   overflow-x: auto;
+}
+
+.code-block--tall {
+  max-height: 310px;
+  overflow: auto;
 }
 
 /* Smooth Studio section transition (M03) */
@@ -995,7 +1060,7 @@ async function copySnippet() {
   }
 
   .token-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

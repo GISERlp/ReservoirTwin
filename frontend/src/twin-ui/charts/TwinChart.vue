@@ -2,17 +2,30 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { init as initECharts, use as echartsUse, type ECharts, type EChartsCoreOption } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-import { BarChart, GaugeChart, LineChart, PieChart } from 'echarts/charts'
 import {
+  BarChart,
+  EffectScatterChart,
+  GaugeChart,
+  HeatmapChart,
+  LineChart,
+  PictorialBarChart,
+  PieChart,
+  ScatterChart,
+} from 'echarts/charts'
+import {
+  DataZoomComponent,
   GridComponent,
   LegendComponent,
   MarkAreaComponent,
   MarkLineComponent,
+  MarkPointComponent,
   TitleComponent,
   TooltipComponent,
+  VisualMapComponent,
 } from 'echarts/components'
 import { AlertCircle, BarChart3 } from '@lucide/vue'
 import { useReducedMotion } from '../animations/useReducedMotion'
+import { useTwinTheme } from '../themes/useTwinTheme'
 import { buildTwinChartOption, type TwinChartDataInput, type TwinChartPresetKind } from './presets'
 
 echartsUse([
@@ -21,12 +34,19 @@ echartsUse([
   BarChart,
   PieChart,
   GaugeChart,
+  HeatmapChart,
+  ScatterChart,
+  EffectScatterChart,
+  PictorialBarChart,
   GridComponent,
   TooltipComponent,
   LegendComponent,
   TitleComponent,
   MarkLineComponent,
   MarkAreaComponent,
+  MarkPointComponent,
+  VisualMapComponent,
+  DataZoomComponent,
 ])
 
 export interface TwinChartProps {
@@ -59,6 +79,7 @@ const emit = defineEmits<{
 }>()
 
 const { isReducedMotion } = useReducedMotion()
+const { tokens, themeVersion } = useTwinTheme()
 const containerRef = ref<HTMLElement | null>(null)
 const internalError = ref('')
 
@@ -67,8 +88,10 @@ let resizeObserver: ResizeObserver | null = null
 let resizeRafId: number | null = null
 
 const resolvedOption = computed<EChartsCoreOption>(() => {
+  // Explicitly track themeVersion so runtime theme/accent switches smoothly repaint every chart
+  void themeVersion.value
   if (props.option) return props.option
-  return buildTwinChartOption(props.kind, props.data, isReducedMotion.value)
+  return buildTwinChartOption(props.kind, props.data, isReducedMotion.value, tokens.value)
 })
 
 const isEffectivelyEmpty = computed(() => {
@@ -77,6 +100,10 @@ const isEffectivelyEmpty = computed(() => {
   if (props.kind === 'C05') return (props.data?.slices?.length ?? 0) === 0
   if (props.kind === 'C06') return props.data?.gaugeValue === null || props.data?.gaugeValue === undefined
   if (props.kind === 'C08') return (props.data?.sparklineValues?.length ?? 0) === 0
+  if (props.kind === 'C09') return (props.data?.heatmapData?.length ?? 0) === 0
+  if (props.kind === 'C13') {
+    return (props.data?.scatterData?.length ?? 0) === 0 && (props.data?.scatterHighlights?.length ?? 0) === 0
+  }
   const list = props.data?.series ?? []
   return list.length === 0 || list.every((s) => s.data.every((v) => v === null || v === undefined))
 })
@@ -212,17 +239,18 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 
+/* Positioned at top-right so it never overlaps X-axis labels or bottom legends */
 .twin-chart__demo-tag {
   position: absolute;
-  bottom: 3px;
+  top: 4px;
   right: 6px;
   z-index: 3;
   padding: 0 5px;
   font-size: 10px;
   letter-spacing: 0.06em;
   color: var(--twin-color-accent);
-  background: rgba(11, 18, 32, 0.82);
-  border: 1px solid rgba(0, 216, 255, 0.38);
+  background: rgba(var(--twin-color-canvas-rgb), 0.84);
+  border: 1px solid var(--twin-color-border-strong);
   pointer-events: none;
 }
 
@@ -236,8 +264,8 @@ onBeforeUnmount(() => {
   gap: 8px;
   font-size: 12.5px;
   color: var(--twin-color-muted);
-  background: rgba(11, 18, 32, 0.42);
-  border: 1px dashed rgba(110, 200, 255, 0.24);
+  background: rgba(var(--twin-color-canvas-rgb), 0.45);
+  border: 1px dashed var(--twin-color-border-subtle);
 }
 
 .twin-chart__state--error {
@@ -256,7 +284,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   font-size: 12px;
   color: var(--twin-color-accent);
-  background: rgba(11, 18, 32, 0.72);
+  background: rgba(var(--twin-color-canvas-rgb), 0.74);
 }
 
 .twin-chart__loading-bar {

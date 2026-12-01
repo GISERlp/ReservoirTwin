@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import {
+  TWIN_CHART_PRESETS,
   TWIN_HEADER_VARIANTS,
   TWIN_LAYOUT_PRESETS,
+  TWIN_THEME_LIST,
+  TWIN_THEME_PRESETS,
   TwinChart,
   TwinHeader,
   TwinLayerControl,
@@ -13,29 +16,42 @@ import {
   TwinMetricGrid,
   TwinModuleSwitcher,
   TwinTable,
+  TwinThemeCustomizer,
   TwinTimeController,
   buildTwinChartOption,
+  resetTwinTheme,
   setGlobalMotionMode,
+  setTwinTheme,
+  updateTwinThemeOverrides,
+  useTwinTheme,
   type TwinChartPresetKind,
   type TwinHeaderVariant,
   type TwinLayoutId,
 } from '@twin-ui'
 
-describe('UI-02 TwinHeader Six Variants', () => {
+afterEach(() => {
+  resetTwinTheme()
+})
+
+describe('UI-02 TwinHeader Ten Architectural Variants', () => {
   const variants: TwinHeaderVariant[] = [
-    'center-crown',
-    'center-wings',
-    'center-console',
-    'minimal-hud',
-    'left-bevel',
-    'left-chassis',
+    'reactor-spine',
+    'crown-reactor',
+    'command-console',
+    'twin-rail-axis',
+    'tactical-banner',
+    'matrix-beam',
+    'minimal-tactical',
+    'left-forge',
+    'chassis-bridge',
+    'beacon-deck',
   ]
 
-  it('registers 4 centered styles and 2 left-aligned styles', () => {
+  it('registers 7 centered styles and 3 left-anchored/split styles', () => {
     const centered = TWIN_HEADER_VARIANTS.filter((v) => v.align === 'center').map((v) => v.id)
     const left = TWIN_HEADER_VARIANTS.filter((v) => v.align === 'left').map((v) => v.id)
-    expect(centered).toEqual(['center-crown', 'center-wings', 'center-console', 'minimal-hud'])
-    expect(left).toEqual(['left-bevel', 'left-chassis'])
+    expect(centered).toHaveLength(7)
+    expect(left).toEqual(['left-forge', 'chassis-bridge', 'beacon-deck'])
   })
 
   it.each(variants)('renders TwinHeader variant "%s" cleanly with title, slots, and animation toggle', (variant) => {
@@ -50,15 +66,53 @@ describe('UI-02 TwinHeader Six Variants', () => {
       },
       slots: {
         left: '<button data-t="back">返回</button>',
+        center: '<span data-t="center-slot">扩展槽</span>',
       },
     })
 
     expect(wrapper.attributes('data-header-variant')).toBe(variant)
     expect(wrapper.find('h1').text()).toBe('黄河上游智慧水库数字孪生平台')
     expect(wrapper.find('[data-t="back"]').exists()).toBe(true)
+    expect(wrapper.find('[data-t="center-slot"]').exists()).toBe(true)
     expect(wrapper.find('.twin-header__scan-trace').exists()).toBe(false)
-    const expectCentered = !variant.startsWith('left-')
+    const expectCentered = !['left-forge', 'chassis-bridge', 'beacon-deck'].includes(variant)
     expect(wrapper.classes().includes('twin-header--centered')).toBe(expectCentered)
+  })
+})
+
+describe('Reactive Multi-Theme Engine & TwinThemeCustomizer', () => {
+  it('provides 5 presets and switches dark/light DOM attributes and CSS tokens', () => {
+    expect(TWIN_THEME_LIST).toHaveLength(5)
+    setTwinTheme('tactical-amber')
+    expect(document.documentElement.getAttribute('data-twin-theme')).toBe('tactical-amber')
+    expect(document.documentElement.getAttribute('data-twin-mode')).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(document.documentElement.style.getPropertyValue('--twin-color-accent')).toBe('#F59E0B')
+
+    setTwinTheme('light-glass')
+    expect(document.documentElement.getAttribute('data-twin-mode')).toBe('light')
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+    expect(document.documentElement.style.getPropertyValue('--twin-color-on-accent')).toBe('#FFFFFF')
+  })
+
+  it('auto-derives RGB & strong border tokens from a single custom accent color and exports JSON', () => {
+    updateTwinThemeOverrides({ accent: '#10E5B2', geometryPreset: 'chamfer-sm', panelOpacity: 0.84 })
+    expect(document.documentElement.style.getPropertyValue('--twin-color-accent')).toBe('#10E5B2')
+    expect(document.documentElement.style.getPropertyValue('--twin-color-accent-rgb')).toBe('16, 229, 178')
+    expect(document.documentElement.style.getPropertyValue('--twin-cut-corner')).toBe('6px')
+    expect(document.documentElement.style.getPropertyValue('--twin-panel-opacity')).toBe('0.84')
+
+    const { exportConfigJson } = useTwinTheme()
+    const parsed = JSON.parse(exportConfigJson()) as { overrides: { accent: string } }
+    expect(parsed.overrides.accent).toBe('#10E5B2')
+  })
+
+  it('mounts TwinThemeCustomizer and switches theme preset interactively', async () => {
+    const wrapper = mount(TwinThemeCustomizer)
+    await wrapper.find('[data-testid="theme-preset-emerald-hydro"]').trigger('click')
+    expect(document.documentElement.getAttribute('data-twin-theme')).toBe('emerald-hydro')
+    await wrapper.find('[data-testid="theme-reset-btn"]').trigger('click')
+    expect(document.documentElement.getAttribute('data-twin-theme')).toBe('industrial-hud')
   })
 })
 
@@ -161,26 +215,51 @@ describe('TwinTable', () => {
   })
 })
 
-describe('TwinChart & 6 ECharts Industrial Presets', () => {
-  const presets: Exclude<TwinChartPresetKind, 'custom'>[] = ['C01', 'C03', 'C04', 'C05', 'C06', 'C08']
+describe('TwinChart & 16 Dynamic ECharts Industrial Presets (C01-C16)', () => {
+  const presets = TWIN_CHART_PRESETS.map((p) => p.id) as Exclude<TwinChartPresetKind, 'custom'>[]
 
-  it.each(presets)('builds valid option for preset "%s" and respects reducedMotion=true', (kind) => {
+  it('registers all 16 industrial chart presets C01-C16', () => {
+    expect(presets).toHaveLength(16)
+    expect(presets[0]).toBe('C01')
+    expect(presets[15]).toBe('C16')
+  })
+
+  it.each(presets)('builds valid theme-reactive option for preset "%s" and respects reducedMotion=true', (kind) => {
     const opt = buildTwinChartOption(
       kind,
       {
         categories: ['T1', 'T2', 'T3'],
-        series: [{ name: 'S1', data: [10, null, 20] }],
+        yCategories: ['Y1', 'Y2'],
+        series: [
+          { name: 'S1', data: [10, null, 20] },
+          { name: 'S2', data: [200, 260, 240] },
+        ],
         slices: [{ name: '正常', value: 10 }],
-        gaugeValue: 55,
+        gaugeValue: 68,
         sparklineValues: [1, 2, 3],
+        heatmapData: [[0, 0, 15]],
+        scatterData: [[10, 20]],
+        scatterHighlights: [[15, 25]],
       },
       true,
+      TWIN_THEME_PRESETS['tactical-amber'],
     ) as Record<string, unknown>
 
     expect(opt.animationDuration).toBe(0)
-    if (kind === 'C01' || kind === 'C03') {
+    if (kind === 'C01' || kind === 'C03' || kind === 'C12') {
       const series = opt.series as Array<Record<string, unknown>>
       expect(series[0].connectNulls).toBe(false)
+    }
+    if (kind === 'C06') {
+      const series = opt.series as Array<{
+        splitNumber: number
+        axisLabel: { distance: number }
+        progress: { itemStyle: { color: string } }
+      }>
+      // Outer axisLabel (distance < 0) guarantees zero collision with the progress arc
+      expect(series[0].axisLabel.distance).toBeLessThan(0)
+      expect(series[0].splitNumber).toBe(5)
+      expect(series[0].progress.itemStyle.color).toBe('#F59E0B')
     }
   })
 

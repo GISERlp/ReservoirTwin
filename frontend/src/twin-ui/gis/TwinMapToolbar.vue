@@ -87,8 +87,8 @@ function trigger(id: string) {
   display: inline-flex;
   padding: 4px;
   gap: 4px;
-  background: rgba(11, 18, 32, 0.88);
-  border: 1px solid rgba(110, 200, 255, 0.36);
+  background: rgba(var(--twin-color-bg-rgb), 0.9);
+  border: 1px solid var(--twin-color-border-subtle);
   clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
 }
 
@@ -108,8 +108,8 @@ function trigger(id: string) {
   align-items: center;
   justify-content: center;
   color: var(--twin-color-muted);
-  background: rgba(27, 39, 56, 0.72);
-  border: 1px solid rgba(42, 58, 79, 0.9);
+  background: rgba(var(--twin-color-panel-rgb), 0.78);
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.9);
   cursor: pointer;
   transition:
     color var(--twin-motion-hover) var(--twin-ease-hud),
@@ -120,8 +120,8 @@ function trigger(id: string) {
 
 .twin-map-toolbar__btn:hover:not(:disabled) {
   color: var(--twin-color-accent);
-  border-color: rgba(0, 216, 255, 0.65);
-  background: rgba(0, 216, 255, 0.14);
+  border-color: var(--twin-color-border-strong);
+  background: var(--twin-color-accent-soft);
 }
 
 .twin-map-toolbar__btn:active:not(:disabled) {
@@ -131,7 +131,7 @@ function trigger(id: string) {
 .twin-map-toolbar__btn--active {
   color: var(--twin-color-accent);
   border-color: var(--twin-color-accent);
-  background: rgba(0, 216, 255, 0.2);
+  background: rgba(var(--twin-color-accent-rgb), 0.2);
   box-shadow: inset 2px 0 0 var(--twin-color-accent);
 }
 

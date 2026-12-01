@@ -171,8 +171,8 @@ function formatCell(value: unknown): string {
 .twin-table-wrap {
   width: 100%;
   overflow: auto;
-  border: 1px solid rgba(110, 200, 255, 0.2);
-  background: rgba(11, 18, 32, 0.56);
+  border: 1px solid var(--twin-color-border-subtle);
+  background: rgba(var(--twin-color-canvas-rgb), 0.54);
 }
 
 .twin-table {
@@ -189,8 +189,8 @@ function formatCell(value: unknown): string {
   padding: 8px 10px;
   font-weight: 600;
   color: var(--twin-color-highlight);
-  background: rgba(18, 32, 50, 0.96);
-  border-bottom: 1px solid rgba(0, 216, 255, 0.32);
+  background: rgba(var(--twin-color-panel-rgb), 0.96);
+  border-bottom: 1px solid rgba(var(--twin-color-accent-rgb), 0.36);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -221,7 +221,7 @@ function formatCell(value: unknown): string {
 
 .twin-table__row {
   position: relative;
-  border-bottom: 1px solid rgba(42, 58, 79, 0.72);
+  border-bottom: 1px solid rgba(var(--twin-color-structure-rgb), 0.72);
   cursor: pointer;
   transition:
     background-color var(--twin-motion-hover) var(--twin-ease-hud),
@@ -229,11 +229,11 @@ function formatCell(value: unknown): string {
 }
 
 .twin-table__row:hover {
-  background: rgba(0, 216, 255, 0.08);
+  background: rgba(var(--twin-color-accent-rgb), 0.08);
 }
 
 .twin-table__row--selected {
-  background: rgba(0, 216, 255, 0.16);
+  background: rgba(var(--twin-color-accent-rgb), 0.16);
   box-shadow: inset 3px 0 0 var(--twin-color-accent);
 }
 

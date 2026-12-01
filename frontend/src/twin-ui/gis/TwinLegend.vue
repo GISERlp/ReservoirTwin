@@ -59,7 +59,7 @@ withDefaults(defineProps<TwinLegendProps>(), {
               v-else-if="item.symbol === 'gradient'"
               class="sym-gradient"
               :style="{
-                background: `linear-gradient(90deg, ${item.color}, ${item.secondaryColor ?? '#00D8FF'})`,
+                background: `linear-gradient(90deg, ${item.color}, ${item.secondaryColor ?? 'var(--twin-color-accent)'})`,
               }"
             />
             <span

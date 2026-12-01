@@ -23,7 +23,7 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
   v-model:right-collapsed="rightCollapsed"
   :show-timeline="showTimeline"
 >
-  <template #header><TwinHeader title="示例标题" /></template>
+  <template #header><TwinHeader title="示例标题" variant="reactor-spine" /></template>
   <template #scene><!-- 空间画布插槽 --></template>
   <template #left><!-- 左侧等高悬浮栏 --></template>
   <template #right><!-- 右侧等高悬浮栏 --></template>
@@ -31,14 +31,14 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
 </TwinLayout>`,
   },
   headers: {
-    component: 'TwinHeader',
-    props: 'title, subtitle, variant (center-crown|center-wings|center-console|minimal-hud|left-bevel|left-chassis), timestamp, status, statusLabel, showBrandMark, compact, animated',
-    events: '— (单向展示 + 交互插槽)',
+    component: 'TwinHeader (10 Architectural Styles)',
+    props: 'title, subtitle, variant (reactor-spine|crown-reactor|command-console|twin-rail-axis|tactical-banner|matrix-beam|minimal-tactical|left-forge|chassis-bridge|beacon-deck), timestamp, status, statusLabel, showBrandMark, compact, animated',
+    events: '— (单向展示 + 交互插槽，全量随主题动态换色)',
     slots: 'brand, left, center, actions, right',
     snippet: `<TwinHeader
   title="黄河上游智慧水库数字孪生平台"
   subtitle="RESERVOIR TWIN · UPPER YELLOW RIVER"
-  variant="center-crown"
+  variant="reactor-spine"
   timestamp="2026.12.01 11:00:00"
   status="normal"
   status-label="系统运行正常"
@@ -52,12 +52,11 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
     snippet: `<TwinPanel
   title="工业 HUD 容器"
   variant="highlight"
-  :cut-corner="10"
   :collapsible="true"
   :sweep="true"
   v-model:collapsed="collapsed"
 >
-  <!-- 任意内容插槽 -->
+  <!-- 任意内容插槽；cutCorner / opacity 默认跟随全局主题 -->
 </TwinPanel>`,
   },
   metrics: {
@@ -95,18 +94,21 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
 />`,
   },
   charts: {
-    component: 'TwinChart',
-    props: 'kind (C01|C03|C04|C05|C06|C08|custom), data, option, height, loading, empty, errorText, demo',
+    component: 'TwinChart (16 Dynamic ECharts 6 Presets)',
+    props: 'kind (C01–C16 | custom), data, option, height, loading, empty, errorText, demo',
     events: 'point-select, error',
-    slots: '— (自动容器尺寸监听与销毁)',
+    slots: '— (主题响应式重绘 + ResizeObserver 自适应 + 自动销毁)',
     snippet: `<TwinChart
-  kind="C01"
+  kind="C10"
   height="220px"
   :data="{
-    categories: ['00:00', '04:00', '08:00', '12:00', '16:00'],
-    unit: 'DEMO',
-    series: [{ name: '测点序列', data: [42, 46, null, 51, 49] }],
-    threshold: { value: 50, label: '示例阈值' }
+    categories: ['02h', '06h', '10h', '14h', '18h', '22h'],
+    unit: 'm³/s',
+    secondaryUnit: 'mm',
+    series: [
+      { name: '降雨量(倒置)', data: [4, 18, 32, 14, 6, 2] },
+      { name: '入库径流', data: [210, 260, 390, 480, 360, 290] }
+    ]
   }"
   demo
 />`,
@@ -135,6 +137,19 @@ export const STUDIO_API_DOCS: Record<string, StudioApiSpec> = {
   :step="30"
   mode="simulation"
 />`,
+  },
+  tokens: {
+    component: 'useTwinTheme / TwinThemeCustomizer',
+    props: 'setTwinTheme(name), updateTwinThemeOverrides({ accent, geometryPreset, panelOpacity }), resetTwinTheme(), exportConfigJson()',
+    events: '响应式更新 CSS Variables + Element Plus + SVG + ECharts 6',
+    slots: '<TwinThemeCustomizer /> 可直接嵌入任意系统设置面板',
+    snippet: `import { setTwinTheme, updateTwinThemeOverrides } from '@twin-ui'
+
+// 1. 普通用户一键切预设风格
+setTwinTheme('tactical-amber')
+
+// 2. 或只改 1 个主高亮色，自动派生整站边框/发光/图表色板
+updateTwinThemeOverrides({ accent: '#10E5B2', geometryPreset: 'chamfer-sm', panelOpacity: 0.88 })`,
   },
 }
 
