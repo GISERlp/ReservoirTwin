@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ArrowLeft, Check, Copy, Layers, Sparkles } from '@lucide/vue'
 import {
   TWIN_HEADER_VARIANTS,
   TwinHeader,
   TwinPanel,
   TwinStatusTag,
+  type TwinHeaderFx,
   type TwinHeaderVariant,
 } from '@twin-ui'
 
@@ -15,9 +16,40 @@ const showBrandMark = ref(true)
 const animated = ref(true)
 const compact = ref(false)
 const showLeftSlot = ref(true)
+const fxMode = ref<TwinHeaderFx>('full')
 const categoryFilter = ref<'all' | 'wing-tech' | 'centered' | 'left-split'>('all')
 const selectedVariant = ref<TwinHeaderVariant>('wing-armada')
 const copied = ref(false)
+
+// Live ticking cockpit clock (HH:MM:SS updates smoothly every second when fx === 'full')
+const clockSec = ref(0)
+let clockTimer: ReturnType<typeof setInterval> | null = null
+
+const liveTimestamp = computed(() => {
+  const baseMin = Math.floor(clockSec.value / 60) % 60
+  const sec = clockSec.value % 60
+  const mm = String(baseMin).padStart(2, '0')
+  const ss = String(sec).padStart(2, '0')
+  return `2026.12.01 11:${mm}:${ss}`
+})
+
+onMounted(() => {
+  clockTimer = setInterval(() => {
+    if (fxMode.value === 'full' && animated.value) {
+      clockSec.value += 1
+    }
+  }, 1000)
+})
+
+onBeforeUnmount(() => {
+  if (clockTimer) clearInterval(clockTimer)
+})
+
+const fxOptions: { value: TwinHeaderFx; label: string }[] = [
+  { value: 'none', label: '素雅 none' },
+  { value: 'subtle', label: '立体 subtle' },
+  { value: 'full', label: '满配 full' },
+]
 
 function categoryTagStatus(category: 'wing-tech' | 'centered' | 'left-split') {
   if (category === 'wing-tech') return 'normal' as const
@@ -48,6 +80,7 @@ const liveCode = computed(() => {
   title="${title.value}"
   subtitle="${subtitle.value}"
   variant="${selectedVariant.value}"
+  fx="${fxMode.value}"
   timestamp="2026.12.01 11:00:00"
   status="normal"
   status-label="系统运行正常"
@@ -125,6 +158,20 @@ async function copyCode() {
           >
             左锚定/分栏 (3)
           </button>
+          <span class="fx-group" role="group" aria-label="光效强度">
+            <span class="fx-group__label">光效档位</span>
+            <button
+              v-for="opt in fxOptions"
+              :key="opt.value"
+              type="button"
+              class="toggle-chip twin-focus-ring"
+              :class="{ 'toggle-chip--on': fxMode === opt.value }"
+              :data-testid="`header-fx-${opt.value}`"
+              @click="fxMode = opt.value"
+            >
+              {{ opt.label }}
+            </button>
+          </span>
           <button
             type="button"
             class="toggle-chip twin-focus-ring"
@@ -195,7 +242,8 @@ async function copyCode() {
             :title="title"
             :subtitle="subtitle"
             :variant="item.id"
-            timestamp="2026.12.01 11:00:00"
+            :fx="fxMode"
+            :timestamp="liveTimestamp"
             status="normal"
             status-label="系统运行正常"
             :show-brand-mark="showBrandMark"
@@ -203,9 +251,16 @@ async function copyCode() {
             :compact="compact"
           >
             <template v-if="showLeftSlot && item.align === 'center'" #left>
-              <button type="button" class="demo-back-btn" tabindex="-1">
-                <ArrowLeft :size="13" aria-hidden="true" />
-                <span>返回流域</span>
+              <button
+                type="button"
+                class="demo-back-btn"
+                :class="{ 'demo-back-btn--armored': item.category === 'wing-tech' && fxMode !== 'none' }"
+                tabindex="-1"
+              >
+                <span class="demo-back-btn__inner">
+                  <ArrowLeft :size="13" aria-hidden="true" />
+                  <span>返回流域</span>
+                </span>
               </button>
             </template>
 
@@ -395,31 +450,75 @@ async function copyCode() {
   color: var(--twin-color-muted);
 }
 
+.fx-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--twin-color-border-subtle);
+  background: rgba(var(--twin-color-canvas-rgb), 0.56);
+}
+
+.fx-group__label {
+  font-size: 11px;
+  color: var(--twin-color-highlight);
+  margin-right: 2px;
+}
+
 .header-card__stage {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--twin-color-structure);
   background:
-    linear-gradient(rgba(var(--twin-color-accent-rgb), 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(var(--twin-color-accent-rgb), 0.05) 1px, transparent 1px),
+    linear-gradient(rgba(var(--twin-color-accent-rgb), 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--twin-color-accent-rgb), 0.06) 1px, transparent 1px),
     var(--twin-color-canvas);
   background-size: 26px 26px;
-  padding-bottom: 16px;
+  padding-bottom: 40px;
 }
 
 .demo-back-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
+  padding: 5px 12px;
   font-size: 12px;
   color: var(--twin-color-accent);
   background: linear-gradient(
     180deg,
-    rgba(var(--twin-color-accent-rgb), 0.14) 0%,
-    rgba(var(--twin-color-canvas-rgb), 0.62) 100%
+    rgba(var(--twin-color-accent-rgb), 0.16) 0%,
+    rgba(var(--twin-color-canvas-rgb), 0.68) 100%
   );
   border: 1px solid var(--twin-color-border-strong);
   border-radius: 2px;
   box-shadow: inset 2px 0 0 var(--twin-color-accent);
+}
+
+.demo-back-btn__inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Armored slanted parallelogram control matching the wing bevel angle */
+.demo-back-btn--armored {
+  padding: 4px 14px;
+  transform: skewX(-18deg);
+  border-radius: 1px;
+  border-color: rgba(var(--twin-color-accent-rgb), 0.58);
+  background: linear-gradient(
+    180deg,
+    rgba(var(--twin-color-accent-rgb), 0.22) 0%,
+    rgba(var(--twin-color-panel-rgb), 0.72) 52%,
+    rgba(var(--twin-color-canvas-rgb), 0.85) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 3px 0 0 var(--twin-color-accent),
+    0 0 12px rgba(var(--twin-color-accent-rgb), 0.16);
+}
+
+.demo-back-btn--armored .demo-back-btn__inner {
+  transform: skewX(18deg);
 }
 
 .demo-bridge-bay {

@@ -16,6 +16,7 @@ import {
   TwinStatusTag,
   TwinTimeController,
   type TwinGridPreset,
+  type TwinHeaderFx,
   type TwinHeaderVariant,
   type TwinLayoutId,
 } from '@twin-ui'
@@ -27,6 +28,7 @@ const props = defineProps<{
 
 const activeLayout = ref<TwinLayoutId>('L01')
 const activeHeaderVariant = ref<TwinHeaderVariant>('wing-armada')
+const activeHeaderFx = ref<TwinHeaderFx>('full')
 const leftCollapsed = ref(false)
 const rightCollapsed = ref(false)
 const showTimeline = ref(true)
@@ -140,6 +142,14 @@ onBeforeUnmount(() => {
             </option>
           </select>
         </label>
+        <label class="header-style-picker">
+          <span>光效</span>
+          <select v-model="activeHeaderFx" class="mini-select twin-focus-ring" aria-label="切换顶栏光效强度">
+            <option value="full">满配 full</option>
+            <option value="subtle">立体 subtle</option>
+            <option value="none">素雅 none</option>
+          </select>
+        </label>
         <button
           v-if="activeLayout !== 'L06'"
           type="button"
@@ -225,6 +235,7 @@ onBeforeUnmount(() => {
             title="黄河上游智慧水库数字孪生平台"
             :subtitle="`${currentMeta.id} · ${currentMeta.englishName}`"
             :variant="activeHeaderVariant"
+            :fx="activeHeaderFx"
             timestamp="2026.12.01 DEMO"
             :status="currentMeta.status === 'primary' ? 'normal' : 'demo'"
             :status-label="currentMeta.status === 'primary' ? '主模板' : '候选模板'"

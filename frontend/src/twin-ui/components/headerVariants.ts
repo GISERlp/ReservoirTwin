@@ -6,6 +6,8 @@
  * - 3 Left-Anchored / Modular Bridge Styles (H-07 to H-09)
  */
 
+export type TwinHeaderFx = 'none' | 'subtle' | 'full'
+
 export type TwinHeaderVariant =
   | 'wing-armada'
   | 'telemetry-circuit'

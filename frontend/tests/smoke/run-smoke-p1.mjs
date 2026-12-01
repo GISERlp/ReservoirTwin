@@ -166,7 +166,7 @@ async function run() {
     await page.screenshot({ path: headersPath })
     results.screenshots.push(headersPath)
 
-    // Tight 1:1 close-up screenshots of all 4 new Full-Span Wing-Tech headers (H-10..H-13) + H-01 / H-03
+    // Tight 1:1 close-up screenshots of stage (includes suspended overhang pod + downward ambient light spill!)
     for (const [slug, id] of [
       ['h10', 'wing-armada'],
       ['h11', 'telemetry-circuit'],
@@ -175,13 +175,25 @@ async function run() {
       ['h01', 'reactor-spine'],
       ['h03', 'command-console'],
     ]) {
-      const cardHeader = page.locator(`[data-testid="header-card-${id}"] header`)
-      await cardHeader.scrollIntoViewIfNeeded()
-      await page.waitForTimeout(140)
+      const cardStage = page.locator(`[data-testid="header-card-${id}"] .header-card__stage`)
+      await cardStage.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(160)
       const closeupPath = path.join(screenshotDir, `p1_header_${slug}_closeup.png`)
-      await cardHeader.screenshot({ path: closeupPath })
+      await cardStage.screenshot({ path: closeupPath })
       results.screenshots.push(closeupPath)
     }
+
+    // Same-position FX comparison: toggle fx="none" on H-10 and capture, then restore fx="full"
+    await page.locator('[data-testid="header-fx-none"]').scrollIntoViewIfNeeded()
+    await page.click('[data-testid="header-fx-none"]')
+    await page.waitForTimeout(200)
+    const h10NoneAttr = await page.locator('[data-testid="header-card-wing-armada"] header').getAttribute('data-header-fx')
+    assert(h10NoneAttr === 'none', `Expected fx="none" after toggle, got ${h10NoneAttr}`)
+    const h10FxNonePath = path.join(screenshotDir, 'p1_header_h10_fx_none.png')
+    await page.locator('[data-testid="header-card-wing-armada"] .header-card__stage').screenshot({ path: h10FxNonePath })
+    results.screenshots.push(h10FxNonePath)
+    await page.click('[data-testid="header-fx-full"]')
+    await page.waitForTimeout(220)
 
     // Filter to left-anchored / split-bay 3 styles and screenshot
     await page.locator('[data-testid="header-filter-left"]').scrollIntoViewIfNeeded()
