@@ -2198,19 +2198,6 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   background: transparent;
 }
 
-:global([data-twin-mode='light']) .twin-header {
-  --hdr-rim-hi: rgba(255, 255, 255, 0.94);
-  --hdr-bevel-dark: rgba(15, 23, 42, 0.14);
-  --hdr-drop-shadow: rgba(15, 23, 42, 0.18);
-  --hdr-hot-core: var(--twin-color-accent);
-  --hdr-pulse-pale: color-mix(in srgb, var(--twin-color-accent) 56%, #ffffff 44%);
-  --hdr-pulse-tint: color-mix(in srgb, var(--twin-color-accent) 36%, #ffffff 64%);
-  --hdr-pulse-tail: color-mix(in srgb, var(--twin-color-accent) 22%, #ffffff 78%);
-  --hdr-spill-peak: 0.16;
-  --hdr-spill-mid: 0.08;
-  --hdr-hot-spill: 0.18;
-}
-
 .twin-header--compact {
   height: 60px;
   min-height: 58px;
@@ -2380,10 +2367,6 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
     drop-shadow(0 2px 3px rgba(0, 0, 0, 0.72));
 }
 
-:global([data-twin-mode='light']) .twin-header--fx-lit:not(.twin-header--minimal-tactical) .twin-header__title-stack {
-  filter: none;
-}
-
 .twin-header__title-stack--center {
   align-items: center;
 }
@@ -2412,14 +2395,6 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  text-shadow: none;
-}
-
-:global([data-twin-mode='light']) .twin-header__title,
-:global([data-twin-mode='light']) .twin-header--fx-lit:not(.twin-header--minimal-tactical) .twin-header__title {
-  background: none;
-  color: var(--twin-color-text);
-  -webkit-text-fill-color: var(--twin-color-text);
   text-shadow: none;
 }
 
@@ -2606,5 +2581,34 @@ const matrixOpacities = [0.95, 0.78, 0.62, 0.46, 0.32, 0.18]
 [data-twin-motion='reduced'] .twin-header__pod-sheen,
 [data-twin-motion='reduced'] .twin-header__pulse-comet {
   display: none;
+}
+</style>
+
+<style>
+/* Light-mode overrides scoped explicitly to .twin-header so Vue SFC scoped CSS
+   never truncates ancestor [data-twin-mode='light'] selectors onto the root scope. */
+[data-twin-mode='light'] .twin-header {
+  --hdr-rim-hi: rgba(255, 255, 255, 0.94);
+  --hdr-bevel-dark: rgba(15, 23, 42, 0.14);
+  --hdr-drop-shadow: rgba(15, 23, 42, 0.18);
+  --hdr-hot-core: var(--twin-color-accent);
+  --hdr-pulse-pale: color-mix(in srgb, var(--twin-color-accent) 56%, #ffffff 44%);
+  --hdr-pulse-tint: color-mix(in srgb, var(--twin-color-accent) 36%, #ffffff 64%);
+  --hdr-pulse-tail: color-mix(in srgb, var(--twin-color-accent) 22%, #ffffff 78%);
+  --hdr-spill-peak: 0.16;
+  --hdr-spill-mid: 0.08;
+  --hdr-hot-spill: 0.18;
+}
+
+[data-twin-mode='light'] .twin-header--fx-lit:not(.twin-header--minimal-tactical) .twin-header__title-stack {
+  filter: none;
+}
+
+[data-twin-mode='light'] .twin-header .twin-header__title,
+[data-twin-mode='light'] .twin-header--fx-lit:not(.twin-header--minimal-tactical) .twin-header__title {
+  background: none;
+  color: var(--twin-color-text);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
 }
 </style>

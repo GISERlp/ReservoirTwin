@@ -188,6 +188,18 @@ async function run() {
       return p
     }
 
+    async function shootStudioMain(filename, scrollTop = 0) {
+      await page.evaluate((y) => {
+        const main = document.querySelector('.studio-main')
+        if (main) main.scrollTop = y
+      }, scrollTop)
+      await page.waitForTimeout(180)
+      const p = path.join(screenshotDir, filename)
+      await page.screenshot({ path: p })
+      results.screenshots.push(p)
+      return p
+    }
+
     await page.goto(`${devBaseUrl}/dev/twin-ui`, { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid="twin-ui-studio"]')
 
@@ -204,50 +216,30 @@ async function run() {
       }
     })
 
-    // 2. Enter Scientific Pro section & verify Tab 1 A/B Light Comparison
+    // 2. Enter Scientific Pro section (defaults directly to Tab 1: Interactive SP-L01 & SP-L03 Workbenches)
     await page.click('[data-testid="studio-nav-scientific"]')
     await page.waitForSelector('[data-testid="section-scientific"]')
-    await page.waitForTimeout(550)
-
-    // Verify legacy light-glass side keeps industrial SVG frame while Scientific Pro side has ZERO industrial SVG frames
-    const abCheck = await page.evaluate(() => {
-      const legacy = document.querySelector('[data-testid="ab-pane-legacy"]')
-      const sp = document.querySelector('[data-testid="ab-pane-scientific"]')
-      return {
-        legacyHasSvgFrame: Boolean(legacy?.querySelector('svg.twin-panel__frame')),
-        spSvgFrameCount: sp ? sp.querySelectorAll('svg.twin-panel__frame').length : -1,
-        spHasScientificHeader: Boolean(sp?.querySelector('[data-sp-header="SP-H01"]')),
-      }
-    })
-    assert(abCheck.legacyHasSvgFrame, 'Legacy light-glass pane did not preserve Industrial HUD frame')
-    assert(abCheck.spSvgFrameCount === 0, `Scientific Pro rendered ${abCheck.spSvgFrameCount} industrial SVG frames`)
-    assert(abCheck.spHasScientificHeader, 'Scientific Pro header SP-H01 missing in A/B pane')
-    await shoot('sp_ab_split_lightmap_1920x1080.png')
-
-    // Switch A/B backdrop to dark map & capture
-    await page.locator('[data-testid="sp-tab-ab"] button:has-text("深色高对比底图")').click()
-    await page.waitForTimeout(380)
-    await shoot('sp_ab_split_darkmap_1920x1080.png')
-
-    // Same-position toggle A/B comparison
-    await page.locator('[data-testid="sp-tab-ab"] button:has-text("同位全宽切换对照")').click()
-    await page.waitForTimeout(300)
-    await shoot('sp_ab_toggle_scientific_1920x1080.png')
-    await page.locator('[data-testid="sp-ab-toggle"] button:has-text("旧版 light-glass")').click()
-    await page.waitForTimeout(350)
-    await shoot('sp_ab_toggle_legacy_1920x1080.png')
-
-    results.checks.push({
-      name: 'ab-light-comparison-same-data-isolated',
-      status: 'PASS',
-      detail: 'Verified isolated light-glass vs scientific-pro-blue scopes on identical data (0 SP industrial SVG frames).',
-    })
-
-    // 3. Tab 2: Real Interactive SP-L01 & SP-L03 Workbenches + SP-H01/02/03 switching
-    await page.locator('[data-testid="sp-subtabs"] button:has-text("组合工作台")').click()
     await page.waitForSelector('[data-testid="sp-tab-workbenches"]')
     await page.waitForTimeout(550)
 
+    // Verify clean 4-tab layout (no A/B tab) and zero industrial SVG frames inside Scientific Pro
+    const spInitCheck = await page.evaluate(() => {
+      const root = document.querySelector('[data-testid="section-scientific"]')
+      const tabs = root ? root.querySelectorAll('[data-testid="sp-subtabs"] button').length : 0
+      const svgFrames = root ? root.querySelectorAll('svg.twin-panel__frame').length : -1
+      const hasSpHeader = Boolean(root?.querySelector('[data-sp-header="SP-H01"]'))
+      return { tabs, svgFrames, hasSpHeader }
+    })
+    assert(spInitCheck.tabs === 4, `Expected 4 clean Scientific Pro tabs, got ${spInitCheck.tabs}`)
+    assert(spInitCheck.svgFrames === 0, `Scientific Pro rendered ${spInitCheck.svgFrames} industrial SVG frames`)
+    assert(spInitCheck.hasSpHeader, 'Scientific Pro header SP-H01 missing on default workbench')
+    results.checks.push({
+      name: 'sp-clean-4-tab-showcase-zero-industrial-svg',
+      status: 'PASS',
+      detail: 'Verified clean 4-tab Scientific Pro showcase (default Tab 1 workbenches, 0 industrial SVG frames).',
+    })
+
+    // 3. Tab 1: Real Interactive SP-L01 & SP-L03 Workbenches + SP-H01/02/03 switching
     // Verify real map pan, wheel zoom, station click, independent layer selection, and center unobstructed width >= 55%
     const centerRatio = await page.evaluate(() => {
       const host = document.querySelector('[data-testid="sp-workbench-container"]')
@@ -365,24 +357,59 @@ async function run() {
       })
       assert(!clipped, `Narrow container overflowed at ${nw}px`)
     }
-    await shoot('sp_surfaces_headers_panels_1920x1080.png')
+    await shootStudioMain('sp_surfaces_headers_panels_1920x1080.png', 0)
+    await shootStudioMain('sp_surfaces_panels_narrow_1920x1080.png', 620)
+    await page.evaluate(() => {
+      const main = document.querySelector('.studio-main')
+      if (main) main.scrollTop = 0
+    })
     results.checks.push({
       name: 'sp-headers-panels-titles-and-narrow-widths',
       status: 'PASS',
       detail: 'Verified SP-H01..03, SP-P01..04, SP-T01..03, SP-D01, and zero overflow across 240/280/320/360px widths.',
     })
 
-    // 6. Tab 4: Controls, Metrics, Charts, Table + Real Rendered Contrast Audit
+    // 6. Tab 3: Controls, Metrics, Charts, Table + Real Rendered Contrast & Style Audit (BEFORE loading click!)
     await page.locator('[data-testid="sp-subtabs"] button:has-text("控件、指标、图表与表格")').click()
     await page.waitForSelector('[data-testid="sp-tab-data"]')
     await page.waitForTimeout(550)
 
-    await page.click('[data-testid="sp-btn-primary"]')
-    await page.click('[data-testid="sp-btn-outline"]')
-    await page.click('[data-testid="sp-chart-tick-btn"]')
-    await page.waitForTimeout(400)
+    // Real rendered contrast + visual polish measurement in idle (non-loading) DOM state
+    const dataStyleCheck = await page.evaluate(() => {
+      const btn = document.querySelector('[data-testid="sp-btn-primary"]')
+      const label = btn?.querySelector('.twin-btn__label')
+      const dot = document.querySelector('[data-testid="sp-tab-data"] .twin-status-tag__dot-wrap')
+      const swThumb = document.querySelector('[data-testid="sp-tab-data"] .twin-switch--on .twin-switch__thumb')
+      const sliderThumb = document.querySelector('[data-testid="sp-tab-data"] .twin-slider__thumb')
+      return {
+        primaryBtnColor: btn ? getComputedStyle(btn).color : '',
+        primaryBtnFill: label ? getComputedStyle(label).webkitTextFillColor : '',
+        primaryBtnBg: btn ? getComputedStyle(btn).backgroundColor : '',
+        statusDotDisplay: dot ? getComputedStyle(dot).display : '',
+        switchThumbBg: swThumb ? getComputedStyle(swThumb).backgroundColor : '',
+        switchThumbRadius: swThumb ? getComputedStyle(swThumb).borderRadius : '',
+        sliderThumbRadius: sliderThumb ? getComputedStyle(sliderThumb).borderRadius : '',
+      }
+    })
+    assert(
+      dataStyleCheck.primaryBtnColor === 'rgb(255, 255, 255)' &&
+        dataStyleCheck.primaryBtnFill === 'rgb(255, 255, 255)' &&
+        dataStyleCheck.primaryBtnBg === 'rgb(36, 93, 181)',
+      `SP-B01 primary button painted text regression: ${JSON.stringify(dataStyleCheck)}`,
+    )
+    assert(
+      dataStyleCheck.statusDotDisplay === 'none',
+      `TwinStatusTag duplicate dot-wrap still visible: ${dataStyleCheck.statusDotDisplay}`,
+    )
+    assert(
+      dataStyleCheck.switchThumbBg === 'rgb(255, 255, 255)' && dataStyleCheck.switchThumbRadius === '999px',
+      `TwinSwitch thumb regression: ${JSON.stringify(dataStyleCheck)}`,
+    )
+    assert(
+      dataStyleCheck.sliderThumbRadius === '999px',
+      `TwinSlider thumb not circular: ${dataStyleCheck.sliderThumbRadius}`,
+    )
 
-    // Real rendered contrast measurement from computed styles in live DOM
     results.contrastSamples = await page.evaluate(() => {
       function parseRgb(str) {
         const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
@@ -433,27 +460,97 @@ async function run() {
       results.contrastSamples.every((s) => s.status === 'PASS'),
       `Real DOM contrast check failed: ${JSON.stringify(results.contrastSamples)}`,
     )
-    await shoot('sp_data_controls_charts_table_1920x1080.png')
+
+    await shootStudioMain('sp_data_controls_charts_table_1920x1080.png', 0)
+    await shootStudioMain('sp_data_table_sp_tb01_1920x1080.png', 520)
+    await page.evaluate(() => {
+      const main = document.querySelector('.studio-main')
+      if (main) main.scrollTop = 0
+    })
+
+    // Verify real interactive clicks work cleanly
+    await page.click('[data-testid="sp-btn-primary"]')
+    await page.click('[data-testid="sp-btn-outline"]')
+    await page.click('[data-testid="sp-chart-tick-btn"]')
+    await page.waitForTimeout(300)
+
     results.checks.push({
       name: 'sp-controls-charts-table-and-real-dom-contrast',
       status: 'PASS',
-      detail: `All ${results.contrastSamples.length} live rendered contrast checks PASS (>=4.5:1 text / >=3:1 border).`,
+      detail: `All ${results.contrastSamples.length} live rendered contrast checks PASS + primary white-on-blue (color & webkitTextFillColor), crisp switch/slider, single-icon status tags verified.`,
     })
 
-    // 7. Tab 5: GIS, Timeline, Spatial Overlays & Motion
+    // 7. Tab 4: GIS, Timeline, Spatial Overlays & Motion + Spatial/Card Visual Regression Assertions
     await page.locator('[data-testid="sp-subtabs"] button:has-text("GIS、时间轴")').click()
     await page.waitForSelector('[data-testid="sp-tab-gis"]')
     await page.waitForTimeout(350)
-    await shoot('sp_gis_timeline_spatial_1920x1080.png')
+
+    const gisStyleCheck = await page.evaluate(() => {
+      const marker = document.querySelector('[data-testid="sp-tab-gis"] .twin-marker')
+      const markerDot = document.querySelector('[data-testid="sp-tab-gis"] .twin-marker__dot')
+      const floatHead = document.querySelector('[data-testid="sp-tab-gis"] .twin-float-card__head')
+      const floatRow = document.querySelector('[data-testid="sp-tab-gis"] .twin-float-card__row')
+      const timeThumb = document.querySelector('[data-testid="sp-tab-gis"] .twin-time__thumb')
+      return {
+        markerOuterBg: marker ? getComputedStyle(marker).backgroundColor : '',
+        markerOuterBorder: marker ? getComputedStyle(marker).borderTopWidth : '',
+        markerDotRadius: markerDot ? getComputedStyle(markerDot).borderRadius : '',
+        floatHeadBgImg: floatHead ? getComputedStyle(floatHead).backgroundImage : '',
+        floatHeadBg: floatHead ? getComputedStyle(floatHead).backgroundColor : '',
+        floatRowTopBorder: floatRow ? getComputedStyle(floatRow).borderTopWidth : '',
+        timeThumbRadius: timeThumb ? getComputedStyle(timeThumb).borderRadius : '',
+      }
+    })
+    assert(
+      gisStyleCheck.markerOuterBg === 'rgba(0, 0, 0, 0)' && gisStyleCheck.markerOuterBorder === '0px',
+      `TwinSpatialMarker outer capsule regression: ${JSON.stringify(gisStyleCheck)}`,
+    )
+    assert(
+      gisStyleCheck.markerDotRadius === '999px',
+      `TwinSpatialMarker pin dot not circular: ${gisStyleCheck.markerDotRadius}`,
+    )
+    assert(
+      gisStyleCheck.floatHeadBgImg === 'none' && gisStyleCheck.floatHeadBg === 'rgb(255, 255, 255)',
+      `TwinFloatingInfoCard header gradient regression: ${JSON.stringify(gisStyleCheck)}`,
+    )
+    assert(
+      gisStyleCheck.floatRowTopBorder === '0px',
+      `TwinFloatingInfoCard row box regression: ${gisStyleCheck.floatRowTopBorder}`,
+    )
+    assert(
+      gisStyleCheck.timeThumbRadius === '999px',
+      `TwinTimeController thumb not circular: ${gisStyleCheck.timeThumbRadius}`,
+    )
+
+    await shootStudioMain('sp_gis_timeline_spatial_1920x1080.png', 0)
+    await shootStudioMain('sp_gis_registry_1920x1080.png', 480)
+    await page.evaluate(() => {
+      const main = document.querySelector('.studio-main')
+      if (main) main.scrollTop = 0
+    })
     results.checks.push({
       name: 'sp-gis-timeline-spatial-and-registry',
       status: 'PASS',
-      detail: 'Verified SP-G01–G05, SP-TL01, SP-S01 (light/dark strips), SP-FX01/02, and Candidate registry.',
+      detail: 'Verified SP-G01–G05, SP-TL01 circular thumb, SP-S01 transparent outer marker & flat white info card, SP-FX01/02, and Candidate registry.',
     })
 
-    // 8. Global Theme Customizer Family Round-Trip (20x), WCAG Accent Guard, Panel Collapse (20x) & Chart Mount/Unmount (20x)
+    // 8. Global Theme Customizer Family Round-Trip (20x), Legacy light-glass preservation, WCAG Accent Guard, Panel Collapse (20x) & Chart Mount/Unmount (20x)
     await page.click('[data-testid="studio-theme-drawer-btn"]')
     await page.waitForSelector('[data-testid="studio-theme-drawer"]')
+
+    // Verify legacy light-glass preset stays intact under industrial-hud
+    await page.click('[data-testid="family-switch-industrial-hud"]')
+    await page.waitForTimeout(120)
+    await page.click('[data-testid="theme-preset-light-glass"]')
+    await page.waitForTimeout(140)
+    const legacyState = await page.evaluate(() => ({
+      theme: document.documentElement.dataset.twinTheme,
+      family: document.documentElement.dataset.twinFamily,
+    }))
+    assert(
+      legacyState.theme === 'light-glass' && legacyState.family === 'industrial-hud',
+      `Legacy light-glass preservation check failed: ${JSON.stringify(legacyState)}`,
+    )
 
     // Test WCAG low-contrast warning in Scientific Pro
     await page.click('[data-testid="family-switch-scientific-pro"]')

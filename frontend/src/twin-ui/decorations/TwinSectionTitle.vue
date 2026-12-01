@@ -494,13 +494,19 @@ withDefaults(defineProps<TwinSectionTitleProps>(), {
 }
 
 .twin-sec-title--SP-T03 {
-  flex-wrap: wrap;
-  row-gap: 4px;
+  flex-wrap: nowrap;
+  align-items: flex-start;
 }
 
 .twin-sec-title--SP-T03 .twin-sec-title__main {
   flex-wrap: wrap;
-  gap: 6px;
+  row-gap: 4px;
+  column-gap: 6px;
+}
+
+.twin-sec-title--SP-T03 .twin-sec-title__right {
+  align-self: flex-start;
+  margin-top: 1px;
 }
 
 .twin-sec-title__sp-accent-rule {

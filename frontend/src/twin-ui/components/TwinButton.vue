@@ -390,6 +390,93 @@ function onClick(event: MouseEvent) {
   box-shadow: 0 0 16px rgba(var(--btn-c-rgb), 0.48);
 }
 
+/* Scientific Pro Native Button Variants (SP-B01 Solid / SP-B02 Outline / SP-B03 Ghost) */
+.twin-btn--sp-solid {
+  clip-path: none;
+  border-radius: var(--twin-sp-radius, 4px);
+  background: var(--twin-sp-accent, #245db5);
+  color: var(--twin-sp-on-accent, #ffffff);
+  border: 1px solid var(--twin-sp-accent, #245db5);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.twin-btn--sp-solid:hover:not(:disabled) {
+  background: var(--twin-sp-accent-hover, #1e4d97);
+  border-color: var(--twin-sp-accent-hover, #1e4d97);
+  color: var(--twin-sp-on-accent, #ffffff);
+}
+
+.twin-btn--sp-solid:active:not(:disabled) {
+  background: var(--twin-sp-accent-pressed, #193e7c);
+  border-color: var(--twin-sp-accent-pressed, #193e7c);
+  transform: none;
+}
+
+.twin-btn--sp-solid.twin-btn--tone-danger {
+  background: var(--twin-sp-danger, #b4232c);
+  border-color: var(--twin-sp-danger, #b4232c);
+  color: #ffffff;
+}
+
+.twin-btn--sp-solid.twin-btn--tone-danger:hover:not(:disabled) {
+  background: #961b23;
+  border-color: #961b23;
+  color: #ffffff;
+}
+
+.twin-btn--sp-solid.twin-btn--tone-success {
+  background: var(--twin-sp-success, #16734a);
+  border-color: var(--twin-sp-success, #16734a);
+  color: #ffffff;
+}
+
+.twin-btn--sp-outline {
+  clip-path: none;
+  border-radius: var(--twin-sp-radius, 4px);
+  background: var(--twin-sp-surface, #ffffff);
+  color: var(--twin-sp-text, #182230);
+  border: 1px solid var(--twin-sp-border-interactive, #7b8798);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.twin-btn--sp-outline:hover:not(:disabled) {
+  background: var(--twin-sp-surface-hover, #f0f3f7);
+  border-color: var(--twin-sp-text-secondary, #465469);
+  color: var(--twin-sp-text, #182230);
+}
+
+.twin-btn--sp-outline.twin-btn--selected {
+  background: var(--twin-sp-selected, #e8f0fc);
+  border-color: var(--twin-sp-accent, #245db5);
+  color: var(--twin-sp-accent, #245db5);
+  font-weight: 600;
+}
+
+.twin-btn--sp-ghost {
+  clip-path: none;
+  border-radius: var(--twin-sp-radius, 4px);
+  background: transparent;
+  color: var(--twin-sp-text-secondary, #465469);
+  border: 1px solid transparent;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.twin-btn--sp-ghost:hover:not(:disabled) {
+  background: var(--twin-sp-surface-hover, #f0f3f7);
+  color: var(--twin-sp-text, #182230);
+}
+
+.twin-btn--sp-ghost.twin-btn--selected {
+  background: var(--twin-sp-selected, #e8f0fc);
+  color: var(--twin-sp-accent, #245db5);
+  font-weight: 600;
+}
+
 /* Shared interactive states */
 .twin-btn:active:not(:disabled) {
   transform: scale(0.97);

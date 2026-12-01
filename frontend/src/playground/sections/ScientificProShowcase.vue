@@ -21,7 +21,6 @@ import {
   TwinCheckbox,
   TwinDivider,
   TwinFloatingInfoCard,
-  TwinHeader,
   TwinLayerControl,
   TwinLayout,
   TwinLegend,
@@ -52,15 +51,14 @@ import ScientificMapCanvas, {
   type ScientificMapBackdrop,
 } from './ScientificMapCanvas.vue'
 
-type SpTabId = 'ab' | 'workbenches' | 'surfaces' | 'data' | 'gis'
+type SpTabId = 'workbenches' | 'surfaces' | 'data' | 'gis'
 
-const activeTab = ref<SpTabId>('ab')
+const activeTab = ref<SpTabId>('workbenches')
 const tabOptions = [
-  { value: 'ab', label: '1. 新旧浅色 A/B 对照' },
-  { value: 'workbenches', label: '2. 组合工作台 SP-L01 / L03' },
-  { value: 'surfaces', label: '3. 顶栏与面板候选' },
-  { value: 'data', label: '4. 控件、指标、图表与表格' },
-  { value: 'gis', label: '5. GIS、时间轴、浮窗与注册表' },
+  { value: 'workbenches', label: '1. 组合工作台 SP-L01 / L03' },
+  { value: 'surfaces', label: '2. 顶栏与面板候选' },
+  { value: 'data', label: '3. 控件、指标、图表与表格' },
+  { value: 'gis', label: '4. GIS、时间轴、浮窗与注册表' },
 ] as const
 
 // --- Shared DEMO datasets (identical across A/B light-glass vs scientific-pro) ---
@@ -159,12 +157,12 @@ const c10HydroData = computed<TwinChartDataInput>(() => {
   const o = chartTickOffset.value
   return {
     categories: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'],
-    unit: 'mm',
-    secondaryUnit: 'm³/s',
+    unit: 'm³/s',
+    secondaryUnit: 'mm',
     connectNulls: false,
     series: [
-      { name: '示例面雨量', data: [4.2, 12.6, 26.8, 19.4, 8.5, 3.2, 1.4, 0.6], yAxisIndex: 0 },
-      { name: '示例径流过程', data: [310, 385, 520 + o * 12, 680, 590, 480, 410, 365], yAxisIndex: 1 },
+      { name: '示例面雨量', data: [4.2, 12.6, 26.8, 19.4, 8.5, 3.2, 1.4, 0.6], yAxisIndex: 1 },
+      { name: '示例径流过程', data: [310, 385, 520 + o * 12, 680, 590, 480, 410, 365], yAxisIndex: 0 },
     ],
   }
 })
@@ -177,14 +175,7 @@ const c06GaugeData = computed<TwinChartDataInput>(() => ({
   centerLabel: '示例蓄容占比（DEMO）',
 }))
 
-// --- Tab 1: A/B Light Comparison state ---
-const abMode = ref<'split' | 'toggle'>('split')
-const abActiveSide = ref<'scientific-pro-blue' | 'light-glass'>('scientific-pro-blue')
-const abBackdrop = ref<ScientificMapBackdrop>('light-vector')
-const abCheckedLayers = ref<string[]>(['basin-boundary', 'river-network', 'contours', 'stations'])
-const abSelectedLayer = ref<string>('river-network')
-
-// --- Tab 2: Interactive SP-L01 / SP-L03 Workbenches ---
+// --- Tab 1: Interactive SP-L01 / SP-L03 Workbenches ---
 const wbLayout = ref<'L01' | 'L03'>('L01')
 const wbHeaderVariant = ref<ScientificHeaderVariant>('SP-H01')
 const wbUtilityBand = ref(false)
@@ -377,158 +368,9 @@ const spCardVisible = ref(true)
     </div>
 
     <!-- ====================================================================
-         TAB 1: A/B Same-Data Light Comparison (legacy light-glass vs SP)
+         TAB 1: Interactive SP-L01 & SP-L03 Workbenches (Real TwinLayout)
          ==================================================================== -->
-    <section v-if="activeTab === 'ab'" class="sp-section" data-testid="sp-tab-ab">
-      <div class="sp-control-strip">
-        <div class="sp-control-group">
-          <span class="sp-strip-label">对照方式</span>
-          <TwinSegmented
-            v-model="abMode"
-            :options="[
-              { value: 'split', label: '双屏同数据并列对照' },
-              { value: 'toggle', label: '同位全宽切换对照' },
-            ]"
-            size="sm"
-          />
-          <TwinSegmented
-            v-if="abMode === 'toggle'"
-            v-model="abActiveSide"
-            :options="[
-              { value: 'light-glass', label: '旧版 light-glass（工业换色）' },
-              { value: 'scientific-pro-blue', label: '新版 Scientific Pro（候选）' },
-            ]"
-            size="sm"
-            data-testid="sp-ab-toggle"
-          />
-        </div>
-
-        <div class="sp-control-group">
-          <span class="sp-strip-label">测试背景（双侧同步）</span>
-          <TwinSegmented
-            v-model="abBackdrop"
-            :options="[
-              { value: 'light-vector', label: '浅色矢量底图' },
-              { value: 'dark-contrast', label: '深色高对比底图' },
-              { value: 'workspace-gray', label: '中性浅灰工作区' },
-            ]"
-            size="sm"
-          />
-        </div>
-      </div>
-
-      <div class="ab-grid" :class="{ 'ab-grid--single': abMode === 'toggle' }">
-        <!-- LEFT: Legacy light-glass (Industrial HUD family preserved) -->
-        <div
-          v-if="abMode === 'split' || abActiveSide === 'light-glass'"
-          class="ab-pane"
-          data-testid="ab-pane-legacy"
-        >
-          <div class="ab-pane__banner ab-pane__banner--legacy">
-            <strong>旧版浅色 · `light-glass`（Industrial HUD 换色 · 兼容保留）</strong>
-            <span>斜切 SVG 机械框 · 工业顶栏 · 高饱和科技蓝装饰</span>
-          </div>
-
-          <TwinStyleScope theme="light-glass" family="industrial-hud" class="ab-stage">
-            <TwinHeader
-              title="流域水文与生态数字孪生平台"
-              variant="wing-armada"
-              fx="subtle"
-              pulse-mode="off"
-              timestamp="2026.12.01 DEMO"
-              status="demo"
-              status-label="DEMO"
-            />
-            <div class="ab-body" :class="`ab-body--${abBackdrop}`">
-              <div class="ab-col">
-                <TwinPanel title="监测指标概览" frame-style="P03" title-style="T01" badge="DEMO">
-                  <div class="ab-metrics">
-                    <TwinMetric label="示例断面水位" :value="2594.62" unit="m" :trend="0.34" observed-at="10:40" demo />
-                    <TwinMetric label="支流待接入流量" :value="null" unit="m³/s" quality="missing" />
-                  </div>
-                </TwinPanel>
-                <TwinPanel title="图层控制" frame-style="P01" title-style="T01">
-                  <TwinLayerControl
-                    :layers="demoLayers.slice(0, 4)"
-                    v-model:checked-keys="abCheckedLayers"
-                    layout="tree"
-                  />
-                </TwinPanel>
-              </div>
-              <div class="ab-col">
-                <TwinPanel title="过程线趋势（C01）" frame-style="P01" title-style="T01">
-                  <TwinChart kind="C01" height="175px" :data="c01SeriesData" demo />
-                  <div class="ab-actions">
-                    <TwinButton variant="chamfer" size="sm">导出断面数据</TwinButton>
-                    <TwinButton variant="wireframe" size="sm">筛选条件</TwinButton>
-                  </div>
-                </TwinPanel>
-                <div class="ab-map-mini">
-                  <ScientificMapCanvas :backdrop="abBackdrop" :visible-layers="abCheckedLayers" compact />
-                </div>
-              </div>
-            </div>
-          </TwinStyleScope>
-        </div>
-
-        <!-- RIGHT: New Scientific Pro (Candidate) -->
-        <div
-          v-if="abMode === 'split' || abActiveSide === 'scientific-pro-blue'"
-          class="ab-pane"
-          data-testid="ab-pane-scientific"
-        >
-          <div class="ab-pane__banner ab-pane__banner--sp">
-            <strong>新版浅色 · `scientific-pro-blue`（Scientific Pro 独立设计语言 · 候选）</strong>
-            <span>纯白表面 · 1px 中性细线 · 科研排版 · 无机械装甲</span>
-          </div>
-
-          <TwinStyleScope theme="scientific-pro-blue" family="scientific-pro" class="ab-stage">
-            <ScientificHeader
-              title="流域水文与生态数字孪生平台"
-              variant="SP-H01"
-              timestamp="2026.12.01 DEMO"
-              status="demo"
-              status-label="DEMO"
-            />
-            <div class="ab-body" :class="`ab-body--${abBackdrop}`">
-              <div class="ab-col">
-                <TwinPanel title="监测指标概览" frame-style="SP-P03" title-style="SP-T03" unit="m / m³/s" updated-at="10:40">
-                  <div class="ab-metrics">
-                    <TwinMetric label="示例断面水位" :value="2594.62" unit="m" :trend="0.34" observed-at="10:40" demo />
-                    <TwinMetric label="支流待接入流量" :value="null" unit="m³/s" quality="missing" />
-                  </div>
-                </TwinPanel>
-                <TwinPanel title="图层控制" frame-style="SP-P03" title-style="SP-T01">
-                  <TwinLayerControl
-                    :layers="demoLayers.slice(0, 4)"
-                    v-model:checked-keys="abCheckedLayers"
-                    v-model:selected-key="abSelectedLayer"
-                    layout="tree"
-                  />
-                </TwinPanel>
-              </div>
-              <div class="ab-col">
-                <TwinPanel title="过程线趋势（C01）" frame-style="SP-P03" title-style="SP-T02">
-                  <TwinChart kind="C01" height="175px" :data="c01SeriesData" demo />
-                  <div class="ab-actions">
-                    <TwinButton variant="sp-solid" size="sm">导出断面数据</TwinButton>
-                    <TwinButton variant="sp-outline" size="sm">筛选条件</TwinButton>
-                  </div>
-                </TwinPanel>
-                <div class="ab-map-mini">
-                  <ScientificMapCanvas :backdrop="abBackdrop" :visible-layers="abCheckedLayers" compact />
-                </div>
-              </div>
-            </div>
-          </TwinStyleScope>
-        </div>
-      </div>
-    </section>
-
-    <!-- ====================================================================
-         TAB 2: Interactive SP-L01 & SP-L03 Workbenches (Real TwinLayout)
-         ==================================================================== -->
-    <section v-else-if="activeTab === 'workbenches'" class="sp-section" data-testid="sp-tab-workbenches">
+    <section v-if="activeTab === 'workbenches'" class="sp-section" data-testid="sp-tab-workbenches">
       <div class="sp-control-strip">
         <div class="sp-control-group">
           <span class="sp-strip-label">布局样板</span>
@@ -805,7 +647,7 @@ const spCardVisible = ref(true)
             <TwinFloatingInfoCard
               v-if="wbShowPopover"
               :title="wbSelectedStation.name"
-              :subtitle="`${wbSelectedStation.code} · 空间检视浮窗 (SP-S01)`"
+              :subtitle="`${wbSelectedStation.code} · 空间检视 (SP-S01)`"
               :status="wbSelectedStation.status"
               :status-label="wbSelectedStation.statusLabel"
               :rows="[
@@ -813,6 +655,7 @@ const spCardVisible = ref(true)
                 { label: '测站高程', value: wbSelectedStation.elevation },
                 { label: '数据时间', value: wbSelectedStation.updatedAt },
               ]"
+              width="304px"
               @close="wbShowPopover = false"
             />
           </template>
@@ -1257,7 +1100,7 @@ const spCardVisible = ref(true)
                 { label: '含水率', value: 68.4, unit: '%' },
                 { label: '电导率', value: null, unit: 'μS/cm' },
               ]"
-              width="240px"
+              width="288px"
               @close="spCardVisible = false"
             />
             <TwinButton v-else variant="sp-outline" size="sm" @click="spCardVisible = true">重新打开浮窗</TwinButton>
@@ -1354,107 +1197,7 @@ const spCardVisible = ref(true)
   color: #465469;
 }
 
-/* Tab 1: A/B Comparison */
-.ab-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.ab-grid--single {
-  grid-template-columns: 1fr;
-}
-
-.ab-pane {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #dde2e8;
-  border-radius: 6px;
-  overflow: hidden;
-  background: #ffffff;
-}
-
-.ab-pane__banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 8px 12px;
-  font-size: 12px;
-  border-bottom: 1px solid #dde2e8;
-}
-
-.ab-pane__banner--legacy {
-  background: #eff2f5;
-  color: #465469;
-}
-
-.ab-pane__banner--sp {
-  background: #e8f0fc;
-  color: #182230;
-}
-
-.ab-pane__banner strong {
-  font-size: 12.5px;
-}
-
-.ab-stage {
-  display: flex;
-  flex-direction: column;
-  background: var(--twin-color-canvas);
-}
-
-.ab-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 12px;
-  padding: 12px;
-}
-
-.ab-body--light-vector {
-  background: #edf1f5;
-}
-
-.ab-body--dark-contrast {
-  background: #16202e;
-}
-
-.ab-body--workspace-gray {
-  background: #f5f6f8;
-}
-
-.ab-col {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.ab-metrics {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
-
-.ab-grid--single .ab-metrics {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.ab-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.ab-map-mini {
-  height: 150px;
-  border: 1px solid rgba(123, 135, 152, 0.3);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-/* Tab 2: Workbenches */
+/* Tab 1: Workbenches */
 .wb-event-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1562,6 +1305,7 @@ const spCardVisible = ref(true)
 .sp-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 14px;
 }
 
@@ -1741,7 +1485,6 @@ const spCardVisible = ref(true)
 }
 
 @media (max-width: 1366px) {
-  .ab-grid,
   .sp-grid-3,
   .sp-reg-table {
     grid-template-columns: 1fr;
@@ -1750,8 +1493,7 @@ const spCardVisible = ref(true)
 
 @media (max-width: 1180px) {
   .sp-grid-2,
-  .sp-map-float-test,
-  .ab-body {
+  .sp-map-float-test {
     grid-template-columns: 1fr;
   }
 }
