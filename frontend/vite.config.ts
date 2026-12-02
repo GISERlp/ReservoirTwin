@@ -1,14 +1,30 @@
 import { fileURLToPath, URL } from 'node:url'
+import { cpSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-export default defineConfig(({ mode }) => {
+const cesiumBuild = fileURLToPath(new URL('./node_modules/cesium/Build/Cesium/', import.meta.url))
+const cesiumAssets = ['Assets', 'ThirdParty', 'Widgets', 'Workers']
+
+export default defineConfig(({ mode, command }) => {
   const target = mode === 'studio' ? 'studio' : mode === 'app' ? 'app' : 'combined'
 
   return {
-    plugins: [vue()],
+    plugins: [vue(), {
+      name: 'reservoir-cesium-static',
+      apply: 'build',
+      writeBundle({ dir }) {
+        if (!dir) return
+        for (const asset of cesiumAssets) {
+          cpSync(resolve(cesiumBuild, asset), resolve(dir, 'cesium-static', asset), { recursive: true })
+        }
+        cpSync(resolve(cesiumBuild, '../../LICENSE.md'), resolve(dir, 'cesium-static/LICENSE.md'))
+      },
+    }],
     define: {
       __APP_RUNTIME_TARGET__: JSON.stringify(target),
+      CESIUM_BASE_URL: JSON.stringify(command === 'build' ? '/cesium-static/' : '/node_modules/cesium/Build/Cesium/'),
     },
     resolve: {
       alias: {

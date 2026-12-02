@@ -13,6 +13,7 @@ import {
 import type { StudioComponentEntry, StudioPreviewBackdrop } from '../catalog/types'
 import ComponentDetailLayout from '../shared/ComponentDetailLayout.vue'
 import DocsSwitch from '../shared/DocsSwitch.vue'
+import P3MotionLab from './P3MotionLab.vue'
 
 defineProps<{
   entry: StudioComponentEntry
@@ -34,6 +35,13 @@ const borderFlow = ref(true)
 const tweenNum = ref(1248.6)
 const rapidCount = ref(0)
 const statePhase = ref<'ready' | 'loading' | 'error'>('ready')
+const p3Case = ref('M01')
+const p3Open = ref(false)
+const p3Disabled = ref(false)
+const p3Cases = [
+  ['M01', '错峰入场'], ['M02', '左右栏'], ['M03', '模式切换'], ['M04', '数值更新'],
+  ['M05', '点位与流光'], ['M06', '加载与回退'], ['M07', '场景切换'], ['M08', '时间轴'],
+] as const
 
 interface PresetOption {
   id: TwinMotionPresetId
@@ -84,7 +92,25 @@ function cycleState() {
     >
       <!-- Pure White Website-Level Motion Controls (OUTSIDE live preview!) -->
       <template #controls>
-        <div class="docs-ctrl-stack">
+        <div class="docs-ctrl-row">
+          <button type="button" class="docs-ctrl-btn docs-ctrl-btn--primary" :aria-pressed="p3Open" data-testid="p3-open" @click="p3Open = !p3Open">
+            {{ p3Open ? '返回 FX 预设' : '打开 M01–M08 动效实验室' }}
+          </button>
+          <DocsSwitch v-if="p3Open" v-model="p3Disabled" label="停用预览动效" />
+        </div>
+        <div v-if="p3Open" class="docs-ctrl-row">
+          <button
+            v-for="[id, label] in p3Cases"
+            :key="id"
+            type="button"
+            class="docs-ctrl-btn"
+            :class="{ 'docs-ctrl-btn--active': p3Case === id }"
+            :aria-pressed="p3Case === id"
+            :data-testid="`p3-case-${id}`"
+            @click="p3Case = id"
+          >{{ id }} {{ label }}</button>
+        </div>
+        <div v-else class="docs-ctrl-stack">
           <div class="docs-ctrl-row docs-ctrl-row--between">
             <div class="docs-ctrl-chips">
               <button
@@ -147,7 +173,8 @@ function cycleState() {
       </template>
 
       <!-- Pure Industrial HUD Motion Preview Stage ONLY -->
-      <div class="lab-grid">
+      <P3MotionLab v-if="p3Open" :motion-case="p3Case" :disabled="p3Disabled || isReducedMotion" />
+      <div v-else class="lab-grid">
         <div
           class="stage-area"
           :style="{ '--twin-motion-scale': slowMotion ? '2.8' : '1' }"

@@ -1,0 +1,145 @@
+{
+  "blend_reopened": true,
+  "unit_system": "METRIC",
+  "unit_scale": 1.0,
+  "collections_missing": [],
+  "objects_missing": [],
+  "crest_dimensions_m": [
+    232.0,
+    11.0,
+    0.0
+  ],
+  "sampling_step_m": 6,
+  "surface_tolerance_m": 0.03,
+  "dam_interior_ground_protrusion": {
+    "上游混凝土面板_示意": {
+      "samples": 1482,
+      "intrusions": 0,
+      "examples": [],
+      "max_height_m": 0
+    },
+    "堆石坝壳_示意": {
+      "samples": 1560,
+      "intrusions": 0,
+      "examples": [],
+      "max_height_m": 0
+    },
+    "坝顶_232x11m": {
+      "samples": 1406,
+      "intrusions": 0,
+      "examples": [],
+      "max_height_m": 0
+    }
+  },
+  "dam_ground_bvh_triangle_overlap_pairs_including_contacts": {
+    "上游混凝土面板_示意": 0,
+    "堆石坝壳_示意": 0,
+    "坝顶_232x11m": 0
+  },
+  "water_interior_ground_protrusion": {
+    "上游库水_示意": {
+      "samples": 9730,
+      "intrusions": 0,
+      "examples": [],
+      "max_height_m": 0
+    },
+    "下游河水_示意": {
+      "samples": 1555,
+      "intrusions": 0,
+      "examples": [],
+      "max_height_m": 0
+    }
+  },
+  "abutment_contact": {
+    "左岸接岸_示意": {
+      "contact_points": 24,
+      "dam_edge_samples": 55,
+      "max_dam_gap_m": 3.578503310563974e-05,
+      "max_contact_to_abutment_m": 7.62939453125e-06,
+      "outer_ground_edge_samples": 93,
+      "max_outer_ground_gap_m": 0.0,
+      "status": "PASS"
+    },
+    "右岸接岸_示意": {
+      "contact_points": 24,
+      "dam_edge_samples": 55,
+      "max_dam_gap_m": 2.2889425963512622e-05,
+      "max_contact_to_abutment_m": 7.62939453125e-06,
+      "outer_ground_edge_samples": 93,
+      "max_outer_ground_gap_m": 0.0,
+      "status": "PASS"
+    }
+  },
+  "water_bounds_m": {
+    "上游库水_示意": [
+      [
+        -260.0,
+        112.52857208251953
+      ],
+      [
+        -600.0,
+        -11.800000190734863
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "下游河水_示意": [
+      [
+        -44.28571319580078,
+        44.28571319580078
+      ],
+      [
+        154.75,
+        520.2843627929688
+      ],
+      [
+        -95.0,
+        -95.0
+      ]
+    ]
+  },
+  "water_separated_by_y": true,
+  "water_dam_side_limits": {
+    "upstream_limit_y": -11.8,
+    "upstream_max_y": -11.800000190734863,
+    "downstream_limit_y": 154.75,
+    "downstream_min_y": 154.75,
+    "tolerance_m": 0.03
+  },
+  "water_dam_surface_overlap_pairs": {
+    "上游库水_示意": {
+      "上游混凝土面板_示意": 0,
+      "堆石坝壳_示意": 0,
+      "坝顶_232x11m": 0
+    },
+    "下游河水_示意": {
+      "上游混凝土面板_示意": 0,
+      "堆石坝壳_示意": 0,
+      "坝顶_232x11m": 0
+    }
+  },
+  "dam_toe_support_under_water": "NOT_VERIFIED: underwater bed and foundation are not supplied",
+  "geographic_alignment": "NOT_VERIFIED",
+  "glb_reimported": true,
+  "glb_missing_meshes": [],
+  "glb_bounds_difference_m": {
+    "DSM_30m_局部接岸平滑示意": 0.0,
+    "上游混凝土面板_示意": 0.0,
+    "堆石坝壳_示意": 0.0,
+    "坝顶_232x11m": 0.0,
+    "左岸接岸_示意": 0.0,
+    "右岸接岸_示意": 0.0,
+    "上游库水_示意": 0.0,
+    "下游河水_示意": 0.0
+  },
+  "status": {
+    "units": "PASS",
+    "dam_ground_clearance": "PASS",
+    "water_shore_clearance": "PASS",
+    "abutment_continuity": "PASS",
+    "water_separation": "PASS",
+    "glb_world_coordinates": "PASS"
+  }
+}

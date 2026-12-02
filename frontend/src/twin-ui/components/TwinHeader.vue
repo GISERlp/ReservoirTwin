@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import TwinStatusTag from './TwinStatusTag.vue'
 import { useReducedMotion } from '../animations/useReducedMotion'
+import { useVisibilityPause } from '../animations/useVisibilityPause'
 import type { TwinStatusKind } from '../themes/tokens'
 import type { TwinHeaderFx, TwinHeaderPulseMode, TwinHeaderVariant } from './headerVariants'
 
@@ -74,6 +75,7 @@ const props = withDefaults(defineProps<TwinHeaderProps>(), {
 })
 
 const { isReducedMotion } = useReducedMotion()
+const { isPageHidden } = useVisibilityPause()
 
 const headerRef = ref<HTMLElement | null>(null)
 const brandRef = ref<HTMLElement | null>(null)
@@ -238,6 +240,7 @@ const pulseEnabled = computed(
   () =>
     fxFull.value &&
     !isReducedMotion.value &&
+    !isPageHidden.value &&
     props.pulseMode !== 'off' &&
     props.variant !== 'minimal-tactical',
 )

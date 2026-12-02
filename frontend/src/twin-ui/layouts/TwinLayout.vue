@@ -15,6 +15,7 @@ export interface TwinLayoutProps {
   gridPreset?: TwinGridPreset
   telemetryColumns?: number
   contained?: boolean
+  entrance?: boolean
 }
 
 const props = withDefaults(defineProps<TwinLayoutProps>(), {
@@ -29,6 +30,7 @@ const props = withDefaults(defineProps<TwinLayoutProps>(), {
   gridPreset: '2x2',
   telemetryColumns: 3,
   contained: false,
+  entrance: false,
 })
 
 const emit = defineEmits<{
@@ -116,7 +118,7 @@ function toggleRight() {
     </Transition>
 
     <!-- Top Single Global Header -->
-    <div class="twin-layout__header">
+    <div class="twin-layout__header" :class="{ 'twin-hud-enter': entrance }">
       <slot name="header" />
     </div>
 
@@ -174,7 +176,12 @@ function toggleRight() {
         :class="{ 'twin-layout__sidebar--collapsed': leftCollapsed }"
         aria-label="左侧功能栏"
       >
-        <div class="twin-layout__sidebar-scroll twin-scroll">
+        <div
+          class="twin-layout__sidebar-scroll twin-scroll"
+          :class="{ 'twin-hud-enter': entrance }"
+          style="--twin-stagger-index: 1"
+          :inert="leftCollapsed"
+        >
           <slot name="left" />
         </div>
       </aside>
@@ -198,7 +205,12 @@ function toggleRight() {
         :class="{ 'twin-layout__sidebar--collapsed': rightCollapsed }"
         aria-label="右侧功能栏"
       >
-        <div class="twin-layout__sidebar-scroll twin-scroll">
+        <div
+          class="twin-layout__sidebar-scroll twin-scroll"
+          :class="{ 'twin-hud-enter': entrance }"
+          style="--twin-stagger-index: 2"
+          :inert="rightCollapsed"
+        >
           <slot name="right" />
         </div>
       </aside>

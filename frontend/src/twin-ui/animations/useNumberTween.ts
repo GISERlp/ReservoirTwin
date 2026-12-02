@@ -1,5 +1,7 @@
-import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { computed, onBeforeUnmount, ref, unref, watch, type Ref } from 'vue'
 import { useReducedMotion } from './useReducedMotion'
+import { useVisibilityPause } from './useVisibilityPause'
+import { useTwinScope } from '../themes/useTwinTheme'
 
 export interface NumberTweenOptions {
   durationMs?: number
@@ -19,7 +21,11 @@ export function useNumberTween(
   options: NumberTweenOptions = {},
 ) {
   const { isReducedMotion } = useReducedMotion()
-  const durationMs = options.durationMs ?? 360
+  const { isPageHidden } = useVisibilityPause()
+  const { tokens } = useTwinScope()
+  const animateEnabled = computed(() =>
+    !isReducedMotion.value && !isPageHidden.value && (unref(options.animate) ?? true),
+  )
 
   const initial = typeof source.value === 'number' && Number.isFinite(source.value) ? source.value : null
   const displayValue = ref<number | null>(initial)
@@ -35,17 +41,11 @@ export function useNumberTween(
     isAnimating.value = false
   }
 
-  function isAnimateEnabled(): boolean {
-    if (isReducedMotion.value) return false
-    if (typeof options.animate === 'boolean') return options.animate
-    if (options.animate && 'value' in options.animate) return options.animate.value
-    return true
-  }
-
   watch(
-    source,
-    (nextVal) => {
+    [source, animateEnabled],
+    ([nextVal, enabled]) => {
       cancel()
+      const durationMs = options.durationMs ?? tokens.value.motionMs.number
 
       if (typeof nextVal !== 'number' || !Number.isFinite(nextVal)) {
         displayValue.value = null
@@ -55,7 +55,7 @@ export function useNumberTween(
       const startVal = displayValue.value
       if (
         startVal === null ||
-        !isAnimateEnabled() ||
+        !enabled ||
         durationMs <= 0 ||
         typeof requestAnimationFrame === 'undefined' ||
         typeof performance === 'undefined'

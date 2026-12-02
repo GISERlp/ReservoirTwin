@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useReducedMotion } from './useReducedMotion'
+import { useVisibilityPause } from './useVisibilityPause'
 import type { TwinMotionPresetId } from './motionPresets'
 
 export interface TwinMotionProps {
@@ -16,14 +17,12 @@ const props = withDefaults(defineProps<TwinMotionProps>(), {
 })
 
 const { isReducedMotion } = useReducedMotion()
-
-const transitionName = computed(() =>
-  props.disabled || isReducedMotion.value ? '' : `twin-m-${props.preset}`,
-)
+const { isPageHidden } = useVisibilityPause()
+const animate = computed(() => !props.disabled && !isReducedMotion.value && !isPageHidden.value)
 </script>
 
 <template>
-  <Transition :name="transitionName" :mode="mode === 'default' ? undefined : mode">
+  <Transition :name="`twin-m-${preset}`" :css="animate" :mode="!animate || mode === 'default' ? undefined : mode">
     <slot />
   </Transition>
 </template>

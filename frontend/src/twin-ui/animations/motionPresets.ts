@@ -76,10 +76,10 @@ export const TWIN_MOTION_PRESETS: readonly TwinMotionCatalogItem[] = [
     batch: 'UI-12',
     name: '数字平滑过渡 (rAF Number Tween)',
     category: '数据动效',
-    description: '360ms easeOutCubic 数值补间；快速连续触发立即取消前序 rAF，缺测/异常立即切换。',
+    description: '350ms easeOutCubic 数值补间；快速连续触发立即取消前序 rAF，缺测/异常立即切换。',
     themes: ALL_THEMES_LABEL,
     status: 'Reviewing' as TwinStyleReviewStatus,
-    durationMs: 360,
+    durationMs: 350,
     mechanism: 'rAF',
   },
   {

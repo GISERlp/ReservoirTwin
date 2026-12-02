@@ -2,7 +2,7 @@
 
 黄河上游智慧水库数字孪生平台（ReservoirTwin）及其独立公共组件库（TwinUI）。
 
-> **当前阶段**：P2 — 正式双层业务界面建设与 TwinUI 持续优化（分支 `feature/p2-business-layout`，基线 `e80f17c`）。遵循“先公共 UI、大屏布局框架与双层业务交互，后三维双引擎与真实数据接入”的工程路线，当前不包含后端服务、水动力计算、真实设备控制或生产视频流，全部占位示例均显式标注 `DEMO` 或 `— / 待接入`。
+> **当前阶段**：P3 — 动效与切换验证（分支 `codex/p3-motion`，P2 基线 `bab8c0b`）。遵循“先公共 UI、大屏布局框架与双层业务交互，后三维双引擎与真实数据接入”的工程路线，当前不包含后端服务、水动力计算、真实设备控制或生产视频流，全部占位示例均显式标注 `DEMO` 或 `— / 待接入`。
 
 ## 设计体系（双系列完全隔离）
 
@@ -61,6 +61,7 @@ npm run test:smoke:p1.1      # P1.1 视觉打磨与性能压测回归
 npm run test:smoke:scientific# P1.2A Scientific Pro 回归
 npm run test:smoke:p1.3      # P1.3 Studio 双系列架构与隔离回归
 npm run test:smoke:p2        # P2 双层正式业务全链路交互与录像验收
+npm run test:smoke:p3        # P3 动效、切换、性能与录像验收（先运行 build，需 Chrome 和 FFmpeg）
 ```
 
 ## 路线状态
@@ -68,8 +69,8 @@ npm run test:smoke:p2        # P2 双层正式业务全链路交互与录像验�
 - [x] **P0**：工程初始化、设计 tokens、最小 Industrial HUD 验证与双路由骨架（已合并交付）
 - [x] **P1 / P1.1**：13 款工业顶栏与 UI-01–UI-12 全套 Industrial HUD 公共组件与动效库
 - [x] **P1.2A / P1.3**：独立 Scientific Pro 科研系列与 Studio 双系列开发者中心（网站白色控件与主题解耦）
-- [ ] **P2**：双层正式业务大屏界面、状态恢复、场景适配与 TwinUI 协同优化（当前等待 STOP Gate 人工验收）
-- [ ] **P3**：高级交互动效、微调与专项表现力深化
+- [x] **P2**：双层正式业务大屏、状态恢复与场景占位（2026-12-02 人工验收通过）
+- [ ] **P3**：M01–M08 动效实验室、切换与性能验证（待人工 Gate，见 [P3 验收报告](reports/p3/P3_STAGE_REPORT.md)）
 - [ ] **P4**：Cesium / Three.js 双引擎适配器与 SceneHost
 - [ ] **P5**：双引擎集成与联调 QA 验收
 - [ ] **P6**：甲方真实数据、视频与三维模型接入（需另立授权与指令）

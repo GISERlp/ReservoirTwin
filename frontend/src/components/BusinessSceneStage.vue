@@ -248,7 +248,7 @@ function handleMarkerSelect(id: string) {
         </g>
 
         <!-- Engineering Three.js Scene Isometric Dam Frame Placeholder -->
-        <g v-else-if="sceneKind === 'engineering'" fill="none">
+        <g v-else-if="sceneKind === 'engineering'" class="twin-scene-enter" fill="none">
           <polygon
             v-if="visibleLayerSet.has('facilities') || visibleLayerSet.has('terrain')"
             points="680,410 1240,410 1310,610 610,610"
@@ -284,7 +284,7 @@ function handleMarkerSelect(id: string) {
         </g>
 
         <!-- Reservoir Cesium Scene Contour Placeholder -->
-        <g v-else fill="none">
+        <g v-else class="twin-scene-enter" fill="none">
           <ellipse
             v-if="visibleLayerSet.has('terrain')"
             cx="960"

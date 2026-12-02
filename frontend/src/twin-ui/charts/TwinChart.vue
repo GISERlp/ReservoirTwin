@@ -62,6 +62,7 @@ export interface TwinChartProps {
   emptyText?: string
   errorText?: string
   demo?: boolean
+  animate?: boolean
 }
 
 const props = withDefaults(defineProps<TwinChartProps>(), {
@@ -75,6 +76,7 @@ const props = withDefaults(defineProps<TwinChartProps>(), {
   emptyText: '暂无监测曲线数据',
   errorText: '',
   demo: false,
+  animate: true,
 })
 
 const emit = defineEmits<{
@@ -83,6 +85,7 @@ const emit = defineEmits<{
 }>()
 
 const { isReducedMotion } = useReducedMotion()
+const animationDisabled = computed(() => isReducedMotion.value || !props.animate)
 const { themeVersion } = useTwinTheme()
 const scope = useTwinScope()
 const tokens = scope.tokens
@@ -102,8 +105,8 @@ const effectiveChartTheme = computed<TwinChartVisualTheme>(() => {
 const resolvedOption = computed<EChartsCoreOption>(() => {
   // Explicitly track themeVersion & scoped tokens so runtime theme/accent switches smoothly repaint every chart
   void themeVersion.value
-  if (props.option) return props.option
-  return buildTwinChartOption(props.kind, props.data, isReducedMotion.value, tokens.value, effectiveChartTheme.value)
+  if (props.option) return animationDisabled.value ? { ...props.option, animation: false } : props.option
+  return buildTwinChartOption(props.kind, props.data, animationDisabled.value, tokens.value, effectiveChartTheme.value)
 })
 
 defineExpose({
@@ -146,7 +149,7 @@ function ensureAndRender() {
         })
       })
     }
-    const structureKey = `${props.kind}|${effectiveChartTheme.value}|${scope.family.value}|${scope.themeName.value}|${themeVersion.value}|${isReducedMotion.value ? '1' : '0'}|${props.option ? 'custom' : 'preset'}`
+    const structureKey = `${props.kind}|${effectiveChartTheme.value}|${scope.family.value}|${scope.themeName.value}|${themeVersion.value}|${animationDisabled.value ? '1' : '0'}|${props.option ? 'custom' : 'preset'}`
     const fullReplace = structureKey !== lastStructureKey
     lastStructureKey = structureKey
     chartInstance.setOption(resolvedOption.value, { notMerge: fullReplace, lazyUpdate: !fullReplace })

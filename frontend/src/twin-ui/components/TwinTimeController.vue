@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { Pause, Play, RotateCcw, SkipBack, SkipForward } from '@lucide/vue'
 import TwinStatusTag from './TwinStatusTag.vue'
+import { useVisibilityPause } from '../animations/useVisibilityPause'
 import type { TwinStatusKind } from '../themes/tokens'
 
 export type TwinTimeMode = 'realtime' | 'history' | 'simulation'
@@ -47,6 +48,7 @@ const emit = defineEmits<{
   reset: []
 }>()
 
+const { isPageHidden } = useVisibilityPause()
 let rafId: number | null = null
 let lastFrameTime = 0
 let internalCursor = props.modelValue
@@ -98,17 +100,11 @@ function stopLoop() {
 function startLoop() {
   stopLoop()
   if (typeof requestAnimationFrame === 'undefined' || typeof performance === 'undefined') return
-  internalCursor = props.modelValue
   lastFrameTime = performance.now()
 
   const tick = (now: number) => {
     const dtSec = Math.min(0.25, (now - lastFrameTime) / 1000)
     lastFrameTime = now
-    // Pause time progression while browser tab is hidden
-    if (typeof document !== 'undefined' && document.hidden) {
-      rafId = requestAnimationFrame(tick)
-      return
-    }
     const ratePerSec = Math.max(1, props.step) * props.speed
     internalCursor = Math.min(props.max, internalCursor + dtSec * ratePerSec)
     const rounded = Math.round(internalCursor)
@@ -129,16 +125,18 @@ function startLoop() {
 }
 
 watch(
-  () => props.playing,
-  (isPlaying) => {
-    if (isPlaying && !props.disabled) {
+  [() => props.playing, () => props.disabled, isPageHidden],
+  ([isPlaying, disabled, hidden], previous) => {
+    if (!isPlaying || disabled || hidden) {
+      stopLoop()
+    } else {
       if (props.modelValue >= props.max) {
         emit('update:modelValue', props.min)
         internalCursor = props.min
+      } else if (!previous?.[0]) {
+        internalCursor = props.modelValue
       }
       startLoop()
-    } else {
-      stopLoop()
     }
   },
   { immediate: true },

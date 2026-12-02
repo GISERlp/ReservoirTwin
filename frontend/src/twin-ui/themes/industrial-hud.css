@@ -70,6 +70,7 @@
   --twin-motion-mode: 200ms;
   --twin-motion-number: 350ms;
   --twin-motion-entrance: 400ms;
+  --twin-motion-scene: 500ms;
 
   /* Z-index layers */
   --twin-z-scene: 0;
@@ -107,6 +108,7 @@
     --twin-motion-mode: 1ms;
     --twin-motion-number: 1ms;
     --twin-motion-entrance: 1ms;
+    --twin-motion-scene: 1ms;
   }
 }
 
@@ -116,6 +118,7 @@
   --twin-motion-mode: 1ms;
   --twin-motion-number: 1ms;
   --twin-motion-entrance: 1ms;
+  --twin-motion-scene: 1ms;
 }
 
 /* Industrial HUD GPU-accelerated Motion Primitives (M01 / M05 / M06) */
@@ -168,8 +171,24 @@
 }
 
 .twin-hud-enter {
-  animation: twinHudEnter var(--twin-motion-entrance) var(--twin-ease-hud) both;
-  animation-delay: calc(var(--twin-stagger-index, 0) * 55ms);
+  animation: twinHudEnter var(--twin-motion-entrance) var(--twin-ease-hud) backwards;
+  animation-delay: calc(var(--twin-stagger-index, 0) * 45ms);
+}
+
+@keyframes twinModeEnter {
+  from { opacity: 0.35; transform: translateX(8px); }
+}
+
+@keyframes twinSceneEnter {
+  from { opacity: 0; }
+}
+
+.twin-mode-enter {
+  animation: twinModeEnter var(--twin-motion-mode) var(--twin-ease-hud);
+}
+
+.twin-scene-enter {
+  animation: twinSceneEnter var(--twin-motion-scene) var(--twin-ease-hud);
 }
 
 .twin-skeleton-bar {
@@ -193,14 +212,34 @@
 
 @media (prefers-reduced-motion: reduce) {
   .twin-hud-enter,
+  .twin-mode-enter,
+  .twin-scene-enter,
   .twin-skeleton-bar::after {
     animation: none !important;
   }
 }
 
 [data-twin-motion='reduced'] .twin-hud-enter,
+[data-twin-motion='reduced'] .twin-mode-enter,
+[data-twin-motion='reduced'] .twin-scene-enter,
 [data-twin-motion='reduced'] .twin-skeleton-bar::after {
   animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.twin-layout__sidebar, .twin-layout__rail-toggle, .twin-layout__toolbar, .twin-marker) {
+    transition-duration: 1ms !important;
+  }
+}
+
+[data-twin-motion='reduced'] :is(.twin-layout__sidebar, .twin-layout__rail-toggle, .twin-layout__toolbar, .twin-marker) {
+  transition-duration: 1ms !important;
+}
+
+[data-twin-page-hidden] #app *,
+[data-twin-page-hidden] #app *::before,
+[data-twin-page-hidden] #app *::after {
+  animation-play-state: paused !important;
 }
 
 /* Industrial HUD sharp utility primitives */

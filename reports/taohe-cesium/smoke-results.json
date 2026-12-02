@@ -1,0 +1,30 @@
+{
+  "browser": "158.0.8127.37",
+  "backend": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "dpr": 1,
+  "canvas": [
+    1920,
+    1080
+  ],
+  "frameTimes": {
+    "count": 178,
+    "p95Ms": 7.099999999999909,
+    "maxMs": 90.20000000000027
+  },
+  "localTileCount": 4,
+  "errors": [],
+  "videoProbe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "width": 1366,
+        "height": 768
+      }
+    ],
+    "format": {
+      "duration": "5.080000",
+      "size": "133101"
+    }
+  }
+}

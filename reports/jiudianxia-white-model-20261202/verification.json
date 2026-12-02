@@ -1,0 +1,39 @@
+{
+  "blend_reopened": true,
+  "unit_system": "METRIC",
+  "unit_scale": 1.0,
+  "collections_missing": [],
+  "crest_dimensions_m": [
+    232.0,
+    11.0,
+    0.0
+  ],
+  "upstream_y_bounds_m": [
+    -600.0,
+    -12.0
+  ],
+  "downstream_y_bounds_m": [
+    171.0,
+    600.0
+  ],
+  "water_separated_along_y": true,
+  "axis_geographic_accuracy": "NOT_VERIFIED",
+  "terrain_surface_intersection_triangles": {
+    "上游混凝土面板_示意": 4,
+    "堆石坝壳_示意": 42,
+    "坝顶_232x11m": 4
+  },
+  "dam_ground_support": "NOT_VERIFIED",
+  "glb_reimported": true,
+  "glb_meshes": [
+    "DSM_30m_局部接岸平滑示意",
+    "上游库水_示意",
+    "上游混凝土面板_示意",
+    "下游河水_示意",
+    "右岸接岸_示意",
+    "坝顶_232x11m",
+    "堆石坝壳_示意",
+    "左岸接岸_示意"
+  ],
+  "glb_mesh_count": 8
+}

@@ -1,0 +1,373 @@
+{
+  "executedAt": "2026-12-01T21:23:05.745Z",
+  "checks": [
+    {
+      "name": "M01 staggered entrance",
+      "status": "PASS",
+      "detail": {
+        "delays": [
+          "0s",
+          "0.045s",
+          "0.09s"
+        ],
+        "animations": [
+          "twinHudEnter",
+          "twinHudEnter",
+          "twinHudEnter"
+        ]
+      }
+    },
+    {
+      "name": "M02 rail reversal, chart resize and disposal",
+      "status": "PASS",
+      "detail": {
+        "canvasWidthBefore": 210,
+        "canvasWidthAfter": 143,
+        "disposed": true
+      }
+    },
+    {
+      "name": "M03 rapid mode switch keeps only the newest panel",
+      "status": "PASS"
+    },
+    {
+      "name": "M04 number tween cancels on missing value and settles at the newest target",
+      "status": "PASS"
+    },
+    {
+      "name": "M05 selection and opt-out remove local decorative loops",
+      "status": "PASS"
+    },
+    {
+      "name": "M06 loading, failure, fallback, and retry",
+      "status": "PASS"
+    },
+    {
+      "name": "M07 async scene handoff cancels stale requests",
+      "status": "PASS"
+    },
+    {
+      "name": "M08 play, background halt, foreground resume, pause and reset",
+      "status": "PASS",
+      "detail": {
+        "visibilitySource": "native Chromium tab visibility"
+      }
+    },
+    {
+      "name": "business rapid cross-axis clicks preserve latest independent intent",
+      "status": "PASS"
+    },
+    {
+      "name": "24 round trips, 24 mode switches, 24 scene switches and 24 rail reversals",
+      "status": "PASS"
+    },
+    {
+      "name": "1366×768 to 3840×2160 layout and system reduced motion",
+      "status": "PASS"
+    },
+    {
+      "name": "visible business and Studio walkthrough",
+      "status": "PASS",
+      "detail": {
+        "name": "p3_motion_walkthrough.webm",
+        "capturedFrames": 291,
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "vp9",
+            "width": 1440,
+            "height": 900
+          }
+        ],
+        "format": {
+          "duration": "16.160000",
+          "size": "2020329"
+        }
+      }
+    },
+    {
+      "name": "no page or console errors",
+      "status": "PASS"
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "screenshots\\studio_M02_chart_resize.png",
+    "screenshots\\studio_M06_load_failed.png",
+    "screenshots\\overview_1366x768.png",
+    "screenshots\\reservoir_1366x768.png",
+    "screenshots\\overview_1920x1080.png",
+    "screenshots\\reservoir_1920x1080.png",
+    "screenshots\\overview_2560x1440.png",
+    "screenshots\\reservoir_2560x1440.png",
+    "screenshots\\overview_3840x2160.png",
+    "screenshots\\reservoir_3840x2160.png"
+  ],
+  "samples": {
+    "baselineResources": {
+      "heapBytes": 10207440,
+      "documents": 2,
+      "nodes": 1688,
+      "jsEventListeners": 179,
+      "gpuProcess": {
+        "type": "GPU",
+        "id": 45916,
+        "cpuTime": 6.116293
+      },
+      "gpuMemory": [
+        {
+          "Name": "pid_45916_luid_0x00000000_0x0001454A_phys_0",
+          "DedicatedUsage": 299769856,
+          "SharedUsage": 4608000
+        }
+      ],
+      "pendingRaf": [
+        "i"
+      ],
+      "peakPendingRaf": 3,
+      "documentVisibilityListeners": 2,
+      "resizeObservers": 13,
+      "detachedResizeTargets": 0
+    },
+    "baselineFrames": {
+      "frames": 171,
+      "elapsedMs": 1264.1,
+      "averageFps": 135.27,
+      "frameMsP50": 6.9,
+      "frameMsP95": 7.1,
+      "maxFrameMs": 83.5,
+      "longTasks": [],
+      "pendingRaf": [
+        "i"
+      ],
+      "peakPendingRaf": 1,
+      "documentVisibilityListeners": 2,
+      "resizeObservers": 13,
+      "detachedResizeTargets": 0
+    },
+    "switchFrames": {
+      "frames": 213,
+      "elapsedMs": 2472.3,
+      "averageFps": 86.15,
+      "frameMsP50": 7,
+      "frameMsP95": 27.8,
+      "maxFrameMs": 55.5,
+      "longTasks": [],
+      "pendingRaf": [
+        "i"
+      ],
+      "peakPendingRaf": 3,
+      "documentVisibilityListeners": 2,
+      "resizeObservers": 13,
+      "detachedResizeTargets": 0
+    },
+    "immediateResources": {
+      "heapBytes": 51520688,
+      "documents": 117,
+      "nodes": 90183,
+      "jsEventListeners": 4352,
+      "gpuProcess": {
+        "type": "GPU",
+        "id": 45916,
+        "cpuTime": 8.741372
+      },
+      "gpuMemory": [
+        {
+          "Name": "pid_45916_luid_0x00000000_0x0001454A_phys_0",
+          "DedicatedUsage": 371175424,
+          "SharedUsage": 5656576
+        }
+      ],
+      "pendingRaf": [
+        "i"
+      ],
+      "peakPendingRaf": 3,
+      "documentVisibilityListeners": 2,
+      "resizeObservers": 13,
+      "detachedResizeTargets": 0
+    },
+    "stableFrames": {
+      "frames": 180,
+      "elapsedMs": 1250,
+      "averageFps": 144,
+      "frameMsP50": 6.9,
+      "frameMsP95": 7.1,
+      "maxFrameMs": 7.1,
+      "longTasks": [],
+      "pendingRaf": [
+        "i"
+      ],
+      "peakPendingRaf": 1,
+      "documentVisibilityListeners": 2,
+      "resizeObservers": 13,
+      "detachedResizeTargets": 0
+    },
+    "stableResources": {
+      "heapBytes": 56507664,
+      "documents": 10,
+      "nodes": 76453,
+      "jsEventListeners": 4352,
+      "gpuProcess": {
+        "type": "GPU",
+        "id": 45916,
+        "cpuTime": 9.977042
+      },
+      "gpuMemory": [
+        {
+          "Name": "pid_45916_luid_0x00000000_0x0001454A_phys_0",
+          "DedicatedUsage": 364290048,
+          "SharedUsage": 5525504
+        }
+      ],
+      "pendingRaf": [
+        "i"
+      ],
+      "peakPendingRaf": 1,
+      "documentVisibilityListeners": 2,
+      "resizeObservers": 13,
+      "detachedResizeTargets": 0
+    },
+    "stableAfterGc": {
+      "heapBytes": 14574440,
+      "documents": 2,
+      "nodes": 1476,
+      "jsEventListeners": 178,
+      "gpuProcess": {
+        "type": "GPU",
+        "id": 45916,
+        "cpuTime": 10.156634
+      },
+      "gpuMemory": [
+        {
+          "Name": "pid_45916_luid_0x00000000_0x0001454A_phys_0",
+          "DedicatedUsage": 342536192,
+          "SharedUsage": 5525504
+        }
+      ],
+      "pendingRaf": [
+        "i"
+      ],
+      "peakPendingRaf": 1,
+      "documentVisibilityListeners": 2,
+      "resizeObservers": 13,
+      "detachedResizeTargets": 0
+    },
+    "secondBatchAfterGc": {
+      "heapBytes": 15192412,
+      "documents": 2,
+      "nodes": 1476,
+      "jsEventListeners": 178,
+      "gpuProcess": {
+        "type": "GPU",
+        "id": 45916,
+        "cpuTime": 11.796256
+      },
+      "gpuMemory": [
+        {
+          "Name": "pid_45916_luid_0x00000000_0x0001454A_phys_0",
+          "DedicatedUsage": 331190272,
+          "SharedUsage": 5525504
+        }
+      ],
+      "pendingRaf": [
+        "i"
+      ],
+      "peakPendingRaf": 3,
+      "documentVisibilityListeners": 2,
+      "resizeObservers": 13,
+      "detachedResizeTargets": 0
+    }
+  },
+  "environment": {
+    "os": "Windows_NT 10.0.26200",
+    "node": "v22.23.5",
+    "browser": "Chrome 158.0.8127.37 (headless)",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "dpr": 1,
+    "devices": [
+      {
+        "vendorId": 4318,
+        "deviceId": 12120,
+        "subSysId": 821628995,
+        "revision": 161,
+        "vendorString": "",
+        "deviceString": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+        "driverVendor": "NVIDIA",
+        "driverVersion": "32.0.15.9613"
+      },
+      {
+        "vendorId": 4098,
+        "deviceId": 5710,
+        "subSysId": 821628995,
+        "revision": 216,
+        "vendorString": "",
+        "deviceString": "AMD Radeon(TM) 610M",
+        "driverVendor": "",
+        "driverVersion": "32.0.21036.11002"
+      },
+      {
+        "vendorId": 4098,
+        "deviceId": 5710,
+        "subSysId": 821628995,
+        "revision": 216,
+        "vendorString": "",
+        "deviceString": "AMD Radeon(TM) 610M",
+        "driverVendor": "",
+        "driverVersion": "32.0.21036.11002"
+      },
+      {
+        "vendorId": 4098,
+        "deviceId": 5710,
+        "subSysId": 821628995,
+        "revision": 216,
+        "vendorString": "",
+        "deviceString": "AMD Radeon(TM) 610M",
+        "driverVendor": "",
+        "driverVersion": "32.0.21036.11002"
+      },
+      {
+        "vendorId": 4098,
+        "deviceId": 5710,
+        "subSysId": 821628995,
+        "revision": 216,
+        "vendorString": "",
+        "deviceString": "AMD Radeon(TM) 610M",
+        "driverVendor": "",
+        "driverVersion": "32.0.21036.11002"
+      },
+      {
+        "vendorId": 5140,
+        "deviceId": 140,
+        "subSysId": 0,
+        "revision": 0,
+        "vendorString": "",
+        "deviceString": "Microsoft Basic Render Driver",
+        "driverVendor": "",
+        "driverVersion": "10.0.26100.9818"
+      }
+    ],
+    "compositor": "enabled",
+    "webgl2": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "video": {
+    "name": "p3_motion_walkthrough.webm",
+    "capturedFrames": 291,
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "vp9",
+        "width": 1440,
+        "height": 900
+      }
+    ],
+    "format": {
+      "duration": "16.160000",
+      "size": "2020329"
+    }
+  }
+}

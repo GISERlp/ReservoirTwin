@@ -367,6 +367,7 @@ export function tokensToCssVars(tokens: TwinDesignTokens = INDUSTRIAL_HUD_TOKENS
     '--twin-motion-mode': `${tokens.motionMs.mode}ms`,
     '--twin-motion-number': `${tokens.motionMs.number}ms`,
     '--twin-motion-entrance': `${tokens.motionMs.entrance}ms`,
+    '--twin-motion-scene': `${tokens.motionMs.sceneOverlay}ms`,
     '--el-color-primary': tokens.colors.accent,
     '--el-bg-color': tokens.colors.background,
     '--el-bg-color-overlay': tokens.colors.panel,

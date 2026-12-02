@@ -1,0 +1,13 @@
+{
+  "crest_length_m": 232,
+  "crest_width_m": 11,
+  "upstream_slope_horizontal_per_vertical": 1.4,
+  "downstream_slope_horizontal_per_vertical": 1.5,
+  "visible_schematic_height_m": 105,
+  "local_crest_elevation_m": 4.5,
+  "normal_water_local_m": 0,
+  "schematic_downstream_water_local_m": -95,
+  "dam_axis_degrees_from_east": 0,
+  "upstream_direction": "local south (-Y), schematic, awaiting survey",
+  "local_terrain_smoothing_radius_m": 360
+}

@@ -2,6 +2,7 @@
 import { computed, useId } from 'vue'
 import type { TwinPanelFrameId } from './panelFrames'
 import { useReducedMotion } from '../animations/useReducedMotion'
+import { useVisibilityPause } from '../animations/useVisibilityPause'
 
 export interface TwinPanelFrameProps {
   frameStyle?: TwinPanelFrameId
@@ -20,6 +21,7 @@ const props = withDefaults(defineProps<TwinPanelFrameProps>(), {
 })
 
 const { isReducedMotion } = useReducedMotion()
+const { isPageHidden } = useVisibilityPause()
 const uid = useId()
 const ids = {
   railGrad: `tpf-rail-${uid}`,
@@ -51,6 +53,7 @@ const showPulse = computed(
   () =>
     props.animated &&
     !isReducedMotion.value &&
+    !isPageHidden.value &&
     (props.frameStyle === 'P01' ||
       props.frameStyle === 'P02' ||
       props.frameStyle === 'P03' ||

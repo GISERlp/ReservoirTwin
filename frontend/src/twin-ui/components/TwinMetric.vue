@@ -77,7 +77,6 @@ const tweenSource = computed(() => (hasUsableNumber.value ? props.value : null))
 const animateEnabled = computed(() => props.animate && props.quality === 'valid')
 
 const { displayValue, isAnimating } = useNumberTween(tweenSource, {
-  durationMs: 360,
   animate: animateEnabled,
 })
 

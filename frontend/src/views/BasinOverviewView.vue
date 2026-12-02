@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   Activity,
   ArrowRight,
@@ -30,6 +30,7 @@ import {
   type TwinTableColumn,
 } from '@twin-ui'
 import BusinessSceneStage from '@/components/BusinessSceneStage.vue'
+import TaoheFacilitiesOverview from './TaoheFacilitiesOverview.vue'
 import { useAppShellStore, type OverviewFilterKind } from '@/stores/appShell'
 import {
   DEMO_RESERVOIR_CATALOG,
@@ -38,6 +39,7 @@ import {
 } from '@/types/contracts'
 
 const router = useRouter()
+const route = useRoute()
 const shellStore = useAppShellStore()
 
 const sceneRef = ref<InstanceType<typeof BusinessSceneStage> | null>(null)
@@ -151,9 +153,11 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
 </script>
 
 <template>
-  <TwinStyleScope theme="industrial-hud" family="industrial-hud" density="comfortable" class="biz-scope-root">
+  <TaoheFacilitiesOverview v-if="route.query.map === 'taohe'" />
+  <TwinStyleScope v-else theme="industrial-hud" family="industrial-hud" density="comfortable" class="biz-scope-root">
     <TwinLayout
       template="L01"
+      entrance
       v-model:left-collapsed="shellStore.leftCollapsed"
       v-model:right-collapsed="shellStore.rightCollapsed"
     >
@@ -168,7 +172,11 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
           timestamp="2026.12.02 DEMO"
           status="demo"
           status-label="P2 业务框架"
-        />
+        >
+          <template #left>
+            <RouterLink class="basin-taohe-link twin-focus-ring" :to="{ name: 'basin-overview', query: { map: 'taohe' } }">洮河设施地图</RouterLink>
+          </template>
+        </TwinHeader>
       </template>
 
     <!-- Full-Bleed Business Scene Stage (Zero Studio Dependencies) -->
@@ -484,6 +492,14 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
 </template>
 
 <style scoped>
+.basin-taohe-link {
+  display: inline-flex;
+  padding: 5px 9px;
+  color: var(--twin-color-text);
+  border: 1px solid var(--twin-color-border-subtle);
+  text-decoration: none;
+}
+
 .biz-scope-root {
   width: 100vw;
   height: 100vh;

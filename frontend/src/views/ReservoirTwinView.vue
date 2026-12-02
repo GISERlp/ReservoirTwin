@@ -371,28 +371,34 @@ onBeforeUnmount(() => {
   shellStore.videoPlaying = false
 })
 
+let pendingSwitch: { mode: BusinessMode; scene: typeof activeScene.value } | undefined
+
+async function switchView(change: Partial<NonNullable<typeof pendingSwitch>>) {
+  const current = pendingSwitch ?? { mode: activeMode.value, scene: activeScene.value }
+  const next = { ...current, ...change }
+  if (next.mode === current.mode && next.scene === current.scene) return
+
+  pendingSwitch = next
+  try {
+    await router.push({
+      name: 'reservoir-twin',
+      params: { reservoirId: reservoirId.value },
+      query: { ...route.query, ...next },
+    })
+  } finally {
+    if (pendingSwitch === next) pendingSwitch = undefined
+  }
+}
+
 function setMode(nextVal: string) {
-  const nextMode = VALID_BUSINESS_MODES.includes(nextVal as BusinessMode)
-    ? (nextVal as BusinessMode)
-    : 'monitor'
-  if (nextMode === activeMode.value) return
-  router.push({
-    name: 'reservoir-twin',
-    params: { reservoirId: reservoirId.value },
-    query: { ...route.query, mode: nextMode, scene: activeScene.value },
+  return switchView({
+    mode: VALID_BUSINESS_MODES.includes(nextVal as BusinessMode) ? nextVal as BusinessMode : 'monitor',
   })
 }
 
 function setScene(nextVal: string) {
-  const nextScene = VALID_SINGLE_SCENES.includes(nextVal as Exclude<SceneKind, 'basin'>)
-    ? (nextVal as Exclude<SceneKind, 'basin'>)
-    : 'reservoir'
-  if (nextScene === activeScene.value) return
-  router.push({
-    name: 'reservoir-twin',
-    params: { reservoirId: reservoirId.value },
-    query: { ...route.query, mode: activeMode.value, scene: nextScene },
-  })
+  const scene = nextVal as typeof activeScene.value
+  return switchView({ scene: VALID_SINGLE_SCENES.includes(scene) ? scene : 'reservoir' })
 }
 
 function handleSwitchReservoir(nextIdVal: string | number | null) {
@@ -453,6 +459,7 @@ function handleSimReset() {
   <TwinStyleScope theme="industrial-hud" family="industrial-hud" density="comfortable" class="biz-scope-root">
   <TwinLayout
     template="L04"
+    entrance
     v-model:left-collapsed="shellStore.reservoirLeftCollapsed"
     v-model:right-collapsed="shellStore.reservoirRightCollapsed"
     :show-left="Boolean(reservoir)"
@@ -697,212 +704,214 @@ function handleSimReset() {
       </TwinPanel>
 
       <!-- MODE 1 LEFT: MONITOR -->
-      <template v-else-if="activeMode === 'monitor'">
-        <TwinPanel
-          title="单库工程概况与核心水情"
-          subtitle="缺失项统一显式标注“— / 待接入”"
-          variant="highlight"
-          badge="DEMO"
-        >
-          <TwinMetricGrid :columns="1" :gap="8">
-            <TwinMetric
-              label="当前水位"
-              :value="null"
-              unit="m"
-              quality="missing"
-              variant="compact"
-              observed-at="待 P6 接入"
-            />
-            <TwinMetric
-              label="出库流量"
-              :value="null"
-              unit="m³/s"
-              quality="missing"
-              variant="compact"
-              observed-at="待 P6 接入"
-            />
-          </TwinMetricGrid>
-
-          <TwinDivider style-id="D01" />
-
-          <dl class="kv-list">
-            <div class="kv-list__row">
-              <dt>工程分类</dt>
-              <dd>{{ reservoir.engineeringMeta.projectType }}</dd>
-            </div>
-            <div class="kv-list__row">
-              <dt>挡水建筑物</dt>
-              <dd>{{ reservoir.engineeringMeta.damType }}</dd>
-            </div>
-            <div class="kv-list__row">
-              <dt>特征水位口径</dt>
-              <dd class="twin-tabular">{{ reservoir.engineeringMeta.normalLevelLabel }}</dd>
-            </div>
-          </dl>
-        </TwinPanel>
-
-        <TwinPanel
-          title="水位与出入流时序占位"
-          subtitle="DEMO 示例过程（含缺失断点 · 非实测）"
-          variant="standard"
-        >
-          <TwinChart
-            kind="C01"
-            height="148px"
-            :data="monitorChartData"
-            demo
-          />
-          <div class="timeline-switch-row">
-            <TwinSwitch
-              v-model="shellStore.monitorShowHistoryTimeline"
-              label="开启历史回溯时间轴（#timeline）"
-              size="sm"
-              data-testid="monitor-history-toggle"
-            />
-          </div>
-        </TwinPanel>
-
-        <TwinPanel
-          title="单库监测图例"
-          subtitle="空间要素标识说明"
-          variant="structural"
-        >
-          <TwinLegend :items="RESERVOIR_LEGEND_ITEMS" :columns="2" compact />
-        </TwinPanel>
-      </template>
-
-      <!-- MODE 2 LEFT: VIDEO -->
-      <template v-else-if="activeMode === 'video'">
-        <TwinPanel
-          title="摄像头检索与分区列表"
-          subtitle="点击列表联动高亮场景点位与只读窗"
-          variant="highlight"
-          badge="READ-ONLY"
-        >
-          <div class="search-stack">
-            <div class="search-input-wrap">
-              <Search :size="13" class="search-icon" aria-hidden="true" />
-              <input
-                v-model="shellStore.videoSearch"
-                type="text"
-                class="hud-search-input twin-focus-ring"
-                placeholder="筛选点位名称或分区…"
-                aria-label="筛选摄像头列表"
-                data-testid="video-search-input"
+      <div v-else :key="activeMode" class="mode-content twin-mode-enter">
+        <template v-if="activeMode === 'monitor'">
+          <TwinPanel
+            title="单库工程概况与核心水情"
+            subtitle="缺失项统一显式标注“— / 待接入”"
+            variant="highlight"
+            badge="DEMO"
+          >
+            <TwinMetricGrid :columns="1" :gap="8">
+              <TwinMetric
+                label="当前水位"
+                :value="null"
+                unit="m"
+                quality="missing"
+                variant="compact"
+                observed-at="待 P6 接入"
               />
-              <button
-                v-if="shellStore.videoSearch"
-                type="button"
-                class="search-clear"
-                aria-label="清空摄像头筛选"
-                @click="shellStore.videoSearch = ''"
-              >
-                <X :size="12" />
-              </button>
-            </div>
+              <TwinMetric
+                label="出库流量"
+                :value="null"
+                unit="m³/s"
+                quality="missing"
+                variant="compact"
+                observed-at="待 P6 接入"
+              />
+            </TwinMetricGrid>
 
-            <TwinSegmented
-              v-model="shellStore.videoGroupFilter"
-              :options="videoGroupOptions"
-              size="sm"
-              aria-label="摄像头分区筛选"
+            <TwinDivider style-id="D01" />
+
+            <dl class="kv-list">
+              <div class="kv-list__row">
+                <dt>工程分类</dt>
+                <dd>{{ reservoir.engineeringMeta.projectType }}</dd>
+              </div>
+              <div class="kv-list__row">
+                <dt>挡水建筑物</dt>
+                <dd>{{ reservoir.engineeringMeta.damType }}</dd>
+              </div>
+              <div class="kv-list__row">
+                <dt>特征水位口径</dt>
+                <dd class="twin-tabular">{{ reservoir.engineeringMeta.normalLevelLabel }}</dd>
+              </div>
+            </dl>
+          </TwinPanel>
+
+          <TwinPanel
+            title="水位与出入流时序占位"
+            subtitle="DEMO 示例过程（含缺失断点 · 非实测）"
+            variant="standard"
+          >
+            <TwinChart
+              kind="C01"
+              height="148px"
+              :data="monitorChartData"
+              demo
             />
+            <div class="timeline-switch-row">
+              <TwinSwitch
+                v-model="shellStore.monitorShowHistoryTimeline"
+                label="开启历史回溯时间轴（#timeline）"
+                size="sm"
+                data-testid="monitor-history-toggle"
+              />
+            </div>
+          </TwinPanel>
 
-            <TwinTable
-              :columns="cameraColumns"
-              :rows="filteredCameras"
-              row-key="id"
-              variant="segmented"
-              :selected-key="selectedCamera?.id ?? null"
-              max-height="230px"
-              empty-text="未找到匹配的监控点位"
-              data-testid="video-camera-table"
-              @select="onTableCameraSelect"
-            >
-              <template #cell-name="{ value }">
-                <span>{{ String(value).replace('（DEMO 占位）', '') }}</span>
-              </template>
-              <template #cell-statusLabel="{ row }">
-                <TwinStatusTag
-                  :status="row.status === 'demo' ? 'demo' : row.status === 'offline' ? 'offline' : 'unknown'"
-                  :label="String(row.statusLabel)"
-                  compact
+          <TwinPanel
+            title="单库监测图例"
+            subtitle="空间要素标识说明"
+            variant="structural"
+          >
+            <TwinLegend :items="RESERVOIR_LEGEND_ITEMS" :columns="2" compact />
+          </TwinPanel>
+        </template>
+
+        <!-- MODE 2 LEFT: VIDEO -->
+        <template v-else-if="activeMode === 'video'">
+          <TwinPanel
+            title="摄像头检索与分区列表"
+            subtitle="点击列表联动高亮场景点位与只读窗"
+            variant="highlight"
+            badge="READ-ONLY"
+          >
+            <div class="search-stack">
+              <div class="search-input-wrap">
+                <Search :size="13" class="search-icon" aria-hidden="true" />
+                <input
+                  v-model="shellStore.videoSearch"
+                  type="text"
+                  class="hud-search-input twin-focus-ring"
+                  placeholder="筛选点位名称或分区…"
+                  aria-label="筛选摄像头列表"
+                  data-testid="video-search-input"
                 />
-              </template>
-            </TwinTable>
-          </div>
-        </TwinPanel>
-      </template>
+                <button
+                  v-if="shellStore.videoSearch"
+                  type="button"
+                  class="search-clear"
+                  aria-label="清空摄像头筛选"
+                  @click="shellStore.videoSearch = ''"
+                >
+                  <X :size="12" />
+                </button>
+              </div>
 
-      <!-- MODE 3 LEFT: SIMULATION -->
-      <template v-else>
-        <TwinPanel
-          title="虚拟仿真初始快照与参数设定"
-          subtitle="严格隔离真实监测 · 非水动力预测"
-          variant="highlight"
-          badge="DEMO"
-          data-testid="sim-snapshot-panel"
-        >
-          <div class="sim-isolation-box" data-testid="sim-isolation-banner">
-            <TwinStatusTag status="demo" label="独立隔离演示域 (source: simulated)" compact />
-            <p class="scope-note">
-              当前参数与真实监测状态完全隔离，仅作可视化演示，不承诺水动力预测或真实设备控制。
-            </p>
-          </div>
+              <TwinSegmented
+                v-model="shellStore.videoGroupFilter"
+                :options="videoGroupOptions"
+                size="sm"
+                aria-label="摄像头分区筛选"
+              />
 
-          <div class="sim-snapshot-row">
-            <div class="sim-snapshot-meta">
-              <strong class="twin-tabular">{{ shellStore.simulation.initialSnapshotId }}</strong>
-              <span class="scope-note">{{ shellStore.simulation.snapshotCreatedAt }}</span>
+              <TwinTable
+                :columns="cameraColumns"
+                :rows="filteredCameras"
+                row-key="id"
+                variant="segmented"
+                :selected-key="selectedCamera?.id ?? null"
+                max-height="230px"
+                empty-text="未找到匹配的监控点位"
+                data-testid="video-camera-table"
+                @select="onTableCameraSelect"
+              >
+                <template #cell-name="{ value }">
+                  <span>{{ String(value).replace('（DEMO 占位）', '') }}</span>
+                </template>
+                <template #cell-statusLabel="{ row }">
+                  <TwinStatusTag
+                    :status="row.status === 'demo' ? 'demo' : row.status === 'offline' ? 'offline' : 'unknown'"
+                    :label="String(row.statusLabel)"
+                    compact
+                  />
+                </template>
+              </TwinTable>
             </div>
-            <TwinButton
-              size="sm"
-              variant="chamfer"
-              data-testid="sim-create-snapshot-btn"
-              @click="shellStore.createSimulationSnapshot(reservoir.id)"
-            >
-              新建对比快照
-            </TwinButton>
-          </div>
+          </TwinPanel>
+        </template>
 
-          <TwinDivider style-id="D01" />
+        <!-- MODE 3 LEFT: SIMULATION -->
+        <template v-else>
+          <TwinPanel
+            title="虚拟仿真初始快照与参数设定"
+            subtitle="严格隔离真实监测 · 非水动力预测"
+            variant="highlight"
+            badge="DEMO"
+            data-testid="sim-snapshot-panel"
+          >
+            <div class="sim-isolation-box" data-testid="sim-isolation-banner">
+              <TwinStatusTag status="demo" label="独立隔离演示域 (source: simulated)" compact />
+              <p class="scope-note">
+                当前参数与真实监测状态完全隔离，仅作可视化演示，不承诺水动力预测或真实设备控制。
+              </p>
+            </div>
 
-          <TwinSectionTitle title="视觉演示设定滑块（仅驱动画布示意）" variant="T04" compact />
+            <div class="sim-snapshot-row">
+              <div class="sim-snapshot-meta">
+                <strong class="twin-tabular">{{ shellStore.simulation.initialSnapshotId }}</strong>
+                <span class="scope-note">{{ shellStore.simulation.snapshotCreatedAt }}</span>
+              </div>
+              <TwinButton
+                size="sm"
+                variant="chamfer"
+                data-testid="sim-create-snapshot-btn"
+                @click="shellStore.createSimulationSnapshot(reservoir.id)"
+              >
+                新建对比快照
+              </TwinButton>
+            </div>
 
-          <div class="slider-stack">
-            <TwinSlider
-              :model-value="shellStore.simulation.virtualLevelM ?? 2595"
-              label="虚拟对比库水位（演示）"
-              unit="m"
-              :min="2560"
-              :max="2605"
-              :step="0.5"
-              data-testid="sim-level-slider"
-              @update:model-value="(v) => { shellStore.simulation.virtualLevelM = v }"
-            />
+            <TwinDivider style-id="D01" />
 
-            <TwinSlider
-              :model-value="shellStore.simulation.virtualGateOpeningsPct.gate1 ?? 25"
-              label="1# 泄洪虚拟闸门开度"
-              unit="%"
-              :min="0"
-              :max="100"
-              :step="5"
-              @update:model-value="(v) => { shellStore.simulation.virtualGateOpeningsPct.gate1 = v }"
-            />
+            <TwinSectionTitle title="视觉演示设定滑块（仅驱动画布示意）" variant="T04" compact />
 
-            <TwinSlider
-              :model-value="shellStore.simulation.virtualGateOpeningsPct.gate2 ?? 20"
-              label="2# 泄洪虚拟闸门开度"
-              unit="%"
-              :min="0"
-              :max="100"
-              :step="5"
-              @update:model-value="(v) => { shellStore.simulation.virtualGateOpeningsPct.gate2 = v }"
-            />
-          </div>
-        </TwinPanel>
-      </template>
+            <div class="slider-stack">
+              <TwinSlider
+                :model-value="shellStore.simulation.virtualLevelM ?? 2595"
+                label="虚拟对比库水位（演示）"
+                unit="m"
+                :min="2560"
+                :max="2605"
+                :step="0.5"
+                data-testid="sim-level-slider"
+                @update:model-value="(v) => { shellStore.simulation.virtualLevelM = v }"
+              />
+
+              <TwinSlider
+                :model-value="shellStore.simulation.virtualGateOpeningsPct.gate1 ?? 25"
+                label="1# 泄洪虚拟闸门开度"
+                unit="%"
+                :min="0"
+                :max="100"
+                :step="5"
+                @update:model-value="(v) => { shellStore.simulation.virtualGateOpeningsPct.gate1 = v }"
+              />
+
+              <TwinSlider
+                :model-value="shellStore.simulation.virtualGateOpeningsPct.gate2 ?? 20"
+                label="2# 泄洪虚拟闸门开度"
+                unit="%"
+                :min="0"
+                :max="100"
+                :step="5"
+                @update:model-value="(v) => { shellStore.simulation.virtualGateOpeningsPct.gate2 = v }"
+              />
+            </div>
+          </TwinPanel>
+        </template>
+      </div>
     </template>
 
     <!-- A02 Right Equal-Height Collapsible Scrollable Rail -->
@@ -937,162 +946,164 @@ function handleSimReset() {
       </TwinPanel>
 
       <!-- MODE 1 RIGHT: MONITOR -->
-      <template v-else-if="activeMode === 'monitor'">
-        <TwinPanel
-          title="监测站点与工程设施骨架"
-          subtitle="点击测点联动场景焦点（禁止虚构在线状态）"
-          variant="standard"
-        >
-          <TwinTable
-            :columns="monitorStationColumns"
-            :rows="stationTableRows"
-            row-key="id"
-            variant="segmented"
-            :selected-key="shellStore.selectedFeatureId"
-            max-height="196px"
-            data-testid="monitor-device-table"
-            @select="onTableStationSelect"
+      <div v-else :key="activeMode" class="mode-content twin-mode-enter">
+        <template v-if="activeMode === 'monitor'">
+          <TwinPanel
+            title="监测站点与工程设施骨架"
+            subtitle="点击测点联动场景焦点（禁止虚构在线状态）"
+            variant="standard"
           >
-            <template #cell-name="{ value }">
-              <span>{{ String(value).replace('（DEMO 占位）', '') }}</span>
-            </template>
-            <template #cell-status="{ row }">
-              <TwinStatusTag
-                :status="toStatusKind(row.status)"
-                :label="row.status === 'offline' ? '离线' : row.status === 'demo' ? 'DEMO' : '未知'"
-                compact
-              />
-            </template>
-          </TwinTable>
-
-          <TwinDivider style-id="D01" />
-
-          <TwinTable
-            :columns="deviceColumns"
-            :rows="deviceTableRows"
-            row-key="id"
-            variant="equipment"
-            max-height="170px"
-          >
-            <template #cell-name="{ value }">
-              <span>{{ String(value).replace('（DEMO 骨架）', '') }}</span>
-            </template>
-            <template #cell-statusText="{ row }">
-              <TwinStatusTag
-                :status="toStatusKind(row.status)"
-                :label="String(row.statusText)"
-                compact
-              />
-            </template>
-          </TwinTable>
-        </TwinPanel>
-      </template>
-
-      <!-- MODE 2 RIGHT: VIDEO -->
-      <template v-else-if="activeMode === 'video'">
-        <TwinPanel
-          title="视频展示形式（非破坏性叠层）"
-          subtitle="多画面叠层时中央三维/地形画布保持挂载"
-          variant="standard"
-        >
-          <TwinSegmented
-            v-model="shellStore.videoPresentation"
-            :options="videoPresentationOptions"
-            size="sm"
-            aria-label="视频监控画面排布方式"
-            data-testid="video-presentation-segmented"
-          />
-
-          <TwinDivider style-id="D01" />
-
-          <dl v-if="selectedCamera" class="kv-list">
-            <div class="kv-list__row">
-              <dt>当前选中点位</dt>
-              <dd>{{ selectedCamera.name }}</dd>
-            </div>
-            <div class="kv-list__row">
-              <dt>所属区域</dt>
-              <dd>{{ selectedCamera.groupLabel }}</dd>
-            </div>
-            <div class="kv-list__row">
-              <dt>能力边界声明</dt>
-              <dd>仅只读预览框 · 无 AI/PTZ</dd>
-            </div>
-          </dl>
-        </TwinPanel>
-      </template>
-
-      <!-- MODE 3 RIGHT: SIMULATION -->
-      <template v-else>
-        <TwinPanel
-          title="基准实测 vs 虚拟参数对照"
-          subtitle="实测待接入与虚拟设定严格分列"
-          variant="structural"
-        >
-          <dl class="kv-list">
-            <div class="kv-list__row">
-              <dt>实测基准水位</dt>
-              <dd class="twin-tabular">— / 待接入</dd>
-            </div>
-            <div class="kv-list__row">
-              <dt>虚拟设定水位 (DEMO)</dt>
-              <dd class="twin-tabular highlight-val">
-                {{ (shellStore.simulation.virtualLevelM ?? 2595).toFixed(1) }} m
-              </dd>
-            </div>
-            <div class="kv-list__row">
-              <dt>综合闸门虚拟开度</dt>
-              <dd class="twin-tabular highlight-val">{{ gateAvgPct }}%</dd>
-            </div>
-          </dl>
-        </TwinPanel>
-
-        <TwinPanel
-          title="仿真播放控制与边界声明"
-          subtitle="联动底部相对仿真时间轴（T+00:00:00）"
-          variant="standard"
-        >
-          <div class="sim-controls-row">
-            <TwinButton
-              size="sm"
-              :variant="shellStore.simulation.playing ? 'wireframe' : 'armor'"
-              data-testid="sim-play-toggle"
-              @click="shellStore.simulation.playing = !shellStore.simulation.playing"
+            <TwinTable
+              :columns="monitorStationColumns"
+              :rows="stationTableRows"
+              row-key="id"
+              variant="segmented"
+              :selected-key="shellStore.selectedFeatureId"
+              max-height="196px"
+              data-testid="monitor-device-table"
+              @select="onTableStationSelect"
             >
-              <template #icon>
-                <Pause v-if="shellStore.simulation.playing" :size="13" />
-                <Play v-else :size="13" />
+              <template #cell-name="{ value }">
+                <span>{{ String(value).replace('（DEMO 占位）', '') }}</span>
               </template>
-              {{ shellStore.simulation.playing ? '暂停推演' : '开始演示' }}
-            </TwinButton>
+              <template #cell-status="{ row }">
+                <TwinStatusTag
+                  :status="toStatusKind(row.status)"
+                  :label="row.status === 'offline' ? '离线' : row.status === 'demo' ? 'DEMO' : '未知'"
+                  compact
+                />
+              </template>
+            </TwinTable>
 
-            <TwinButton
-              size="sm"
-              variant="wireframe"
-              data-testid="sim-reset-btn"
-              @click="handleSimReset"
+            <TwinDivider style-id="D01" />
+
+            <TwinTable
+              :columns="deviceColumns"
+              :rows="deviceTableRows"
+              row-key="id"
+              variant="equipment"
+              max-height="170px"
             >
-              <template #icon><RotateCcw :size="13" /></template>
-              复位参数
-            </TwinButton>
+              <template #cell-name="{ value }">
+                <span>{{ String(value).replace('（DEMO 骨架）', '') }}</span>
+              </template>
+              <template #cell-statusText="{ row }">
+                <TwinStatusTag
+                  :status="toStatusKind(row.status)"
+                  :label="String(row.statusText)"
+                  compact
+                />
+              </template>
+            </TwinTable>
+          </TwinPanel>
+        </template>
 
-            <TwinButton
+        <!-- MODE 2 RIGHT: VIDEO -->
+        <template v-else-if="activeMode === 'video'">
+          <TwinPanel
+            title="视频展示形式（非破坏性叠层）"
+            subtitle="多画面叠层时中央三维/地形画布保持挂载"
+            variant="standard"
+          >
+            <TwinSegmented
+              v-model="shellStore.videoPresentation"
+              :options="videoPresentationOptions"
               size="sm"
-              variant="wireframe"
-              tone="warning"
-              data-testid="sim-stop-btn"
-              @click="shellStore.stopSimulationAndResetVisual()"
-            >
-              <template #icon><Square :size="13" /></template>
-              停止
-            </TwinButton>
-          </div>
+              aria-label="视频监控画面排布方式"
+              data-testid="video-presentation-segmented"
+            />
 
-          <p class="scope-note" style="margin-top: 8px">
-            P2 仅构建界面交互与虚拟视觉演示状态：不展示未实现的 P=1% 洪水工况、水深云图、风险区划或安全评分。
-          </p>
-        </TwinPanel>
-      </template>
+            <TwinDivider style-id="D01" />
+
+            <dl v-if="selectedCamera" class="kv-list">
+              <div class="kv-list__row">
+                <dt>当前选中点位</dt>
+                <dd>{{ selectedCamera.name }}</dd>
+              </div>
+              <div class="kv-list__row">
+                <dt>所属区域</dt>
+                <dd>{{ selectedCamera.groupLabel }}</dd>
+              </div>
+              <div class="kv-list__row">
+                <dt>能力边界声明</dt>
+                <dd>仅只读预览框 · 无 AI/PTZ</dd>
+              </div>
+            </dl>
+          </TwinPanel>
+        </template>
+
+        <!-- MODE 3 RIGHT: SIMULATION -->
+        <template v-else>
+          <TwinPanel
+            title="基准实测 vs 虚拟参数对照"
+            subtitle="实测待接入与虚拟设定严格分列"
+            variant="structural"
+          >
+            <dl class="kv-list">
+              <div class="kv-list__row">
+                <dt>实测基准水位</dt>
+                <dd class="twin-tabular">— / 待接入</dd>
+              </div>
+              <div class="kv-list__row">
+                <dt>虚拟设定水位 (DEMO)</dt>
+                <dd class="twin-tabular highlight-val">
+                  {{ (shellStore.simulation.virtualLevelM ?? 2595).toFixed(1) }} m
+                </dd>
+              </div>
+              <div class="kv-list__row">
+                <dt>综合闸门虚拟开度</dt>
+                <dd class="twin-tabular highlight-val">{{ gateAvgPct }}%</dd>
+              </div>
+            </dl>
+          </TwinPanel>
+
+          <TwinPanel
+            title="仿真播放控制与边界声明"
+            subtitle="联动底部相对仿真时间轴（T+00:00:00）"
+            variant="standard"
+          >
+            <div class="sim-controls-row">
+              <TwinButton
+                size="sm"
+                :variant="shellStore.simulation.playing ? 'wireframe' : 'armor'"
+                data-testid="sim-play-toggle"
+                @click="shellStore.simulation.playing = !shellStore.simulation.playing"
+              >
+                <template #icon>
+                  <Pause v-if="shellStore.simulation.playing" :size="13" />
+                  <Play v-else :size="13" />
+                </template>
+                {{ shellStore.simulation.playing ? '暂停推演' : '开始演示' }}
+              </TwinButton>
+
+              <TwinButton
+                size="sm"
+                variant="wireframe"
+                data-testid="sim-reset-btn"
+                @click="handleSimReset"
+              >
+                <template #icon><RotateCcw :size="13" /></template>
+                复位参数
+              </TwinButton>
+
+              <TwinButton
+                size="sm"
+                variant="wireframe"
+                tone="warning"
+                data-testid="sim-stop-btn"
+                @click="shellStore.stopSimulationAndResetVisual()"
+              >
+                <template #icon><Square :size="13" /></template>
+                停止
+              </TwinButton>
+            </div>
+
+            <p class="scope-note" style="margin-top: 8px">
+              P2 仅构建界面交互与虚拟视觉演示状态：不展示未实现的 P=1% 洪水工况、水深云图、风险区划或安全评分。
+            </p>
+          </TwinPanel>
+        </template>
+      </div>
     </template>
 
     <!-- Bottom Scene Switcher (L02 slot #scene-switcher, ALWAYS independent of business mode) -->
@@ -1147,6 +1158,12 @@ function handleSimReset() {
 :deep(.twin-metric__head) {
   flex-wrap: wrap;
   row-gap: 3px;
+}
+
+.mode-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--twin-gap);
 }
 
 .mode-panel-card :deep(.twin-switcher) {

@@ -536,7 +536,7 @@ export const STUDIO_COMPONENT_REGISTRY: readonly StudioComponentEntry[] = [
     category: 'motion',
     name: 'Motion 公共动效库',
     component: 'TwinMotion',
-    summary: '9 种纯 CSS/SVG/rAF 工业动效预设（FX01–FX09），完整遵守 reduced-motion 与后台降级。',
+    summary: '工业动效预设（FX01–FX09）与 M01–M08 动效实验室，支持独立播放、停用和快速切换。',
     useCases: ['面板渐入/机械展开/侧栏滑入/状态交接'],
     reviewStatus: 'Reviewing',
     compatibleFamilies: ['industrial-hud', 'scientific-pro'],
