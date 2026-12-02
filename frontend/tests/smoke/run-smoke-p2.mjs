@@ -189,7 +189,7 @@ async function run() {
       everyNthFrame: 1,
     })
 
-    await vPage.goto(`${appBaseUrl}/overview`, { waitUntil: 'networkidle' })
+    await vPage.goto(`${appBaseUrl}/overview?demo=1`, { waitUntil: 'networkidle' })
     await vPage.waitForSelector('[data-testid="basin-reservoir-table"]')
     await vPage.fill('[data-testid="basin-search-input"]', '拉西瓦')
     await vPage.waitForTimeout(300)
@@ -272,7 +272,7 @@ async function run() {
     page.on('pageerror', (err) => results.pageErrors.push(err.message))
 
     // 2a. Basin overview (/overview): pre-seed poisoned localStorage + L01 + H-11 telemetry-circuit + sync/zoom/layers
-    await page.goto(`${appBaseUrl}/overview`, { waitUntil: 'networkidle' })
+    await page.goto(`${appBaseUrl}/overview?demo=1`, { waitUntil: 'networkidle' })
     await page.evaluate(() => {
       window.localStorage.setItem('twin-ui-style-config-v1', JSON.stringify({ theme: 'light-glass' }))
       window.localStorage.setItem(

@@ -413,7 +413,7 @@ function handleSwitchReservoir(nextIdVal: string | number | null) {
 }
 
 function backToOverview() {
-  router.push({ name: 'basin-overview' })
+  router.push({ name: 'basin-overview', query: { demo: '1' } })
 }
 
 function onFeatureSelect(featureId: string) {

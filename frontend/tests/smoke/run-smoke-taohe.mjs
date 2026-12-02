@@ -37,7 +37,7 @@ try {
     if (response.ok() && pathname.includes('/NaturalEarthII/') && pathname.endsWith('.jpg')) localTiles.add(pathname)
   })
 
-  await page.goto(`${url}/overview`)
+  await page.goto(`${url}/overview?demo=1`)
   await page.getByRole('link', { name: '洮河设施地图' }).click()
   await page.waitForURL('**/overview?map=taohe')
   await waitForMap(page)
@@ -132,8 +132,8 @@ try {
     await fs.rm(frameDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 })
   }
   await videoPage.close()
-  await page.getByRole('link', { name: '返回流域演示' }).click()
-  await page.waitForURL(`${url}/overview`)
+  await page.getByRole('link', { name: '演示工作台' }).click()
+  await page.waitForURL(`${url}/overview?demo=1`)
   assert.equal(await page.getByTestId('taohe-map').count(), 0)
   await page.getByRole('link', { name: '洮河设施地图' }).click()
   await page.locator('[data-map-state="ready"] canvas').waitFor()

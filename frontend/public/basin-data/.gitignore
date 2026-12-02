@@ -1,0 +1,3 @@
+# Local data products, reproduced by frontend/scripts/build_upper_yellow_data.py
+/*.geojson
+/catalog.json

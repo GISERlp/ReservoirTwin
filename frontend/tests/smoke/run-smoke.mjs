@@ -150,7 +150,7 @@ async function run() {
     })
 
     // 3. Verify /overview at 1920x1080
-    await page.goto(`${devBaseUrl}/overview`, { waitUntil: 'networkidle' })
+    await page.goto(`${devBaseUrl}/overview?demo=1`, { waitUntil: 'networkidle' })
     await page.waitForSelector('.twin-header h1')
 
     const envInfo = await page.evaluate(() => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   Activity,
@@ -40,6 +40,7 @@ import {
 
 const router = useRouter()
 const route = useRoute()
+const UpperYellowWorkspace = defineAsyncComponent(() => import('./UpperYellowWorkspace.vue'))
 const shellStore = useAppShellStore()
 
 const sceneRef = ref<InstanceType<typeof BusinessSceneStage> | null>(null)
@@ -154,6 +155,7 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
 
 <template>
   <TaoheFacilitiesOverview v-if="route.query.map === 'taohe'" />
+  <UpperYellowWorkspace v-else-if="route.query.demo !== '1'" />
   <TwinStyleScope v-else theme="industrial-hud" family="industrial-hud" density="comfortable" class="biz-scope-root">
     <TwinLayout
       template="L01"

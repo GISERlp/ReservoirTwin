@@ -436,7 +436,7 @@ async function verifyBusiness(page, cdp, browserCdp, baseUrl) {
     async function roundTrips(count) {
       for (let i = 0; i < count; i++) {
         await page.getByTestId('back-to-overview-btn').dispatchEvent('click')
-        await page.waitForURL('**/overview')
+        await page.waitForURL('**/overview?demo=1')
         await page.getByTestId('enter-reservoir-btn').dispatchEvent('click')
         await page.waitForURL((url) => url.pathname === reservoirPath)
         await stage.waitFor()
@@ -506,7 +506,7 @@ async function recordWalkthrough(browser, baseUrl, studioUrl) {
   const cdp = await context.newCDPSession(page)
   const frames = []
 
-  await page.goto(`${baseUrl}/overview`)
+  await page.goto(`${baseUrl}/overview?demo=1`)
   cdp.on('Page.screencastFrame', ({ data, sessionId, metadata }) => {
     const timestamp = metadata.timestamp
     if (!frames.length || timestamp - frames.at(-1).timestamp >= 1 / 30) {
@@ -637,7 +637,7 @@ try {
   page.setDefaultTimeout(7000)
   watchErrors(page, 'business')
   const cdp = await context.newCDPSession(page)
-  await page.goto(`${serverUrl(app)}/overview`)
+  await page.goto(`${serverUrl(app)}/overview?demo=1`)
   result.environment = {
     os: `${os.type()} ${os.release()}`,
     node: process.version,

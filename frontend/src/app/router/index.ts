@@ -45,7 +45,7 @@ export function createAppRoutes(extraRoutes: RouteRecordRaw[] = []): RouteRecord
     {
       path: '/reservoir/:reservoirId',
       name: 'reservoir-twin',
-      component: () => import('@/views/ReservoirTwinView.vue'),
+      component: () => import('@/views/ReservoirEntry.vue'),
       meta: {
         title: '单体水库数字孪生 | ReservoirTwin',
       },

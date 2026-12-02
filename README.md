@@ -16,8 +16,8 @@
 ## 核心业务路由与独立开发者中心（双进程彻底拆分）
 
 - **正式业务端（默认 `:5173`，`npm run dev` / `npm run dev:app`）**：仅挂载两条正式业务主路由，严格锁定 `Industrial HUD` 深色系列（`H-11 telemetry-circuit` 顶栏、`full` 光效、`symmetric` 脉冲），不包含 Studio 路由，并自动清理或屏蔽旧版 `localStorage` 中的浅色主题污染：
-  - `/overview`：流域综合态势（基于 `TwinLayout` `L01` / `A01`，含水库群概况、检索/筛选列表、中央空间场景与点位联动、水库详情与梯级骨架、单一底图图层入口）
-  - `/reservoir/:reservoirId`：单体水库数字孪生（基于 `TwinLayout` `L04` / `A02` 原生 `#video-float` 悬浮窗支持，支持 `mode=monitor|video|simulation` 平级模式切换与 `scene=reservoir|engineering` 独立空间场景切换，切换业务模式不重建中央场景）
+  - `/overview`：黄河上游 OpenLayers 工作台，含卫星底图、工程名录和天气。`/overview?map=taohe` 打开洮河 Cesium 地图，`/overview?demo=1` 打开 P2/P3 基线总览。
+  - `/reservoir/:reservoirId`：单体水库数字孪生，支持 `mode=monitor|video|simulation` 和 `scene=reservoir|engineering`。从流域工作台进入 `scene=virtual` 时加载 Three.js 虚拟枢纽，可切换视角、独立开关闸和查看构件档案。
 - **组件资源中心（独立进程 `:5174`，`npm run dev:studio`）**：仅运行 `/dev/twin-ui` **TwinUI Studio** 双系列开发者中心（网站壳层与交互控件固定纯白风格、全局搜索 `Ctrl+K`、Vue SFC 源码同步、单图案例与独立主题工坊），与业务端进程彻底分离，生产构建 100% 自动剔除。
 
 ## 目录结构
@@ -63,6 +63,8 @@ npm run test:smoke:p1.3      # P1.3 Studio 双系列架构与隔离回归
 npm run test:smoke:p2        # P2 双层正式业务全链路交互与录像验收
 npm run test:smoke:p3        # P3 动效、切换、性能与录像验收（先运行 build，需 Chrome 和 FFmpeg）
 ```
+
+新克隆请先在仓库根目录按[流域数据来源与重建说明](reports/upper-yellow-river/data-sources.md)生成本地 GeoJSON、工程名录和 SQLite，再构建或启动黄河上游工作台。只验收 P2/P3 基线时可访问 `/overview?demo=1`。洮河地图中的九甸峡 Blender 模型可按[模型接入说明](reports/jiudianxia-white-model-20261202/THREE_INTEGRATION.md)从本地资产导出，黄河上游的虚拟枢纽由前端生成。[虚拟枢纽验收](reports/upper-yellow-river/virtual-inspection/README.md)
 
 ## 路线状态
 

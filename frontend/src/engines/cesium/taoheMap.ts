@@ -1,6 +1,6 @@
 import {
   buildModuleUrl, Cartesian2, Cartesian3, Color, ColorMaterialProperty, ConstantProperty, Credit, ImageryLayer, Rectangle,
-  TileMapServiceImageryProvider, Viewer, type Entity,
+  PolylineDashMaterialProperty, TileMapServiceImageryProvider, Viewer, type Entity,
 } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import type { TaoheFacility } from '@/data/taoheFacilities'
@@ -68,6 +68,19 @@ export async function createTaoheMap(
         },
       })
       entries.set(facility.id, { entity, label, facility })
+    }
+    const upstream = entries.get('jiudianxia')?.entity.position?.getValue(viewer.clock.currentTime)
+    const downstreamRange = entries.get('haidianxia')?.entity.position?.getValue(viewer.clock.currentTime)
+    if (upstream && downstreamRange) {
+      viewer.entities.add({
+        id: 'taohe-reference-relation',
+        polyline: {
+          positions: [upstream, downstreamRange],
+          clampToGround: true,
+          width: 3,
+          material: new PolylineDashMaterialProperty({ color: pointColor.withAlpha(0.85), dashLength: 14 }),
+        },
+      })
     }
     reset()
     viewer.resize()
