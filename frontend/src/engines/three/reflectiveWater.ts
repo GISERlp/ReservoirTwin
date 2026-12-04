@@ -15,6 +15,7 @@ export function reflectiveWater(
     clipBias: 0.001,
     shader: {
       uniforms: {
+        ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
         tDiffuse: { value: null },
         color: { value: new THREE.Color() },
         textureMatrix: { value: new THREE.Matrix4() },
@@ -22,16 +23,20 @@ export function reflectiveWater(
         velocity: { value: downstream ? 1.3 : 0.44 },
       },
       vertexShader: `
+        #include <fog_pars_vertex>
         uniform mat4 textureMatrix;
         varying vec3 world;
         varying vec4 reflected;
         void main() {
           world = (modelMatrix * vec4(position, 1.)).xyz;
           reflected = textureMatrix * vec4(position, 1.);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.);
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
         }
       `,
       fragmentShader: `
+        #include <fog_pars_fragment>
         uniform sampler2D tDiffuse;
         uniform float time;
         uniform float velocity;
@@ -63,11 +68,11 @@ export function reflectiveWater(
           mirror = mix(vec3(.29,.46,.55),mirror,edge);
           vec3 water = mix(vec3(.012,.062,.057),vec3(.035,.138,.122),.52+.19*phase);
           float highlight = pow(max(0.,dot(reflect(normalize(vec3(.47,-.79,.38)),normal),direction)),120.);
-          float distanceHaze = smoothstep(380.,1050.,distance(cameraPosition,world))*.54;
           vec3 beauty = mix(water,mirror,.20+fresnel*.71)+highlight*.21;
-          gl_FragColor = vec4(mix(beauty,vec3(.32,.49,.56),distanceHaze),1.);
+          gl_FragColor = vec4(beauty,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
+          #include <fog_fragment>
         }
       `,
     },
@@ -75,6 +80,7 @@ export function reflectiveWater(
   plane.rotation.x = -Math.PI / 2
   plane.position.y = height
   const material = plane.material as THREE.ShaderMaterial
+  material.fog = true
   material.uniforms.time = clock
   return plane
 }

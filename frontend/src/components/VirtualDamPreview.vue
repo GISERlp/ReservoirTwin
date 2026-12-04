@@ -1,101 +1,182 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Box, Mountain, Waves } from '@lucide/vue'
-import { gateCount, mountVirtualDam, type DamCamera } from '@/engines/three/virtualDam'
-import type { DamPart } from '@/engines/three/virtualDamParts'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { TwinButton, TwinFloatingInfoCard, TwinStatusTag, type TwinInfoRow } from '@twin-ui'
+import { mountVirtualDam, type DamCamera, type DamPartAnchor, type DamWeather } from '@/engines/three/virtualDam'
+import { damParts, type DamPart } from '@/engines/three/virtualDamParts'
+import { loadReservoirTerrain, type ReservoirTerrain } from '@/engines/three/reservoirTerrain'
 
-const props = withDefaults(defineProps<{ title?: string; selectedPartId?: string | null }>(), {
+const props = withDefaults(defineProps<{
+  title?: string
+  selectedPartId?: string | null
+  gateStates: readonly boolean[]
+  weather: DamWeather
+  cameraRequest: { view: DamCamera; partId?: string }
+  terrainSite?: string
+  leftRailOpen?: boolean
+  rightRailOpen?: boolean
+}>(), {
   title: '峡谷水库 · 虚拟调度',
   selectedPartId: null,
 })
 const emit = defineEmits<{
-  'gate-state': [gates: boolean[]]
+  ready: [ready: boolean]
   'part-select': [part: DamPart | null]
 }>()
 
 const host = ref<HTMLDivElement>()
+const available = ref<HTMLDivElement>()
+const popover = ref<HTMLElement>()
 const phase = ref<'loading' | 'ready' | 'error'>('loading')
-const gates = ref(Array.from({ length: gateCount }, () => false))
-const activeCamera = ref<DamCamera>('dam')
-const views = [
-  { id: 'dam', label: '枢纽', icon: Box },
-  { id: 'reservoir', label: '库区', icon: Mountain },
-  { id: 'river', label: '下游', icon: Waves },
-] as const
+const terrainMode = ref<'procedural' | 'dsm'>('procedural')
+const terrainState = ref<'loading' | 'ready' | 'error'>('ready')
+const anchor = shallowRef<DamPartAnchor | null>(null)
+const part = computed(() => anchor.value?.id === props.selectedPartId
+  ? damParts.find((entry) => entry.id === props.selectedPartId) : undefined)
+const infoRows = computed<TwinInfoRow[]>(() => {
+  const gate = part.value?.gateIndex
+  return gate === undefined ? [] : [{ label: '闸门状态', value: props.gateStates[gate] ? '开启 · 放水动画' : '关闭' }]
+})
 let instance: ReturnType<typeof mountVirtualDam> | undefined
+let terrainRequest: AbortController | undefined
+const availableSize = shallowRef({ x: 0, y: 0, width: 0, height: 0, stageWidth: 0, stageHeight: 0 })
+const popoverSize = shallowRef({ width: 276, height: 128 })
+const position = computed(() => {
+  if (!anchor.value) return null
+  const area = availableSize.value
+  if (!area.width || !area.height) return null
+  const x = anchor.value.x * area.stageWidth
+  const y = anchor.value.y * area.stageHeight
+  const width = Math.min(popoverSize.value.width, area.width)
+  const height = Math.min(popoverSize.value.height, area.height)
+  const right = area.x + area.width
+  const bottom = area.y + area.height
+  const gap = 14
+  const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
+  let left = x + gap
+  let top = y - height / 2
+  if (left + width > right) left = x - gap - width
+  if (left < area.x) {
+    left = x - width / 2
+    top = y - gap - height >= area.y ? y - gap - height : y + gap
+  }
+  left = clamp(left, area.x, right - width)
+  top = clamp(top, area.y, bottom - height)
+  return { x, y, left, top, lineX: clamp(x, left, left + width), lineY: clamp(y, top, top + height), maxWidth: area.width, maxHeight: area.height }
+})
 
-function load() {
-  if (!host.value) return
+async function load() {
+  const container = host.value
+  if (!container) return
+  terrainRequest?.abort()
+  const request = new AbortController()
+  terrainRequest = request
   instance?.dispose()
   instance = undefined
   phase.value = 'loading'
-  try {
-    instance = mountVirtualDam(host.value, () => { phase.value = 'error' }, (part) => emit('part-select', part))
-    instance.preset(activeCamera.value)
-    gates.value.forEach((isOpen, index) => instance?.setGate(index, isOpen))
-    instance.selectPart(props.selectedPartId)
-    phase.value = 'ready'
-  } catch {
+  terrainMode.value = 'procedural'
+  terrainState.value = props.terrainSite ? 'loading' : 'ready'
+  anchor.value = null
+  emit('ready', false)
+  function fail() {
     phase.value = 'error'
+    anchor.value = null
+    emit('ready', false)
+  }
+  let dsm: ReservoirTerrain | undefined
+  if (props.terrainSite) {
+    try {
+      dsm = await loadReservoirTerrain(props.terrainSite, request.signal)
+    } catch {
+      if (request.signal.aborted) return
+      terrainState.value = 'error'
+    }
+  }
+  if (request.signal.aborted) return
+  try {
+    instance = mountVirtualDam(container, fail, (selection) => emit('part-select', selection),
+      (next) => { anchor.value = next }, dsm)
+    applyCamera(props.cameraRequest)
+    updateGates(props.gateStates)
+    instance.setWeather(props.weather)
+    instance.selectPart(props.selectedPartId)
+    if (dsm) {
+      terrainMode.value = 'dsm'
+      terrainState.value = 'ready'
+    }
+    phase.value = 'ready'
+    emit('ready', true)
+  } catch {
+    fail()
   }
 }
 
-function camera(view: DamCamera) {
-  activeCamera.value = view
-  instance?.preset(view)
+function applyCamera({ view, partId }: typeof props.cameraRequest) {
+  if (partId && partId === props.selectedPartId) instance?.focusPart(partId, view)
+  else instance?.preset(view)
 }
 
-function setGate(index: number, open: boolean) {
-  gates.value[index] = open
-  instance?.setGate(index, open)
-  emit('gate-state', [...gates.value])
-}
-
-function closeAll() {
-  gates.value.forEach((_, index) => setGate(index, false))
+function updateGates(states: readonly boolean[]) {
+  states.forEach((open, index) => instance?.setGate(index, open))
 }
 onMounted(load)
+watch(() => props.terrainSite, load)
+watch(() => props.gateStates, updateGates)
+watch(() => props.weather, (weather) => instance?.setWeather(weather))
+watch(() => props.cameraRequest, applyCamera)
 watch(() => props.selectedPartId, (id) => instance?.selectPart(id))
-onBeforeUnmount(() => { instance?.dispose(); instance = undefined })
+watch([host, available, popover], ([stage, area, card], _, cleanup) => {
+  if (!stage || !area) return
+  function measure() {
+    if (!stage || !area) return
+    availableSize.value = { x: area.offsetLeft, y: area.offsetTop, width: area.clientWidth, height: area.clientHeight,
+      stageWidth: stage.clientWidth, stageHeight: stage.clientHeight }
+    if (card) popoverSize.value = { width: card.offsetWidth, height: card.offsetHeight }
+  }
+  const observer = new ResizeObserver(measure)
+  observer.observe(stage)
+  observer.observe(area)
+  if (card) observer.observe(card)
+  measure()
+  cleanup(() => observer.disconnect())
+}, { flush: 'post' })
+onBeforeUnmount(() => { terrainRequest?.abort(); instance?.dispose(); instance = undefined })
 </script>
 
 <template>
-  <section class="virtual-dam" data-testid="virtual-dam-view" :data-state="phase" :aria-label="title">
+  <section class="virtual-dam" data-testid="virtual-dam-view" :data-state="phase" :data-weather="weather" :aria-label="title"
+    :data-terrain-mode="terrainMode" :data-terrain-state="terrainState"
+    @keydown.esc="emit('part-select', null)">
     <div ref="host" class="virtual-dam__canvas" />
-    <div class="virtual-dam__hud">
-      <div class="virtual-dam__heading">
-        <strong>{{ title }}</strong>
-        <span>演示模型 · 放水动画</span>
+    <div ref="available" aria-hidden="true" class="virtual-dam__available"
+      :class="{ 'virtual-dam__available--left': leftRailOpen, 'virtual-dam__available--right': rightRailOpen }" />
+    <template v-if="part && position">
+      <svg aria-hidden="true" class="virtual-dam__leader">
+        <line :x1="position.x" :y1="position.y" :x2="position.lineX" :y2="position.lineY" />
+        <circle :cx="position.x" :cy="position.y" r="4" />
+      </svg>
+      <div ref="popover" class="virtual-dam__popover" :style="{ left: `${position.left}px`, top: `${position.top}px`,
+          maxWidth: `${position.maxWidth}px`, maxHeight: `${position.maxHeight}px` }">
+        <TwinFloatingInfoCard :title="part.name" :subtitle="part.category" status-label="示意" :rows="infoRows" width="100%"
+          data-testid="virtual-part-popover" :data-part-id="part.id" @close="emit('part-select', null)">
+          <p class="virtual-dam__part-description">{{ part.description }}</p>
+        </TwinFloatingInfoCard>
       </div>
-      <div v-if="phase === 'loading'" role="status">正在加载三维</div>
-      <div v-else-if="phase === 'error'" class="virtual-dam__error">
+    </template>
+    <div v-if="phase !== 'ready'" class="virtual-dam__hud">
+      <div v-if="phase === 'loading'" role="status">{{ terrainSite ? '正在加载九甸峡 DSM 地形' : '正在加载三维' }}</div>
+      <div v-else class="virtual-dam__error">
         <span role="alert">三维场景需要 WebGL2。</span>
-        <button type="button" @click="load">重试</button>
+        <TwinButton size="sm" @click="load">重试</TwinButton>
       </div>
+    </div>
+    <div v-else-if="terrainSite" class="virtual-dam__terrain-notice" role="status">
+      <template v-if="terrainMode === 'dsm'">
+        <TwinStatusTag status="demo" label="DSM 地形试点" compact />
+        <span>约 30 米 · 设施与水面示意</span>
+      </template>
       <template v-else>
-        <div class="virtual-dam__row" role="group" aria-label="观察视角">
-          <button
-            v-for="view in views" :key="view.id" type="button"
-            :data-testid="`virtual-camera-${view.id}`"
-            :aria-pressed="activeCamera === view.id"
-            @click="camera(view.id)"
-          >
-            <component :is="view.icon" :size="13" aria-hidden="true" /> {{ view.label }}
-          </button>
-        </div>
-        <div class="virtual-dam__row" role="group" aria-label="虚拟闸门开关">
-          <button
-            v-for="(open, index) in gates" :key="index"
-            :data-testid="`virtual-gate-${index + 1}`"
-            :aria-label="`${index + 1} 号闸门`"
-            :aria-pressed="open" type="button"
-            @click="setGate(index, !open)"
-          >
-            <i aria-hidden="true" />{{ index + 1 }} 号闸
-          </button>
-          <button type="button" :disabled="!gates.some(Boolean)" @click="closeAll">全关</button>
-        </div>
-        <small class="virtual-dam__note">虚拟演示 · 点选坝体、闸门或房屋查看构件档案</small>
+        <span>DSM 地形未加载，已回退到示意地形</span>
+        <TwinButton size="sm" aria-label="重试试点地形" @click="load">重试</TwinButton>
       </template>
     </div>
   </section>
@@ -105,6 +186,16 @@ onBeforeUnmount(() => { instance?.dispose(); instance = undefined })
 .virtual-dam, .virtual-dam__canvas { position: absolute; inset: 0; }
 .virtual-dam { isolation: isolate; background: #102f40; color: #deedf3; }
 .virtual-dam__canvas :deep(canvas) { display: block; touch-action: none; }
+.virtual-dam__canvas :deep(canvas:focus-visible) { outline: 2px solid #a1f7ec; outline-offset: -2px; }
+.virtual-dam__available { position: absolute; inset: calc(var(--twin-header-height, 68px) + 16px) 12px 54px; pointer-events: none; }
+.virtual-dam__available--left { left: calc(var(--twin-sidebar-width, 324px) + var(--twin-gap, 12px) + 8px); }
+.virtual-dam__available--right { right: calc(var(--twin-sidebar-width, 324px) + var(--twin-gap, 12px) + 8px); }
+.virtual-dam__leader { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+.virtual-dam__leader line, .virtual-dam__leader circle { stroke: var(--twin-color-accent); stroke-width: 1.5; fill: var(--twin-color-bg); }
+.virtual-dam__popover { position: absolute; z-index: 4; width: 276px; }
+.virtual-dam__popover :deep(.twin-float-card) { max-height: inherit; }
+.virtual-dam__popover :deep(.twin-float-card__body) { min-height: 0; overflow: auto; }
+.virtual-dam__part-description { margin: 5px 0 0; font-size: .8rem; line-height: 1.5; }
 .virtual-dam__hud {
   position: absolute;
   z-index: 2;
@@ -122,26 +213,9 @@ onBeforeUnmount(() => { instance?.dispose(); instance = undefined })
   background: #0b263ae8;
   box-shadow: 0 6px 18px #03121f44;
 }
-.virtual-dam__heading, .virtual-dam__row, .virtual-dam__error { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
-.virtual-dam__heading strong { font-size: .91rem; }
-.virtual-dam__heading span, .virtual-dam__note { color: #acd5e0; font-size: .71rem; }
-.virtual-dam button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 5px 7px;
-  border-radius: 4px;
-  border: 1px solid #447383;
-  background: #183d50;
-  color: #d1e9f1;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-.virtual-dam button:focus-visible { outline: 2px solid #a1f7ec; outline-offset: 2px; }
-.virtual-dam button:hover, .virtual-dam button[aria-pressed='true'] { background: #126078; border-color: #67dfea; color: #edffff; }
-.virtual-dam button:disabled { opacity: .45; cursor: default; }
-.virtual-dam button i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #7c9fae; }
-.virtual-dam button[aria-pressed='true'] i { background: #88f6c5; box-shadow: 0 0 8px #88f6c5a8; }
+.virtual-dam__error { display: flex; align-items: center; gap: 8px; }
+.virtual-dam__terrain-notice { position: absolute; left: 50%; bottom: 56px; z-index: 2; transform: translateX(-50%);
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px 8px; width: max-content;
+  max-width: calc(100% - 18px); padding: 5px 8px; background: var(--twin-color-bg); color: var(--twin-color-text);
+  border: 1px solid var(--twin-color-border-subtle); font-size: .72rem; }
 </style>

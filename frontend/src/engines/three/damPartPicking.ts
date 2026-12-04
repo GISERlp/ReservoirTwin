@@ -1,6 +1,12 @@
 import * as THREE from 'three'
 import { damParts, type DamPart } from './virtualDamParts'
 
+export interface DamPartAnchor {
+  readonly id: string
+  readonly x: number
+  readonly y: number
+}
+
 /** Select registered scene meshes, with the renderer's surface occlusion respected. */
 export function mountDamPartPicking(
   canvas: HTMLCanvasElement,
@@ -8,6 +14,7 @@ export function mountDamPartPicking(
   model: THREE.Group,
   occluders: readonly THREE.Object3D[],
   onSelect?: (part: DamPart | null) => void,
+  onAnchor?: (anchor: DamPartAnchor | null) => void,
 ) {
   const registry = new Map(damParts.map((part) => [part.id, part]))
   const surfaces: THREE.Mesh[] = []
@@ -36,6 +43,32 @@ export function mountDamPartPicking(
   })
   let activeId: string | null = null
   let highlight: THREE.LineSegments[] = []
+  let anchorMesh: THREE.Mesh | undefined
+  let publishedAnchor: DamPartAnchor | null = null
+  const localAnchor = new THREE.Vector3()
+  const projectedAnchor = new THREE.Vector3()
+
+  function hideAnchor() {
+    if (!publishedAnchor) return
+    publishedAnchor = null
+    onAnchor?.(null)
+  }
+
+  // Read the current world matrices after rendering, so animated parts follow the scene.
+  function updateAnchor() {
+    if (!onAnchor || !activeId || !anchorMesh) return
+    projectedAnchor.copy(localAnchor).applyMatrix4(anchorMesh.matrixWorld).project(camera)
+    const { x, y, z } = projectedAnchor
+    if (!(Math.abs(x) <= 1 && Math.abs(y) <= 1 && Math.abs(z) <= 1)) {
+      hideAnchor()
+      return
+    }
+    const left = (x + 1) / 2
+    const top = (1 - y) / 2
+    if (publishedAnchor?.id === activeId && Math.abs(left - publishedAnchor.x) < .0004 && Math.abs(top - publishedAnchor.y) < .0004) return
+    publishedAnchor = { id: activeId, x: left, y: top }
+    onAnchor(publishedAnchor)
+  }
 
   function clearHighlight() {
     for (const line of highlight) {
@@ -46,12 +79,23 @@ export function mountDamPartPicking(
   }
 
   function selectPart(id: string | null) {
-    const next = id && meshesByPart.has(id) ? id : null
+    const members = id ? meshesByPart.get(id) : undefined
+    const next = members ? id : null
     if (activeId === next) return
     activeId = next
+    anchorMesh = undefined
     clearHighlight()
-    if (!next) return
-    for (const mesh of meshesByPart.get(next) ?? []) {
+    if (!members) {
+      hideAnchor()
+      return
+    }
+    if (onAnchor) {
+      anchorMesh = members.find((mesh) => mesh.userData.popupAnchor) ?? members[0]
+      const geometry = anchorMesh.geometry
+      if (!geometry.boundingBox) geometry.computeBoundingBox()
+      geometry.boundingBox?.getCenter(localAnchor)
+    }
+    for (const mesh of members) {
       const line = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 24), edgeMaterial)
       line.name = 'Inspect selected virtual dam part'
       line.renderOrder = 7
@@ -62,10 +106,13 @@ export function mountDamPartPicking(
 
   let tap: { id: number; x: number; y: number } | undefined
   function start(event: PointerEvent) {
-    tap = event.isPrimary && event.button === 0
+    tap = event.isPrimary && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey
       ? { id: event.pointerId, x: event.clientX, y: event.clientY } : undefined
   }
   function cancel() { tap = undefined }
+  function move(event: PointerEvent) {
+    if (tap?.id === event.pointerId && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 5) cancel()
+  }
   function end(event: PointerEvent) {
     const origin = tap
     cancel()
@@ -82,19 +129,34 @@ export function mountDamPartPicking(
     const id: unknown = hit && (!nearestLand || nearestLand.distance > hit.distance) ? hit.object.userData.damPartId : null
     const part = typeof id === 'string' ? registry.get(id) ?? null : null
     selectPart(part?.id ?? null)
+    if (part && hit && onAnchor && hit.object instanceof THREE.Mesh) {
+      anchorMesh = hit.object
+      anchorMesh.worldToLocal(localAnchor.copy(hit.point))
+    }
     onSelect?.(part)
   }
 
   canvas.addEventListener('pointerdown', start)
+  canvas.addEventListener('pointermove', move)
   canvas.addEventListener('pointerup', end)
   canvas.addEventListener('pointercancel', cancel)
   return {
     selectPart,
+    updateAnchor,
+    getAnchorPoint(target: THREE.Vector3) {
+      if (!anchorMesh) return false
+      anchorMesh.updateWorldMatrix(true, false)
+      target.copy(localAnchor).applyMatrix4(anchorMesh.matrixWorld)
+      return true
+    },
     dispose() {
       canvas.removeEventListener('pointerdown', start)
+      canvas.removeEventListener('pointermove', move)
       canvas.removeEventListener('pointerup', end)
       canvas.removeEventListener('pointercancel', cancel)
       clearHighlight()
+      anchorMesh = undefined
+      hideAnchor()
       edgeMaterial.dispose()
     },
   }

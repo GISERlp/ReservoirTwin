@@ -56,4 +56,53 @@ describe('virtual dam part picking', () => {
     expect(object.children).toHaveLength(0)
     picker.dispose()
   })
+
+  it('keeps the current selection when an orbit drag ends at its starting point', () => {
+    const { canvas, camera, group, object, onSelect, tap } = fixture()
+    const picker = mountDamPartPicking(canvas, camera, group, [], onSelect)
+    picker.selectPart('service-house')
+    const pointer = { pointerId: 1, isPrimary: true, button: 0, clientX: 230, clientY: 140 }
+    canvas.dispatchEvent(new PointerEvent('pointerdown', pointer))
+    canvas.dispatchEvent(new PointerEvent('pointermove', { ...pointer, clientX: 280 }))
+    canvas.dispatchEvent(new PointerEvent('pointerup', pointer))
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(object.children).toHaveLength(1)
+    tap(230, 140)
+    expect(onSelect).toHaveBeenCalledOnce()
+    picker.dispose()
+  })
+
+  it('keeps the popup anchor on the picked point as the part and camera move', () => {
+    const { canvas, camera, group, object, onSelect, tap } = fixture()
+    const onAnchor = vi.fn()
+    const picker = mountDamPartPicking(canvas, camera, group, [], onSelect, onAnchor)
+    tap(234, 142)
+    picker.updateAnchor()
+    const initial = onAnchor.mock.lastCall?.[0]
+    expect(initial.id).toBe('service-house')
+    expect(initial.x).toBeCloseTo(.51)
+    expect(initial.y).toBeCloseTo(.51)
+
+    picker.updateAnchor()
+    expect(onAnchor).toHaveBeenCalledTimes(1)
+    object.position.y += 2
+    group.updateMatrixWorld(true)
+    picker.updateAnchor()
+    expect(onAnchor.mock.lastCall?.[0]?.y).toBeLessThan(initial.y)
+    camera.position.x = -2
+    camera.updateMatrixWorld()
+    picker.updateAnchor()
+    expect(onAnchor.mock.lastCall?.[0]?.x).toBeGreaterThan(initial.x)
+
+    camera.position.x = -40
+    camera.updateMatrixWorld()
+    picker.updateAnchor()
+    expect(onAnchor).toHaveBeenLastCalledWith(null)
+    camera.position.set(0, 0, -10)
+    camera.updateMatrixWorld()
+    picker.updateAnchor()
+    expect(onAnchor).toHaveBeenCalledTimes(4)
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    picker.dispose()
+  })
 })

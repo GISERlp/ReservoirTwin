@@ -1,0 +1,31 @@
+{
+  "browser": "Chrome",
+  "viewport": {
+    "width": 1600,
+    "height": 960
+  },
+  "actualAssetBytes": 127486,
+  "defaultProceduralAndOptInDsm": true,
+  "gateStatePreservedOnSwitch": true,
+  "fallbackOnMissingAsset": true,
+  "dsmHydraulicControlsAndComponentPick": true,
+  "dsmCameraPresetsAndOrbit": true,
+  "scenePixelDifference": {
+    "terrain": 0.37199243038659097,
+    "orbit": 0.5874560692078941
+  },
+  "frameSamples": {
+    "procedural": {
+      "frames": 20,
+      "medianMilliseconds": 6.900000000000091,
+      "p95Milliseconds": 7,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "dsm": {
+      "frames": 20,
+      "medianMilliseconds": 7,
+      "p95Milliseconds": 7,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+  }
+}

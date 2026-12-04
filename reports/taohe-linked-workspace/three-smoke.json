@@ -1,0 +1,9 @@
+{
+  "browser": "Chromium",
+  "webgl2": true,
+  "glb": 200,
+  "drag": "PASS",
+  "presets": "PASS",
+  "mapReturnAndReopen": "PASS",
+  "linkedSelectionAndBrowserHistory": "PASS"
+}

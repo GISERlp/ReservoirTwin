@@ -1,0 +1,42 @@
+{
+  "browser": "Chrome",
+  "mappedSites": 23,
+  "map": "OpenLayers",
+  "openLayersOnlyBeforeNavigation": true,
+  "satelliteImagery": "Sentinel-2 2025 / EOX",
+  "independentGateAndReturn": true,
+  "leftTwinPanelGateControls": true,
+  "mobileCloseAll": true,
+  "twinUiReservoirLayout": {
+    "leftFacilitySearch": true,
+    "leftSceneControls": true,
+    "headerWeather": true,
+    "hydrologyShowsMissingData": true
+  },
+  "anchoredPartPopover": {
+    "actualTwinFloatingInfoCard": true,
+    "openedByFacilitySearch": true,
+    "pickedHouseGateAndIntake": true,
+    "followsSmallOrbit": true,
+    "rightRailIndependent": true,
+    "mobile": true
+  },
+  "cameraChangedPixelRatio": {
+    "pan": 0.7996630727762803,
+    "orbit": 0.9047843665768194,
+    "reset": 0
+  },
+  "weatherChangedPixelRatio": {
+    "overcast": 0.4661725067385445,
+    "rain": 0.7987870619946091,
+    "fog": 0.818733153638814
+  },
+  "frameSample": {
+    "frames": 13,
+    "medianMs": 6.900000000001455,
+    "backend": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  "weatherMockedFailureAndRecovery": true,
+  "twinUiLayout": "L01",
+  "narrowViewport": true
+}

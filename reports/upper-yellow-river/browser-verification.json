@@ -1,0 +1,10 @@
+{
+  "browser": "Chrome",
+  "mappedSites": 23,
+  "map": "OpenLayers",
+  "openLayersOnlyBeforeNavigation": true,
+  "independentGateAndReturn": true,
+  "weatherMockedFailureAndRecovery": true,
+  "twinUiLayout": "L01",
+  "narrowViewport": true
+}

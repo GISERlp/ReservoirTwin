@@ -1,16 +1,19 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { mountDamPartPicking } from './damPartPicking'
+import { mountDamPartPicking, type DamPartAnchor } from './damPartPicking'
 import { virtualGateCount, type DamPart } from './virtualDamParts'
+import { mountDamWeather } from './virtualDamWeather'
 import { configureReflections, reflectiveWater } from './reflectiveWater'
-import { chuteEnd, chuteStart, downstreamLevel as riverLevel, gateSill as sill, gateZ, spillSection } from './spillProfile'
+import { chuteEnd, chuteStart, downstreamLevel as riverLevel, gateSill as sill, gateZ, spillSection, upstreamLevel as poolLevel } from './spillProfile'
+import type { ReservoirTerrain } from './reservoirTerrain'
 
 export const gateCount = virtualGateCount
 export type DamCamera = 'dam' | 'reservoir' | 'river'
+export type { DamPartAnchor } from './damPartPicking'
+export type { DamWeather } from './virtualDamWeather'
 
-const deckHeight = 36
-const poolLevel = 27
-const gateHeight = 14
+const deckHeight = 44
+const gateHeight = 17
 const bayWidth = 23
 const aperture = 19
 const damHalfWidth = 112
@@ -40,13 +43,19 @@ function noise(x: number, z: number) {
 
 function channel(z: number) {
   if (z < 0) {
+    const distant = THREE.MathUtils.smoothstep(-z, 990, 1810)
     return {
-      center: 34 * Math.sin(-z / 110) + 17 * Math.sin(-z / 42) * THREE.MathUtils.smoothstep(-z, 15, 120),
-      span: 84 + 30 * Math.sin(-z / 112) + 16 * Math.sin(-z / 47) * THREE.MathUtils.smoothstep(-z, 10, 95),
+      center: (34 * Math.sin(-z / 110) + 17 * Math.sin(-z / 42) * THREE.MathUtils.smoothstep(-z, 15, 120)) * (1 - distant * .79) + distant * 154,
+      span: THREE.MathUtils.lerp(84 + 30 * Math.sin(-z / 112) + 16 * Math.sin(-z / 47) * THREE.MathUtils.smoothstep(-z, 10, 95), 56, distant),
       level: poolLevel,
     }
   }
-  return { center: 25 * Math.sin(z / 133), span: 59 - 12 * Math.sin(z / 110), level: riverLevel }
+  const distant = THREE.MathUtils.smoothstep(z, 465, 1370)
+  return {
+    center: 25 * Math.sin(z / 133) * (1 - distant * .78) - distant * 116,
+    span: THREE.MathUtils.lerp(59 - 12 * Math.sin(z / 110), 43, distant),
+    level: riverLevel,
+  }
 }
 
 function landHeight(x: number, z: number) {
@@ -68,16 +77,81 @@ function landHeight(x: number, z: number) {
   return level + shore * 8 + foothills + tall * THREE.MathUtils.smoothstep(shore, 0.55, 2.5) + heightDetail * fade
 }
 
-const terrainWidth = 1070
-const terrainLength = 1470
-const terrainCols = 208
-const terrainRows = 256
-const terrainStartZ = -1000
+const terrainBounds = { left: -2940, right: 2940, upstream: -3470, downstream: 2940 }
+type GroundHeight = (x: number, z: number) => number
 
-function terrain() {
-  const geometry = new THREE.PlaneGeometry(terrainWidth, terrainLength, terrainCols, terrainRows)
-  geometry.rotateX(-Math.PI / 2)
-  geometry.translate(0, 0, terrainStartZ + terrainLength / 2)
+function terrainProfile(dsm?: ReservoirTerrain) {
+  if (!dsm) return { bounds: terrainBounds, heightAt: landHeight, channelAt: channel }
+  const { minX: left, maxX: right, minZ: upstream, maxZ: downstream } = dsm
+  const scale = (poolLevel - riverLevel) / (dsm.upstreamHeight - dsm.downstreamHeight)
+  const alongBlend = (z: number) => THREE.MathUtils.smoothstep(Math.abs(z), 150, 420)
+  function channelAt(z: number) {
+    const original = channel(z)
+    const raw = dsm?.channelAt(z)
+    if (!raw) return original
+    const amount = alongBlend(z)
+    return {
+      center: THREE.MathUtils.lerp(original.center, raw.center, amount),
+      span: THREE.MathUtils.lerp(original.span, raw.halfWidth, amount),
+      level: original.level,
+    }
+  }
+  function heightAt(x: number, z: number) {
+    const amount = Math.max(alongBlend(z), THREE.MathUtils.smoothstep(Math.abs(x), 136, 290))
+    if (amount === 0 || !dsm) return landHeight(x, z)
+    const measured = riverLevel + (dsm.sample(x, z) - dsm.downstreamHeight) * scale
+    const y = amount === 1 ? measured : THREE.MathUtils.lerp(landHeight(x, z), measured, amount)
+    const wetBlend = THREE.MathUtils.smoothstep(Math.abs(z), 150, 216)
+    if (wetBlend > 0 && dsm.channelAt(z)) {
+      // Mask the display water corridor without supplying submerged bed elevations.
+      const { center, span, level } = channelAt(z)
+      const wet = 1 - THREE.MathUtils.smoothstep(Math.abs(x - center), Math.max(0, span - 14), span + 8)
+      return THREE.MathUtils.lerp(y, Math.min(y, level - .36), wet * wetBlend)
+    }
+    return y
+  }
+  return { bounds: { left, right, upstream, downstream }, heightAt, channelAt }
+}
+
+function terrainAxis(start: number, end: number, coreCells: number, outerStart: number, outerEnd: number) {
+  const outerCells = 32
+  const tailWeight = (t: number) => t * (.06 + .94 * t)
+  return [
+    ...Array.from({ length: outerCells }, (_, i) => THREE.MathUtils.lerp(start, outerStart, tailWeight((outerCells - i) / outerCells))),
+    ...Array.from({ length: coreCells + 1 }, (_, i) => THREE.MathUtils.lerp(start, end, i / coreCells)),
+    ...Array.from({ length: outerCells }, (_, i) => THREE.MathUtils.lerp(end, outerEnd, tailWeight((i + 1) / outerCells))),
+  ]
+}
+
+function axisCell(axis: readonly number[], value: number) {
+  let start = 0
+  let end = axis.length - 1
+  while (end - start > 1) {
+    const mid = (start + end) >>> 1
+    if (axis[mid] <= value) start = mid
+    else end = mid
+  }
+  return start
+}
+
+function terrainSurfaceHeight(surface: THREE.PlaneGeometry, terrainXs: number[], terrainZs: number[], x: number, z: number) {
+  const column = axisCell(terrainXs, x)
+  const row = axisCell(terrainZs, z)
+  const u = THREE.MathUtils.clamp((x - terrainXs[column]) / (terrainXs[column + 1] - terrainXs[column]), 0, 1)
+  const v = THREE.MathUtils.clamp((z - terrainZs[row]) / (terrainZs[row + 1] - terrainZs[row]), 0, 1)
+  const cell = row * terrainXs.length + column
+  const heights = surface.attributes.position
+  const a = heights.getY(cell), b = heights.getY(cell + terrainXs.length)
+  const d = heights.getY(cell + 1), e = heights.getY(cell + terrainXs.length + 1)
+  return u + v < 1 ? a + u * (d - a) + v * (b - a) : e + (1 - u) * (b - e) + (1 - v) * (d - e)
+}
+
+function terrain(profile: ReturnType<typeof terrainProfile>, onPhotosReady: () => void) {
+  const { bounds, heightAt } = profile
+  // Retain the original dam-area sampling and join it to coarser far terrain.
+  const terrainXs = terrainAxis(-535, 535, 208, bounds.left, bounds.right)
+  const terrainZs = terrainAxis(-1000, 470, 256, bounds.upstream, bounds.downstream)
+  const geometry = new THREE.PlaneGeometry(1, 1, terrainXs.length - 1, terrainZs.length - 1)
   const coords = geometry.attributes.position
   const colors: number[] = []
   const verdant = new THREE.Color('#355645')
@@ -86,12 +160,12 @@ function terrain() {
   const shore = new THREE.Color('#a08c68')
   const color = new THREE.Color()
   for (let i = 0; i < coords.count; i++) {
-    const x = coords.getX(i)
-    const z = coords.getZ(i)
+    const x = terrainXs[i % terrainXs.length]
+    const z = terrainZs[Math.floor(i / terrainXs.length)]
     const level = channel(z).level
-    const y = landHeight(x, z)
-    coords.setY(i, y)
-    const tilt = Math.hypot(landHeight(x + 2, z) - landHeight(x - 2, z), landHeight(x, z + 2) - landHeight(x, z - 2)) / 4
+    const y = heightAt(x, z)
+    coords.setXYZ(i, x, y, z)
+    const tilt = Math.hypot(heightAt(x + 2, z) - heightAt(x - 2, z), heightAt(x, z + 2) - heightAt(x, z - 2)) / 4
     const texture = noise(x / 37, z / 44) * .67 + noise(x / 11, z / 16) * .33
     color.copy(verdant).lerp(scrub, THREE.MathUtils.smoothstep(texture, -0.48, 0.82))
     color.lerp(stone, THREE.MathUtils.smoothstep(tilt, 0.55, 2) * 0.83)
@@ -108,7 +182,10 @@ function terrain() {
   function groundPhoto(file: string) {
     const texture = loader.load(textureRoot + file, () => {
       loaded += 1
-      if (loaded === 2) phase.value = 1
+      if (loaded === 2) {
+        phase.value = 1
+        onPhotosReady()
+      }
     })
     texture.colorSpace = THREE.SRGBColorSpace
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping
@@ -168,10 +245,11 @@ function terrain() {
   }
   const mesh = new THREE.Mesh(geometry, material)
   mesh.receiveShadow = true
-  return mesh
+  const sample: GroundHeight = (x, z) => terrainSurfaceHeight(geometry, terrainXs, terrainZs, x, z)
+  return { mesh, sample }
 }
 
-function trees(surface: THREE.PlaneGeometry) {
+function trees(groundHeight: GroundHeight, heightAt: GroundHeight) {
   const rand = randomGenerator(20193)
   const geometry = new THREE.IcosahedronGeometry(1, 1)
   const crownVertices = geometry.attributes.position
@@ -184,7 +262,8 @@ function trees(surface: THREE.PlaneGeometry) {
   }
   geometry.computeVertexNormals()
   const material = new THREE.MeshStandardMaterial({ roughness: .97 })
-  const maxTrees = 1550
+  const coreTreeLimit = 1550
+  const maxTrees = coreTreeLimit + 420
   const forest = new THREE.InstancedMesh(geometry, material, maxTrees * 3)
   const stems = new THREE.InstancedMesh(new THREE.CylinderGeometry(.075, .145, 1, 5),
     new THREE.MeshStandardMaterial({ color: '#4d4433', roughness: 1 }), maxTrees)
@@ -196,26 +275,13 @@ function trees(surface: THREE.PlaneGeometry) {
   const dark = new THREE.Color('#193727')
   const light = new THREE.Color('#496642')
   let count = 0
-  function surfaceHeight(x: number, z: number) {
-    const column = ((x + terrainWidth / 2) / terrainWidth) * terrainCols
-    const row = ((z - terrainStartZ) / terrainLength) * terrainRows
-    const c = Math.floor(column), r = Math.floor(row)
-    const u = column - c, v = row - r
-    const cell = r * (terrainCols + 1) + c
-    const heights = surface.attributes.position
-    const a = heights.getY(cell), b = heights.getY(cell + terrainCols + 1)
-    const d = heights.getY(cell + 1), e = heights.getY(cell + terrainCols + 2)
-    return u + v < 1 ? a + u * (d - a) + v * (b - a) : e + (1 - u) * (b - e) + (1 - v) * (d - e)
-  }
-  for (let i = 0; i < 18500 && count < maxTrees; i++) {
-    const z = -730 + rand() * 1070
-    const x = (rand() - 0.5) * 850
+  function plant(x: number, z: number) {
     const level = channel(z).level
-    const y = surfaceHeight(x, z)
-    if (y < level + 6 || (Math.abs(z) < 35 && Math.abs(x) < damHalfWidth + 4)) continue
-    const grade = Math.hypot(landHeight(x+2,z)-landHeight(x-2,z),landHeight(x,z+2)-landHeight(x,z-2)) / 4
+    const y = groundHeight(x, z)
+    if (y < level + 6 || (Math.abs(z) < 35 && Math.abs(x) < damHalfWidth + 4)) return
+    const grade = Math.hypot(heightAt(x+2,z)-heightAt(x-2,z),heightAt(x,z+2)-heightAt(x,z-2)) / 4
     const cluster = noise(x / 51, z / 41) * .8 + noise(x / 20, z / 23) * .2
-    if (grade > 1.1 || rand() > THREE.MathUtils.smoothstep(cluster, -.22, .58)) continue
+    if (grade > 1.1 || rand() > THREE.MathUtils.smoothstep(cluster, -.22, .58)) return
     const size = 1.05 + rand() * rand() * 3.75
     const turn = rand() * Math.PI * 2
     transform.position.set(x, y + size * .47, z)
@@ -239,18 +305,29 @@ function trees(surface: THREE.PlaneGeometry) {
     }
     count++
   }
+  for (let i = 0; i < 18500 && count < coreTreeLimit; i++) {
+    const z = -730 + rand() * 1070
+    const x = (rand() - .5) * 850
+    plant(x, z)
+  }
+  for (let i = 0; i < 2200 && count < maxTrees; i++) {
+    const z = -1250 + rand() * 2200
+    const x = (rand() - .5) * 1780
+    const distance = Math.hypot(x, (z + 140) * .78)
+    if (distance > 360 && rand() < 1 - THREE.MathUtils.smoothstep(distance, 510, 1010)) plant(x, z)
+  }
   stems.count = count
   forest.count = count * 3
   return grove
 }
 
-function waterBody(clock: { value: number }, from: number, to: number) {
+function waterBody(clock: { value: number }, from: number, to: number, channelAt: typeof channel) {
   const positions: number[] = []
   const faces: number[] = []
-  const rows = 92
+  const rows = Math.ceil((to - from) / 6)
   for (let row = 0; row <= rows; row++) {
     const z = THREE.MathUtils.lerp(from, to, row / rows)
-    const { center, span } = channel(z)
+    const { center, span } = channelAt(z)
     positions.push(center - span - 1, -z, 0, center + span + 1, -z, 0)
     const i = row * 2
     if (row < rows) faces.push(i, i + 2, i + 1, i + 1, i + 2, i + 3)
@@ -305,39 +382,60 @@ const turbulenceGLSL = `
 function makeSpill(clock: { value: number }) {
   const positions: number[] = []
   const uv: number[] = []
+  const sections: number[] = []
   const faces: number[] = []
-  const rows = 48
-  const columns = 12
+  const rows = 124
+  const columns = 24
+  // Each ring follows the curved free surface, then closes along the bed.
+  const ringSize = columns + 3
   for (let row = 0; row <= rows; row++) {
     const t = row / rows
-    const { y, z, spread } = spillSection(t)
+    const { y, z, spread, depth, headwater } = spillSection(t)
     const half = aperture / 2 * spread
-    for (let column = 0; column <= columns; column++) {
-      const u = column / columns
-      positions.push(half * (2 * u - 1), y, z)
+    for (let point = 0; point < ringSize; point++) {
+      const onSurface = point <= columns
+      const u = onSurface ? point / columns : point === columns + 1 ? 1 : 0
+      const shoulder = THREE.MathUtils.smoothstep(1 - Math.abs(2 * u - 1), 0, .22)
+      positions.push(half * (2 * u - 1), y - (onSurface ? 0 : .12), z)
       uv.push(u, t)
-      const i = row * (columns + 1) + column
-      if (row < rows && column < columns) faces.push(i, i + columns + 1, i + 1, i + columns + 1, i + columns + 2, i + 1)
+      sections.push(depth, headwater, onSurface ? .19 + .81 * shoulder : 0)
+      if (row === rows) continue
+      const i = row * ringSize + point
+      const next = row * ringSize + ((point + 1) % ringSize)
+      faces.push(i, i + ringSize, next, i + ringSize, next + ringSize, next)
     }
   }
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  geometry.setAttribute('flowSection', new THREE.Float32BufferAttribute(sections, 3))
   geometry.setIndex(faces)
   const material = new THREE.ShaderMaterial({
-    side: THREE.DoubleSide,
     transparent: true,
     depthWrite: false,
     uniforms: { time: clock, openness: { value: 0 } },
     vertexShader: `
       uniform float time;
+      uniform float openness;
+      attribute vec3 flowSection;
       varying vec2 flow;
       varying vec3 world;
+      varying float layer;
+      ${turbulenceGLSL}
       void main() {
         flow = uv;
         vec3 surface = position;
-        float pulse = sin(1.3 * surface.z - 8. * time + .64 * surface.x) + .6 * cos(surface.z * 2.5 - 11. * time);
-        surface.y += pulse * .045 * sin(3.14159 * flow.y);
+        float approach = smoothstep(.0,.86,flowSection.y);
+        float release = min(pow(openness,.68),1.9*openness);
+        float volume = mix(release,1.,approach);
+        vec2 advect = vec2(position.x*.31,position.z*.50-time*4.2);
+        float crest = turb(advect+vec2(patchNoise(advect*.52),patchNoise(advect*.6+5.))*1.7);
+        float pulse = (crest-.5)*.40+.057*sin(position.z*1.15+position.x*.68-8.5*time);
+        float taper = smoothstep(-8.9,-4.,position.z) * (1.-smoothstep(.64,1.,flow.y));
+        layer = flowSection.x * volume * flowSection.z;
+        surface.y += layer * (1.+pulse*taper);
+        surface.x *= mix(.74,1.,mix(release,1.,approach));
+        surface.x += taper * (crest-.5)*.43 * (2.*flow.x-1.);
         world = (modelMatrix * vec4(surface, 1.)).xyz;
         gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.);
       }`,
@@ -346,24 +444,42 @@ function makeSpill(clock: { value: number }) {
       uniform float openness;
       varying vec2 flow;
       varying vec3 world;
+      varying float layer;
       ${turbulenceGLSL}
       void main() {
-        float arrival = 1. - smoothstep(openness + .015, openness + .12, flow.y * .89);
-        float plunge = smoothstep(.36,.64,flow.y);
-        vec2 p = vec2(world.x*.36,world.z*.28-time*3.65);
-        vec2 warp = vec2(turb(p*.73+vec2(2.,-3.)),patchNoise(p*.67+7.));
-        float churn = turb(p+warp*vec2(1.85,1.34));
-        float bubbles = patchNoise(vec2(world.x*1.6,world.z*1.32-time*11.)+warp*2.);
-        float air = smoothstep(.52,.80,churn + (bubbles-.5)*.20 + plunge*.15);
-        float widening = .26+plunge*.09+.07*warp.y;
-        float fadeEdge = 1. - smoothstep(widening,.5,abs(flow.x-.5)+.047*(churn-.45));
-        float merge = 1. - smoothstep(.64,1.,flow.y + (warp.y-.5)*.16);
-        vec3 normal = normalize(vec3((bubbles-.5)*.17,1.,mix(.5,.06,plunge)));
+        float accelerating = smoothstep(.22,.53,flow.y);
+        float impact = smoothstep(.52,.65,flow.y) * (1.-smoothstep(.69,.91,flow.y));
+        // Compress the flow coordinates downhill, so the same features move
+        // farther per second on the slope than they do at the gate.
+        float run = max(0.,world.z-${chuteStart});
+        float travel = (world.z-run)*.43 + 6.14*log(1.+run*.07);
+        float along = travel - time*3.7;
+        vec2 p = vec2(world.x*.40,along*.96);
+        vec2 warp = vec2(turb(p*.68+vec2(2.,-3.)),patchNoise(p*.76+7.));
+        float churn = turb(p+warp*vec2(1.65,1.3));
+        float cords = turb(vec2(world.x*1.06,along*.43) + vec2(warp.x*1.8,warp.y*.72));
+        float grains = patchNoise(vec2(world.x*2.6,along*2.3)+warp*2.6);
+        float broken = smoothstep(.28,.63,churn+.19*(grains-.5));
+        float breakup = smoothstep(.30,.66,patchNoise(vec2(world.x*.60,along*1.13)+warp*1.42));
+        float alongFoam = smoothstep(.48,.75,cords + .08*broken)*(.26+.74*broken)*(.48+.52*breakup);
+        float edge = smoothstep(.17,.5,abs(flow.x-.5));
+        float toeFoam = smoothstep(.46,.76,churn+.12*grains+.16*impact)*impact;
+        float air = clamp(alongFoam*(.37+.58*accelerating+.10*edge)+toeFoam*.76,0.,1.);
+        vec3 detail = vec3((grains-.5)*.10,0.,(cords-.5)*.09);
+        vec3 normal = normalize(normalize(cross(dFdx(world),dFdy(world)))+detail);
         vec3 eye = normalize(cameraPosition-world);
         float rim = pow(1.-clamp(dot(normal,eye),0.,1.),4.);
-        vec3 body = mix(vec3(.095,.218,.231),vec3(.16,.317,.321),churn);
-        vec3 tone = mix(body,vec3(.72,.87,.85),air*.83 + rim*.09);
-        float alpha = (.54 + air*.34) * arrival * fadeEdge * merge;
+        float sheen = pow(max(0.,dot(reflect(normalize(vec3(.4,-.81,-.42)),normal),eye)),36.);
+        vec3 body = mix(vec3(.023,.105,.127),vec3(.115,.263,.28),.22+.37*churn+.16*cords+.16*accelerating);
+        body = mix(body,vec3(.18,.34,.38),rim*.36+sheen*(.13+.17*grains));
+        vec3 tone = mix(body,vec3(.73,.84,.84),air*(.37+accelerating*.38+impact*.14));
+        float bank = smoothstep(.01,.44,layer);
+        float inPool = smoothstep(.57,.75,flow.y);
+        float merge = 1.-smoothstep(.60,.88,flow.y + (warp.y-.5)*.14 + inPool*edge*.06);
+        float poolFade = mix(1.,(.25+.75*bank)*(1.-.62*edge),inPool);
+        float source = smoothstep(0.,.07,flow.y);
+        float alpha = (.55+bank*.32+air*.10)*source*merge*poolFade*smoothstep(.012,.22,openness);
+        if (alpha < .015) discard;
         gl_FragColor = vec4(tone,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -376,7 +492,7 @@ function makeSpill(clock: { value: number }) {
 
 function foam() {
   const rand = randomGenerator(7650)
-  const positions = new Float32Array(92 * 3)
+  const positions = new Float32Array(144 * 3)
   const attr = new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage)
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', attr)
@@ -384,13 +500,14 @@ function foam() {
   bitmap.width = bitmap.height = 32
   const ctx = bitmap.getContext('2d')!
   const glow = ctx.createRadialGradient(16, 16, 0, 16, 16, 16)
-  glow.addColorStop(0, '#fff9')
-  glow.addColorStop(.34, '#fff5')
+  glow.addColorStop(0, '#ffff')
+  glow.addColorStop(.32, '#fffb')
+  glow.addColorStop(.72, '#fff2')
   glow.addColorStop(1, '#fff0')
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, 32, 32)
-  const material = new THREE.PointsMaterial({ color: '#d9fbf5', map: new THREE.CanvasTexture(bitmap),
-    size: 1.28, transparent: true, opacity: 0.48, depthWrite: false })
+  const material = new THREE.PointsMaterial({ color: '#e5fbf8', map: new THREE.CanvasTexture(bitmap),
+    size: 1.45, transparent: true, opacity: 0.6, depthWrite: false })
   const cloud = new THREE.Points(geo, material)
   cloud.frustumCulled = false
   const seeds = Array.from({ length: attr.count }, () => [rand(), rand(), rand()])
@@ -414,15 +531,19 @@ function foam() {
       ${turbulenceGLSL}
       void main() {
         float t = 1.-region.y;
-        vec2 p = vec2(world.x*.23,world.z*.27-time*1.7);
-        float billow = turb(p+vec2(patchNoise(p*.45),patchNoise(p*.68+4.))*1.5);
-        float froth = smoothstep(.43,.76,billow+.095*patchNoise(p*4.3));
-        float radius = .16+.29*smoothstep(.0,.88,t);
-        float regionFade = 1.-smoothstep(radius*.58,radius,abs(region.x-.51)+.058*(billow-.5));
-        float head = smoothstep(0.,.10,t+(billow-.5)*.055);
-        float tail = 1.-smoothstep(.31,.94,t+(billow-.5)*.22);
-        float alpha = froth*regionFade*head*tail*amount*.48;
-        gl_FragColor = vec4(vec3(.68,.82,.80),alpha);
+        vec2 p = vec2(world.x*.27,world.z*.34-time*2.5);
+        float billow = turb(p+vec2(patchNoise(p*.48),patchNoise(p*.63+4.))*1.8);
+        float offset = abs(region.x-.51)+.07*(billow-.5);
+        float impact = smoothstep(0.,.11,t)*(1.-smoothstep(.22,.47,t));
+        float roll = sin(43.*t-7.7*time-offset*20.+6.*billow);
+        float bubbles = patchNoise(p*3.7+vec2(0.,-time*1.6));
+        float froth = smoothstep(.39,.77,billow+.11*bubbles+impact*(.07+.085*roll));
+        float radius = .22+.25*smoothstep(.0,.86,t);
+        float regionFade = 1.-smoothstep(radius*.53,radius,offset);
+        float head = smoothstep(.01,.09,t+(billow-.5)*.05);
+        float tail = 1.-smoothstep(.30,.92,t+(billow-.5)*.24);
+        float alpha = froth*regionFade*head*tail*amount*(.63+.25*impact);
+        gl_FragColor = vec4(vec3(.77,.87,.86),alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -430,7 +551,8 @@ function foam() {
   const wake = new THREE.Mesh(new THREE.PlaneGeometry(36, 46), wakeMaterial)
   wake.userData.partPickThrough = true
   wake.rotation.x = -Math.PI / 2
-  wake.position.set(0, riverLevel + .13, 61)
+  const splashStart = chuteStart + (chuteEnd - chuteStart) * (1 - riverLevel / sill)
+  wake.position.set(0, riverLevel + .13, splashStart + 22)
   cloud.add(wake)
   return {
     cloud,
@@ -438,13 +560,15 @@ function foam() {
       cloud.visible = amount > .18
       if (!cloud.visible) return
       const energy = THREE.MathUtils.smoothstep(amount, .18, .86)
-      material.opacity = energy * .54
+      material.opacity = energy * .72
       wakeMaterial.uniforms.time.value = time
       wakeMaterial.uniforms.amount.value = energy
       seeds.forEach(([start, wide, up], i) => {
-        const t = (start + time * (.43 + up * .23)) % 1
-        const drift = Math.sin(t*2.6+wide*11.2) * t*2.4
-        attr.setXYZ(i, (wide - .5) * (14 + 14*t) + drift, riverLevel + .18 + up * 1.55 * Math.sin(Math.PI*t), 38 + t * (13 + up * 14))
+        const t = (start + time * (.58 + up * .35)) % 1
+        const drift = Math.sin(t*2.6+wide*11.2) * t*2.7
+        const burst = 4 * t * (1 - t) * (1 - .62 * t)
+        const height = burst * (.6 + up * up * 3.8)
+        attr.setXYZ(i, (wide - .5) * (12 + 15*t) + drift, riverLevel + .18 + height, splashStart + t * (12 + up * 12))
       })
       attr.needsUpdate = true
     },
@@ -461,7 +585,7 @@ function taperBody(left: number, right: number) {
   return geometry
 }
 
-function buildDam(scene: THREE.Scene, clock: { value: number }) {
+function buildDam(scene: THREE.Scene, clock: { value: number }, groundHeight: GroundHeight) {
   const group = new THREE.Group()
   group.name = '虚拟峡谷坝'
   scene.add(group)
@@ -472,37 +596,25 @@ function buildDam(scene: THREE.Scene, clock: { value: number }) {
   const rail = new THREE.MeshStandardMaterial({ color: '#d2a862', metalness: 0.23, roughness: 0.51 })
   const blueGlass = new THREE.MeshStandardMaterial({ color: '#396475', metalness: 0.3, roughness: 0.27 })
   const separator = new THREE.MeshStandardMaterial({ color: '#c8c9b7', roughness: 0.75 })
-  const intakeWater = new THREE.ShaderMaterial({
-    uniforms: { time: clock },
-    vertexShader: `
-      varying vec3 world;
-      void main() {
-        world = (modelMatrix * vec4(position, 1.)).xyz;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
-      }`,
-    fragmentShader: `
-      uniform float time;
-      varying vec3 world;
-      ${turbulenceGLSL}
-      void main() {
-        vec2 p = vec2(world.x*.36,world.y*.48+time*.61);
-        float scour = turb(p+vec2(turb(p*.65),patchNoise(p*.87+9.))*1.36);
-        float lip = 1.-smoothstep(18.16,20.2+scour*.6,world.y);
-        vec3 tone = mix(vec3(.016,.050,.058),vec3(.075,.153,.164),scour);
-        tone += vec3(.09,.16,.158)*lip*(.45+scour*.74);
-        gl_FragColor = vec4(tone,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  })
-  function box(w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, partId?: string) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material)
+  function solid(geometry: THREE.BufferGeometry, x: number, y: number, z: number, material: THREE.Material, partId?: string) {
+    const mesh = new THREE.Mesh(geometry, material)
     mesh.position.set(x, y, z)
     mesh.castShadow = true
     mesh.receiveShadow = true
     if (partId) mesh.userData.damPartId = partId
     group.add(mesh)
     return mesh
+  }
+  function box(w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, partId?: string) {
+    return solid(new THREE.BoxGeometry(w, h, d), x, y, z, material, partId)
+  }
+  function footing(w: number, d: number, x: number, z: number, top: number, partId: string) {
+    const heights = [groundHeight(x, z)]
+    for (const side of [-1, 1]) {
+      heights.push(groundHeight(x + w / 2, z + side * d / 2), groundHeight(x - w / 2, z + side * d / 2))
+    }
+    const base = Math.min(...heights, top) - 1.4
+    box(w, top - base, d, x, (top + base) / 2, z, concrete, partId)
   }
   const openingSpan = gateCount * bayWidth / 2
   for (const [left, right] of [[-damHalfWidth, -openingSpan], [openingSpan, damHalfWidth]]) {
@@ -518,7 +630,8 @@ function buildDam(scene: THREE.Scene, clock: { value: number }) {
     box(damHalfWidth * 2, 0.34, 0.38, 0, deckHeight + 2.1, z, rail, 'crest-deck')
     for (let i = -22; i <= 22; i++) box(0.3, 1.65, 0.3, i * 5, deckHeight + 1.28, z, separator, 'crest-deck')
   }
-  box(openingSpan * 2, sill, 19, 0, sill / 2, -0.5, concrete)
+  const sillStart = -10
+  box(openingSpan * 2, sill, chuteStart - sillStart, 0, sill / 2, (sillStart + chuteStart) / 2, concrete)
   box(openingSpan * 2 + 12, 1.45, 56, 0, 1.23, 33, concrete, 'stilling-basin')
   for (const x of [-openingSpan - 4, openingSpan + 4]) {
     box(3.7, 4, 52, x, 2.1, 36, concrete, 'stilling-basin')
@@ -533,6 +646,67 @@ function buildDam(scene: THREE.Scene, clock: { value: number }) {
   box(32.7, 0.9, 11.1, 66, deckHeight + 7.55, 0, metal, 'service-house')
   for (let i = 0; i < 7; i++) box(2.3, 2.1, 0.22, 53 + i * 4.1, deckHeight + 4.4, 5.1, blueGlass, 'service-house')
 
+  // A bank-side intake and bridge share one selectable component.
+  const intakeId = 'intake-tower'
+  const intakeZ = -82
+  const intakeShore = channel(intakeZ)
+  const intakeBank = intakeShore.center - intakeShore.span
+  const intakeX = intakeBank + 22
+  const intakeTop = poolLevel + 6.5
+  const towerBase = groundHeight(intakeX, intakeZ) - 3
+  solid(new THREE.CylinderGeometry(4.8, 5.6, intakeTop - towerBase, 14), intakeX, (towerBase + intakeTop) / 2, intakeZ, concrete, intakeId)
+  solid(new THREE.CylinderGeometry(5.8, 5.4, 1.2, 14), intakeX, intakeTop + .45, intakeZ, separator, intakeId)
+  box(5.8, 3.7, 5.8, intakeX, intakeTop + 2.65, intakeZ, concrete, intakeId).userData.popupAnchor = true
+  box(6.8, .65, 6.8, intakeX, intakeTop + 4.8, intakeZ, metal, intakeId)
+  for (const x of [-1.6, 1.6]) box(1.8, 1.25, .2, intakeX + x, intakeTop + 3.1, intakeZ + 2.95, blueGlass, intakeId)
+  const accessX = intakeBank - 13
+  const accessY = Math.max(groundHeight(accessX, intakeZ) + .75, poolLevel + 1.1)
+  const bridgeEnd = intakeX - 4.6
+  const bridgeY = intakeTop + .63
+  const bridgeSpan = bridgeEnd - accessX
+  const bridgeRise = bridgeY - accessY
+  const bridgeLength = Math.hypot(bridgeSpan, bridgeRise)
+  const bridgeX = (accessX + bridgeEnd) / 2
+  const bridgeMidY = (accessY + bridgeY) / 2
+  const bridgeSlope = Math.atan2(bridgeRise, bridgeSpan)
+  footing(5, 5, accessX, intakeZ, accessY + .4, intakeId)
+  footing(1.7, 2.4, bridgeX, intakeZ, bridgeMidY, intakeId)
+  box(bridgeLength, .75, 3.7, bridgeX, bridgeMidY, intakeZ, concrete, intakeId).rotation.z = bridgeSlope
+  for (const side of [-1, 1]) {
+    box(bridgeLength, .24, .22, bridgeX, bridgeMidY + 1.2, intakeZ + side * 1.73, rail, intakeId).rotation.z = bridgeSlope
+    for (let i = 0; i <= 6; i++) {
+      const x = accessX + bridgeSpan * i / 6
+      box(.2, 1, .2, x, accessY + bridgeRise * i / 6 + .75, intakeZ + side * 1.73, separator, intakeId)
+    }
+  }
+
+  const gaugeId = 'river-gauge-station'
+  const gaugeZ = 95
+  const gaugeShore = channel(gaugeZ)
+  const gaugeBank = gaugeShore.center + gaugeShore.span
+  const gaugeX = gaugeBank + 6
+  const gaugeTop = Math.max(groundHeight(gaugeX + 5, gaugeZ) + .8, riverLevel + 2)
+  footing(16, 11, gaugeX, gaugeZ, gaugeTop, gaugeId)
+  box(12, 4.6, 8, gaugeX + .7, gaugeTop + 2.3, gaugeZ, concrete, gaugeId).userData.popupAnchor = true
+  box(13.1, .75, 9.1, gaugeX + .7, gaugeTop + 4.85, gaugeZ, metal, gaugeId)
+  for (const x of [-3.3, 0, 3.3]) box(1.65, 1.2, .2, gaugeX + .7 + x, gaugeTop + 2.9, gaugeZ + 4.05, blueGlass, gaugeId)
+  const gaugeBottom = Math.min(groundHeight(gaugeBank - 2.35, gaugeZ + 3.5), riverLevel) - .65
+  box(.28, gaugeTop + .9 - gaugeBottom, 1, gaugeBank - 2.35, (gaugeTop + .9 + gaugeBottom) / 2, gaugeZ + 3.5, separator, gaugeId)
+  for (let i = 0; i < 7; i++) box(.32, .08, i % 2 === 0 ? .72 : .43, gaugeBank - 2.48, riverLevel + i * .34, gaugeZ + 3.5, black, gaugeId)
+
+  const outletId = 'environmental-outlet'
+  const outletZ = 61
+  const outletShore = channel(outletZ)
+  const outletX = outletShore.center - outletShore.span - .8
+  const outletSill = riverLevel + .16
+  footing(14, 9, outletX + 1.4, outletZ, outletSill, outletId)
+  box(.6, 3.6, 7.8, outletX - 4.4, outletSill + 1.8, outletZ, black, outletId).userData.popupAnchor = true
+  box(8, .7, 7.8, outletX - 1.4, outletSill + 3.8, outletZ, concrete, outletId)
+  for (const side of [-1, 1]) {
+    box(7.2, 3.7, .7, outletX - 1.4, outletSill + 1.85, outletZ + side * 3.65, concrete, outletId)
+    box(6, 1.1, .55, outletX + 4.65, outletSill + .55, outletZ + side * 3.65, separator, outletId)
+  }
+
   const gates = Array.from({ length: gateCount }, (_, index) => {
     const x = (index - (gateCount - 1) / 2) * bayWidth
     const chuteShape = new THREE.Shape().moveTo(chuteStart, 0).lineTo(chuteEnd, 0).lineTo(chuteStart, sill).closePath()
@@ -543,20 +717,14 @@ function buildDam(scene: THREE.Scene, clock: { value: number }) {
     chute.userData.damPartId = `chute-${index + 1}`
     chute.receiveShadow = true
     group.add(chute)
-    // An open aperture looks into the headwater. The shaded inlet surface
-    // reaches the sill, and sits behind the raised gate rather than masking it.
-    const inlet = box(aperture - 0.7, poolLevel - sill, 15.3, x, (sill + poolLevel) / 2, -0.8, intakeWater)
-    inlet.castShadow = false
-    inlet.userData.partPickThrough = true
     for (const side of [-1, 1]) box(0.52, gateHeight + 2, 0.48, x + side * (aperture * 0.5 - 0.48), sill + gateHeight / 2, 8, rail)
     const gate = box(aperture - 0.9, gateHeight, 0.85, x, sill + gateHeight / 2, gateZ, metal, `gate-${index + 1}`)
-    for (const y of [-4.6, 0, 4.6]) {
+    for (const y of [-gateHeight / 3, 0, gateHeight / 3]) {
       const rib = new THREE.Mesh(new THREE.BoxGeometry(aperture - 0.7, 0.53, 0.36), black)
       rib.position.set(0, y, 0.6)
       gate.add(rib)
     }
     const spill = makeSpill(clock)
-    spill.userData.partPickThrough = true
     spill.position.x = x
     group.add(spill)
     const spray = foam()
@@ -567,13 +735,34 @@ function buildDam(scene: THREE.Scene, clock: { value: number }) {
   return { group, gates }
 }
 
-const cameras: Record<DamCamera, { position: THREE.Vector3; focus: THREE.Vector3; azimuthRange: number; polarRange: number }> = {
-  dam: { position: new THREE.Vector3(155, 148, 279), focus: new THREE.Vector3(0, 24, -84), azimuthRange: .19, polarRange: .10 },
-  reservoir: { position: new THREE.Vector3(-216, 253, 198), focus: new THREE.Vector3(18, 24, -248), azimuthRange: .12, polarRange: .07 },
-  river: { position: new THREE.Vector3(98, 78, 216), focus: new THREE.Vector3(0, 10, 25), azimuthRange: .13, polarRange: .10 },
+const cameras: Record<DamCamera, { position: THREE.Vector3; focus: THREE.Vector3 }> = {
+  dam: { position: new THREE.Vector3(155, 148, 279), focus: new THREE.Vector3(0, 24, -84) },
+  reservoir: { position: new THREE.Vector3(-216, 253, 198), focus: new THREE.Vector3(18, 24, -248) },
+  river: { position: new THREE.Vector3(98, 78, 216), focus: new THREE.Vector3(0, 10, 25) },
 }
 
-export function mountVirtualDam(host: HTMLElement, onLost: () => void, onPartSelect?: (part: DamPart | null) => void) {
+function observationFloor(groundHeight: GroundHeight, x: number, z: number) {
+  const waterLevel = channel(z).level
+  const overDam = (1 - THREE.MathUtils.smoothstep(Math.abs(x), damHalfWidth, damHalfWidth + 22))
+    * (1 - THREE.MathUtils.smoothstep(Math.abs(z), 13, 37))
+  const structure = THREE.MathUtils.lerp(waterLevel, deckHeight + 9, overDam)
+  return Math.max(groundHeight(x, z), structure) + 10
+}
+
+function liftAbove(height: number, floor: number, transition: number) {
+  const deficit = floor - height
+  if (deficit > transition) return floor
+  const blend = Math.max(0, deficit + transition)
+  return height + blend * blend / (4 * transition)
+}
+
+export function mountVirtualDam(
+  host: HTMLElement,
+  onLost: () => void,
+  onPartSelect?: (part: DamPart | null) => void,
+  onPartAnchor?: (anchor: DamPartAnchor | null) => void,
+  dsm?: ReservoirTerrain,
+) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -583,20 +772,23 @@ export function mountVirtualDam(host: HTMLElement, onLost: () => void, onPartSel
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   const scene = new THREE.Scene()
-  scene.background = new THREE.Color('#8eb6c5')
-  scene.fog = new THREE.FogExp2('#a4c1c8', 0.00114)
-  const camera = new THREE.PerspectiveCamera(48, 1, 0.8, 2400)
-  const controls = new OrbitControls(camera, renderer.domElement)
-  // Keep the viewer inside the authored camera envelope. A free target
-  // (including cursor zoom) can move it outside the terrain mesh.
-  controls.enablePan = false
-  controls.zoomToCursor = false
-  controls.rotateSpeed = .65
-  controls.zoomSpeed = .55
+  const camera = new THREE.PerspectiveCamera(48, 1, 0.8, 3700)
+  // Keep terrain clearance on the rendered camera, so it cannot change the
+  // orbit radius or accumulate height in OrbitControls as the user rotates.
+  const orbitCamera = camera.clone()
+  const controls = new OrbitControls(orbitCamera, renderer.domElement)
+  controls.cursor.set(0, 24, -115)
+  controls.maxTargetRadius = dsm ? 300 : 370
+  controls.minDistance = 76
+  controls.maxDistance = dsm ? 620 : 730
+  controls.minPolarAngle = .23
+  controls.maxPolarAngle = Math.PI / 2 - .12
+  controls.screenSpacePanning = false
+  controls.rotateSpeed = .85
   controls.enableDamping = true
   controls.dampingFactor = 0.11
-  scene.add(new THREE.HemisphereLight('#f2f7ff', '#506253', 2))
-  const sun = new THREE.DirectionalLight('#fff2dc', 2.3)
+  const skyLight = new THREE.HemisphereLight(undefined, '#506253')
+  const sun = new THREE.DirectionalLight()
   sun.position.set(-240, 390, 270)
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
@@ -605,20 +797,26 @@ export function mountVirtualDam(host: HTMLElement, onLost: () => void, onPartSel
   sun.shadow.camera.near = 80
   sun.shadow.camera.far = 870
   sun.shadow.normalBias = 0.31
-  scene.add(sun)
-  const ground = terrain()
-  const vegetation = trees(ground.geometry)
-  scene.add(ground, vegetation)
+  scene.add(skyLight, sun)
   const clock = { value: 0 }
-  const water = [waterBody(clock, -994, -8), waterBody(clock, 26, 468)]
+  const profile = terrainProfile(dsm)
+  const { bounds, channelAt } = profile
+  const water = [waterBody(clock, bounds.upstream, -8, channelAt), waterBody(clock, 26, bounds.downstream, channelAt)]
+  const { mesh: ground, sample: groundHeight } = terrain(profile, () => { for (const plane of water) plane.forceUpdate = true })
+  const vegetation = trees(groundHeight, profile.heightAt)
   configureReflections(water)
-  scene.add(...water)
-  const { group, gates } = buildDam(scene, clock)
+  scene.add(ground, vegetation, ...water)
+  const weather = mountDamWeather(scene, camera, skyLight, sun, clock, () => {
+    for (const plane of water) plane.forceUpdate = true
+  }, dsm ? 1.42 : 1)
+  const { group, gates } = buildDam(scene, clock, groundHeight)
   const canvas = renderer.domElement
   canvas.setAttribute('aria-label', '虚拟水库与四孔闸门放水演示')
+  canvas.tabIndex = 0
+  controls.listenToKeyEvents(canvas)
   canvas.addEventListener('webglcontextlost', onLost)
   host.append(canvas)
-  const parts = mountDamPartPicking(canvas, camera, group, [ground, vegetation], onPartSelect)
+  const parts = mountDamPartPicking(canvas, camera, group, [ground, vegetation], onPartSelect, onPartAnchor)
 
   let frame = 0
   let last: number | undefined
@@ -626,29 +824,48 @@ export function mountVirtualDam(host: HTMLElement, onLost: () => void, onPartSel
   let visible = true
   let activeCamera: DamCamera = 'dam'
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const lookAt = new THREE.Vector3()
+  function updateCamera() {
+    controls.update()
+    lookAt.copy(controls.target)
+    lookAt.y = liftAbove(lookAt.y, groundHeight(lookAt.x, lookAt.z) + 4, 7)
+    camera.position.copy(orbitCamera.position)
+    camera.position.y += lookAt.y - controls.target.y
+    const floor = observationFloor(groundHeight, camera.position.x, camera.position.z)
+    camera.position.y = liftAbove(camera.position.y, floor, 14)
+    camera.lookAt(lookAt)
+  }
   function preset(id: DamCamera) {
     activeCamera = id
-    const { position, focus, azimuthRange, polarRange } = cameras[id]
-    const bounds = new THREE.Spherical().setFromVector3(position.clone().sub(focus))
-    controls.minAzimuthAngle = bounds.theta - azimuthRange
-    controls.maxAzimuthAngle = bounds.theta + azimuthRange
-    controls.minPolarAngle = bounds.phi - polarRange
-    controls.maxPolarAngle = bounds.phi + polarRange
-    controls.minDistance = bounds.radius * .90
-    controls.maxDistance = bounds.radius * 1.12
-    // Clear drag inertia before applying a preset and its new limits.
+    const { position, focus } = cameras[id]
+    placeCamera(position, focus)
+  }
+  function placeCamera(position: THREE.Vector3, focus: THREE.Vector3) {
+    // Clear drag inertia before applying a preset.
     controls.enableDamping = false
     controls.update()
-    camera.position.copy(position)
+    orbitCamera.position.copy(position)
     controls.target.copy(focus)
-    controls.update()
+    updateCamera()
     controls.enableDamping = true
+  }
+  const partFocus = new THREE.Vector3()
+  const partEye = new THREE.Vector3()
+  function focusPart(partId: string, id: DamCamera) {
+    parts.selectPart(partId)
+    if (!parts.getAnchorPoint(partFocus)) return
+    activeCamera = id
+    const { position, focus } = cameras[id]
+    partEye.copy(position).sub(focus).setLength(id === 'river' ? 208 : 268).add(partFocus)
+    placeCamera(partEye, partFocus)
   }
   function resize() {
     const { clientWidth, clientHeight } = host
     if (!clientWidth || !clientHeight) return
     camera.aspect = clientWidth / clientHeight
     camera.updateProjectionMatrix()
+    orbitCamera.aspect = camera.aspect
+    orbitCamera.updateProjectionMatrix()
     renderer.setSize(clientWidth, clientHeight)
     if (!sized) {
       preset(activeCamera)
@@ -665,7 +882,7 @@ export function mountVirtualDam(host: HTMLElement, onLost: () => void, onPartSel
     last = timestamp
     if (!document.hidden && visible && sized && !renderer.getContext().isContextLost()) {
       if (!motion.matches) clock.value += dt
-      controls.update()
+      updateCamera()
       for (const state of gates) {
         // Each mesh owns a single gate's actuator state, easing for readability.
         const { gate, spill, spray } = state
@@ -678,11 +895,11 @@ export function mountVirtualDam(host: HTMLElement, onLost: () => void, onPartSel
         state.value = next
         gate.position.y = sill + gateHeight / 2 + gateHeight * 0.72 * next
         spill.visible = next > 0.018
-        spill.scale.x = 0.45 + next * 0.55
         spill.material.uniforms.openness.value = next
         spray.update(clock.value, next)
       }
       renderer.render(scene, camera)
+      parts.updateAnchor()
     }
     frame = requestAnimationFrame(update)
   }
@@ -690,12 +907,15 @@ export function mountVirtualDam(host: HTMLElement, onLost: () => void, onPartSel
 
   return {
     preset,
+    focusPart,
     selectPart: parts.selectPart,
+    setWeather: weather.setWeather,
     setGate(index: number, open: boolean) {
       if (gates[index]) gates[index].target = open ? 1 : 0
     },
     dispose() {
       parts.dispose()
+      weather.dispose()
       cancelAnimationFrame(frame)
       observer.disconnect()
       visibility.disconnect()
