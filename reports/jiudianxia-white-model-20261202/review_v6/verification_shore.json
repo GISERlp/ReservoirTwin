@@ -1,0 +1,35 @@
+{
+  "water_topology": {
+    "上游库水_示意": {
+      "component_sizes_shared_edges": [
+        826
+      ],
+      "degenerate_faces": 0,
+      "bad_edge_multiplicity": 0,
+      "non_upward_faces": 0
+    },
+    "下游河水_示意": {
+      "component_sizes_shared_edges": [
+        150
+      ],
+      "degenerate_faces": 0,
+      "bad_edge_multiplicity": 0,
+      "non_upward_faces": 0
+    }
+  },
+  "river_apron_contact": {
+    "samples": 71,
+    "start": [
+      -35.0,
+      208.0,
+      -95.0
+    ],
+    "end": [
+      35.0,
+      208.0,
+      -95.0
+    ],
+    "maximum_gap_m": 9.5367431640625e-07
+  },
+  "passed": true
+}

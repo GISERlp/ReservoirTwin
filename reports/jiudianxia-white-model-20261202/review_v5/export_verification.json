@@ -1,0 +1,34 @@
+{
+  "checks": {
+    "wall_no_bvh_intersections": true,
+    "metric_and_corroborated_dimensions": true,
+    "water_color_distinguishes_surfaces": true,
+    "glb_triangle_geometry_and_materials": true,
+    "wall_material_double_sided": true
+  },
+  "triangles_source": {
+    "下游坝脚岸地_示意": 6,
+    "DSM_30m_局部接岸平滑示意": 6785,
+    "上游混凝土面板_示意": 2,
+    "堆石坝壳_示意": 48,
+    "坝顶_232x11m": 2,
+    "左岸接岸_示意": 423,
+    "右岸接岸_示意": 413,
+    "上游库水_示意": 747,
+    "下游河水_示意": 103,
+    "上游防浪墙_高度3.5m_长度示意": 2
+  },
+  "triangles_imported": {
+    "下游坝脚岸地_示意": 6,
+    "DSM_30m_局部接岸平滑示意": 6785,
+    "上游混凝土面板_示意": 2,
+    "堆石坝壳_示意": 48,
+    "坝顶_232x11m": 2,
+    "左岸接岸_示意": 423,
+    "右岸接岸_示意": 413,
+    "上游库水_示意": 747,
+    "下游河水_示意": 103,
+    "上游防浪墙_高度3.5m_长度示意": 2
+  },
+  "limitation": "Digital model consistency only; actual datum, site alignment, bed and foundations unverified."
+}

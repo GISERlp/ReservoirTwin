@@ -1,0 +1,11 @@
+{
+  "blend_reopened": true,
+  "metric": true,
+  "crest_232_by_11_m": true,
+  "upstream_wall_height_3_5_m": true,
+  "schematic_connector_marking_present": true,
+  "connector_scope": "示意材质标识，非实际工程道路，位置与结构未核",
+  "glb_mesh_names_match": true,
+  "glb_max_bounds_difference_m": 0.0,
+  "glb_materials_match": true
+}

@@ -26,7 +26,7 @@ def build_surfaces(terrain, p, mesh, terrain_group, bank_group, reservoir_group,
         return ((1-a)*(1-b)*values[j*n+i] + a*(1-b)*values[j*n+i+1] +
                 (1-a)*b*values[(j+1)*n+i] + a*b*values[(j+1)*n+i+1]) - 2202
 
-    def land_height(x, y):
+    def base_height(x, y):
         raw = dem(x, y)
         # An illustrative near-dam corridor connects the regional DSM to the
         # schematic abutments. It is not a reconstruction of submerged terrain.
@@ -40,6 +40,25 @@ def build_surfaces(terrain, p, mesh, terrain_group, bank_group, reservoir_group,
         tie = max(0.0, 1-abs(side-220)/100) * max(0.0, min(1.0, (260-abs(y))/80))
         target = max(28, min(95, raw))
         return raw * (1-tie) + target * tie
+
+    def land_height(x, y):
+        raw = base_height(x, y)
+        # Match each end of the abutment strip to the neighboring terrain,
+        # then blend back to the DSM across 120 m along the valley.
+        distance = min(abs(y + 160), abs(y - 180))
+        outside = y <= -160 or y >= 180
+        if outside and distance < 120 and abs(x) <= 220:
+            end_y = -160 if y < 0 else 180
+            outer_z = base_height(220 if x >= 0 else -220, end_y)
+            t = max(0.0, min(1.0, (abs(x)-35)/185))
+            end_z = bottom + (outer_z-bottom)*t
+            weight = 1-distance/120
+            return raw*(1-weight) + end_z*weight
+        # Omit an isolated wet depression outside the schematic upstream
+        # corridor. This local transition is illustrative terrain.
+        if x <= -220 and y <= upstream_line:
+            raw = max(raw, 1.0)
+        return raw
 
     def clip(poly, level, above):
         result = []

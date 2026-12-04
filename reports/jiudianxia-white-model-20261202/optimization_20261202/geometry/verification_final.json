@@ -1,0 +1,23 @@
+{
+  "checks": {
+    "only_downstream_mesh_changed": true,
+    "metric_and_evidence_dimensions": true,
+    "wall_no_bvh_intersections": true,
+    "glb_triangle_positions_and_materials": true,
+    "wall_material_double_sided": true,
+    "four_renders_exist": true
+  },
+  "triangle_counts": {
+    "下游坝脚岸地_示意": 6,
+    "DSM_30m_局部接岸平滑示意": 6717,
+    "上游混凝土面板_示意": 2,
+    "堆石坝壳_示意": 28,
+    "坝顶_232x11m": 2,
+    "左岸接岸_示意": 163,
+    "右岸接岸_示意": 166,
+    "上游库水_示意": 686,
+    "下游河水_示意": 215,
+    "上游防浪墙_高度3.5m_长度示意": 2
+  },
+  "details": "See geometry_checks.json for surface, contact, water and terrain comparisons. Road connector is a schematic material marking, not a verified built surface."
+}

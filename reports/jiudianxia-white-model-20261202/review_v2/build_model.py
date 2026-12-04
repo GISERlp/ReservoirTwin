@@ -104,10 +104,10 @@ def camera(name, position, target, scale):
     return obj
 
 views = [
-    ('01_reservoir_overview', (780,-930,820), (0,-115,0), 1250),
-    ('02_upstream_oblique', (210,-370,220), (0,-35,-15), 610),
-    ('03_downstream_toward_dam', (0,350,175), (0,0,-35), 550),
-    ('04_abutment_side', (270,45,230), (0,0,-35), 550),
+    ('01_reservoir_overview', (300,-900,850), (0,-140,0), 1350),
+    ('02_upstream_oblique', (50,-410,270), (0,-15,-20), 680),
+    ('03_downstream_toward_dam', (0,350,190), (0,0,-35), 620),
+    ('04_abutment_side', (290,40,310), (0,0,-35), 680),
 ]
 for name, pos, target, scale in views:
     camera(name, pos, target, scale)
@@ -124,6 +124,7 @@ for name, _, _, scale in views:
     camera_group.objects.link(label)
     label.parent = cam
     label.location = (-scale * 0.46, scale * 0.265, -5)
+    label.visible_shadow = False
     label.hide_render = name != views[0][0]
 bpy.ops.wm.save_as_mainfile(filepath=str(root / 'jiudianxia_white_model.blend'))
 for name, _, _, _ in views:

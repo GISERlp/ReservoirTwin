@@ -1,0 +1,15 @@
+{
+  "checks": {
+    "prior_meshes_unchanged": true,
+    "only_one_new_mesh": true,
+    "metric_metres": true,
+    "crest_232_by_11_m": true,
+    "wall_height_3_5_m": true,
+    "wall_base_attached_to_upstream_crest": true,
+    "wall_is_thickness_unspecified_surface": true,
+    "glb_reimport_all_10_mesh_bounds": true,
+    "four_renders_exist": true
+  },
+  "preserved_prior_checks": "../review_v3/verification.json",
+  "disclaimer": "Model alignment, wall extent and thickness remain unverified; previous geometry tests were not rerun."
+}

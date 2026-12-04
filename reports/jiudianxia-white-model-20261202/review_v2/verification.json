@@ -38,7 +38,7 @@
   },
   "water_interior_ground_protrusion": {
     "上游库水_示意": {
-      "samples": 9730,
+      "samples": 11882,
       "intrusions": 0,
       "examples": [],
       "max_height_m": 0
@@ -55,7 +55,7 @@
       "contact_points": 24,
       "dam_edge_samples": 55,
       "max_dam_gap_m": 3.578503310563974e-05,
-      "max_contact_to_abutment_m": 7.62939453125e-06,
+      "max_contact_to_abutment_m": 7.864199687901419e-06,
       "outer_ground_edge_samples": 93,
       "max_outer_ground_gap_m": 0.0,
       "status": "PASS"
@@ -64,7 +64,7 @@
       "contact_points": 24,
       "dam_edge_samples": 55,
       "max_dam_gap_m": 2.2889425963512622e-05,
-      "max_contact_to_abutment_m": 7.62939453125e-06,
+      "max_contact_to_abutment_m": 7.864199687901419e-06,
       "outer_ground_edge_samples": 93,
       "max_outer_ground_gap_m": 0.0,
       "status": "PASS"
@@ -73,8 +73,8 @@
   "water_bounds_m": {
     "上游库水_示意": [
       [
-        -260.0,
-        112.52857208251953
+        -141.97052001953125,
+        130.102294921875
       ],
       [
         -600.0,
@@ -87,7 +87,7 @@
     ],
     "下游河水_示意": [
       [
-        -44.28571319580078,
+        -44.325904846191406,
         44.28571319580078
       ],
       [

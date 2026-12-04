@@ -1,0 +1,35 @@
+{
+  "note": "The new connector is only a hypothetical planar surface marking; width in plan is illustrative, not verified as actual road width.",
+  "source_blend": "D:\\a_lp\\ReservoirTwin\\reports\\jiudianxia-white-model-20261202\\optimization_20261202\\jiudianxia_white_model.blend",
+  "new_vertices_max_distance_to_original_m": 9.226521797245368e-05,
+  "original_points_max_distance_to_new_m": 0.00018409619224257767,
+  "dam_ground_and_water_bvh_overlaps": {
+    "DSM_30m_局部接岸平滑示意": 0,
+    "上游库水_示意": 0,
+    "下游河水_示意": 0
+  },
+  "downstream_abutment_gaps": {
+    "左岸接岸_示意": {
+      "samples": 143,
+      "maximum_gap_m": 1.954450817720499e-05
+    },
+    "右岸接岸_示意": {
+      "samples": 143,
+      "maximum_gap_m": 1.0457855751155876e-05
+    }
+  },
+  "preserved_crest_to_toe_run_m": 157.5,
+  "preserved_schematic_height_m": 105,
+  "existing_horizontal_berm_widths_m": [
+    8.0,
+    8.0
+  ],
+  "connector_plan_width_m_schematic": 8.0,
+  "surface_equivalence_tolerance_m": 0.001,
+  "previous_full_verification": "D:\\a_lp\\ReservoirTwin\\reports\\jiudianxia-white-model-20261202\\optimization_20261202\\verification.json",
+  "real_road_location_grade_and_connectivity": "NOT_VERIFIED",
+  "glb_reimport_meshes": 10,
+  "glb_mesh_names_match": true,
+  "glb_maximum_bounds_delta_m": 0.0,
+  "glb_downstream_material_slots": 2
+}

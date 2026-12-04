@@ -1,0 +1,43 @@
+{
+  "checks": {
+    "road_single_shared_edge_component": true,
+    "both_shoulders_fully_share_shell_edges": true,
+    "both_open_ends_join_abutments": true,
+    "width_approximately_eight_metres": true,
+    "cross_sections_level": true,
+    "successive_sections_share_road_faces": true,
+    "continuous_descent": true,
+    "three_alternating_traverses": true,
+    "road_triangles_positive_area": true,
+    "no_stacked_or_duplicate_road_triangles_on_shell": true
+  },
+  "road_faces": 224,
+  "section_count": 113,
+  "section_width_range_m": [
+    7.999993331386526,
+    8.000004971668478
+  ],
+  "max_crossfall": 0.0,
+  "three_traverses_signed_x_m": [
+    -154.07127380371094,
+    109.16671752929688,
+    -106.90544509887695
+  ],
+  "centre_elevation_span_m": 36.74999809265137,
+  "model_longitudinal_grade_range": [
+    0.09346401851816064,
+    0.09354072541795005
+  ],
+  "boundary_edges": 226,
+  "unjoined_shoulder_edges": 0,
+  "terminal_cap_gap_m": [
+    1.9073486328125e-06,
+    3.814697265625e-06
+  ],
+  "overlapping_triangles": 0,
+  "maximum_xy_overlap_m2": 0.0,
+  "xy_overlap_tolerance_m2": 2e-05,
+  "min_road_triangle_xy_area_m2": 2.7669782465236494,
+  "scope": "Visible model geometry. Coordinates, turn positions and gradients are schematic.",
+  "passed": true
+}

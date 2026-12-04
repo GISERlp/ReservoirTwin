@@ -1,0 +1,47 @@
+{
+  "checks": {
+    "all_10_meshes_unchanged": true,
+    "metric_units": true,
+    "evidence_dimensions": true,
+    "wall_bvh_no_penetrations": true,
+    "glb_triangles_and_materials_match": true,
+    "wall_material_double_sided": true,
+    "four_pngs_exist": true
+  },
+  "wall_bvh_overlap_triangle_pairs": {
+    "下游坝脚岸地_示意": 0,
+    "DSM_30m_局部接岸平滑示意": 0,
+    "上游混凝土面板_示意": 0,
+    "堆石坝壳_示意": 0,
+    "坝顶_232x11m": 0,
+    "左岸接岸_示意": 0,
+    "右岸接岸_示意": 0,
+    "上游库水_示意": 0,
+    "下游河水_示意": 0
+  },
+  "glb_triangles_source": {
+    "下游坝脚岸地_示意": 6,
+    "DSM_30m_局部接岸平滑示意": 6717,
+    "上游混凝土面板_示意": 2,
+    "堆石坝壳_示意": 10,
+    "坝顶_232x11m": 2,
+    "左岸接岸_示意": 163,
+    "右岸接岸_示意": 166,
+    "上游库水_示意": 686,
+    "下游河水_示意": 215,
+    "上游防浪墙_高度3.5m_长度示意": 2
+  },
+  "glb_triangles_imported": {
+    "下游坝脚岸地_示意": 6,
+    "DSM_30m_局部接岸平滑示意": 6717,
+    "上游混凝土面板_示意": 2,
+    "堆石坝壳_示意": 10,
+    "坝顶_232x11m": 2,
+    "左岸接岸_示意": 163,
+    "右岸接岸_示意": 166,
+    "上游库水_示意": 686,
+    "下游河水_示意": 215,
+    "上游防浪墙_高度3.5m_长度示意": 2
+  },
+  "limits": "Numerical comparison checks model data, not accuracy against the site. Zero-thickness wall extent and all alignment remain schematic."
+}
