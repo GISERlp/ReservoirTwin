@@ -28,6 +28,9 @@ npm-debug.log*
 .vite/
 .vitest/
 coverage/
+# Local retired process files staging area (never commit)
+rubish/
+rubbish/
 
 # Test transient caches (keep curated stage evidence under reports/)
 frontend/test-results/

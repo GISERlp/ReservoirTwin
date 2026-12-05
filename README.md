@@ -2,7 +2,7 @@
 
 黄河上游智慧水库数字孪生平台（ReservoirTwin）及其独立公共组件库（TwinUI）。
 
-> **当前阶段**：P3 — 动效与切换验证（分支 `codex/p3-motion`，P2 基线 `bab8c0b`）。遵循“先公共 UI、大屏布局框架与双层业务交互，后三维双引擎与真实数据接入”的工程路线，当前不包含后端服务、水动力计算、真实设备控制或生产视频流，全部占位示例均显式标注 `DEMO` 或 `— / 待接入`。
+> **当前阶段**：统一开发分支 `dev`（P0–P2 已验收，P3 动效与切换验证已完成待人工 Gate，并已落地黄河上游 OpenLayers 流域工作台、Three.js 虚拟枢纽与九甸峡 Copernicus DSM 地形试点）。遵循“先公共 UI、大屏布局框架与双层业务交互，后三维双引擎与真实数据接入”的工程路线，当前尚未包含后端服务、水动力计算、真实设备控制或生产视频流，全部占位或缺失实测均显式标注 `DEMO` 或 `— / 待接入`。
 
 ## 设计体系（双系列完全隔离）
 
@@ -29,7 +29,7 @@ ReservoirTwin/
 ├── README.md
 ├── docs/                           # 后续后端架构、真实数据融合与 Codex 交付指南
 ├── ReservoirTwin_Handoff_20261130/ # 原始需求与设计交接资料（只读基准）
-├── reports/                        # 分阶段验收报告、许可证审计与实拍截图证据（p0..p2）
+├── reports/                        # 分阶段验收报告、许可证审计与实拍截图证据（p0..p3、流域与模型试点）
 └── frontend/                       # Vue 3 + TypeScript + Vite 前端工程
     ├── src/
     │   ├── app/router/             # 两条正式业务主路由 + dev-only Studio 路由
@@ -72,7 +72,7 @@ npm run test:smoke:p3        # P3 动效、切换、性能与录像验收（先�
 - [x] **P1 / P1.1**：13 款工业顶栏与 UI-01–UI-12 全套 Industrial HUD 公共组件与动效库
 - [x] **P1.2A / P1.3**：独立 Scientific Pro 科研系列与 Studio 双系列开发者中心（网站白色控件与主题解耦）
 - [x] **P2**：双层正式业务大屏、状态恢复与场景占位（2026-12-02 人工验收通过）
-- [ ] **P3**：M01–M08 动效实验室、切换与性能验证（待人工 Gate，见 [P3 验收报告](reports/p3/P3_STAGE_REPORT.md)）
-- [ ] **P4**：Cesium / Three.js 双引擎适配器与 SceneHost
+- [ ] **P3**：M01–M08 动效实验室、切换与性能验证（开发与自动化验证已完成，待人工 Gate 确认，见 [P3 验收报告](reports/p3/P3_STAGE_REPORT.md)）
+- [ ] **P4**：Cesium / Three.js 双引擎适配器与统一 `SceneHost`（前置试点已完成：OpenLayers 黄河上游、Cesium 洮河、Three.js 虚拟枢纽与九甸峡 DSM 地形试点；待收拢统一）
 - [ ] **P5**：双引擎集成与联调 QA 验收
 - [ ] **P6**：甲方真实数据、视频与三维模型接入（需另立授权与指令）
