@@ -1,0 +1,79 @@
+[
+  {
+    "asset": "rock_face",
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/rock_face",
+    "files": {
+      "nor_gl": {
+        "out": "rock_face_nor.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_nor_gl_1k.jpg",
+        "md5": "0d244b69a346db78f06c7b76510bb640"
+      },
+      "arm_src": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_arm_1k.jpg",
+        "md5": "c50427671b20794a93864f0602fbbd32"
+      },
+      "disp_src": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_disp_1k.jpg",
+        "md5": "d62dbfc8ac05ec72c2b66f862028c03c"
+      },
+      "packed_arh": {
+        "out": "rock_face_arh.jpg",
+        "channels": "R=AO, G=Roughness, B=Height/Displacement"
+      }
+    }
+  },
+  {
+    "asset": "rocky_terrain",
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/rocky_terrain",
+    "files": {
+      "nor_gl": {
+        "out": "rocky_terrain_nor.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain/rocky_terrain_nor_gl_1k.jpg",
+        "md5": "4d42a558317f1d52c9080c73372d125a"
+      },
+      "arm_src": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain/rocky_terrain_arm_1k.jpg",
+        "md5": "71489b39bfbcf2cad431ce563a2f4e71"
+      },
+      "disp_src": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rocky_terrain/rocky_terrain_disp_1k.jpg",
+        "md5": "c1e7a5330d7ecfa18c22b9c88f698786"
+      },
+      "packed_arh": {
+        "out": "rocky_terrain_arh.jpg",
+        "channels": "R=AO, G=Roughness, B=Height/Displacement"
+      }
+    }
+  },
+  {
+    "asset": "aerial_grass_rock",
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/aerial_grass_rock",
+    "files": {
+      "diffuse": {
+        "out": "aerial_grass_rock.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_diff_1k.jpg",
+        "md5": "e920ce36afd0abff000b8366d3d768d3"
+      },
+      "nor_gl": {
+        "out": "aerial_grass_rock_nor.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_nor_gl_1k.jpg",
+        "md5": "c8aa4c4f09b113cc7edef89ddeaccad9"
+      },
+      "arm_src": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_arm_1k.jpg",
+        "md5": "1f37fdb9b46b7fe34932ed9aa77df0bf"
+      },
+      "disp_src": {
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/aerial_grass_rock/aerial_grass_rock_disp_1k.jpg",
+        "md5": "1c94b490268e4fca333e3d8d4afac033"
+      },
+      "packed_arh": {
+        "out": "aerial_grass_rock_arh.jpg",
+        "channels": "R=AO, G=Roughness, B=Height/Displacement"
+      }
+    }
+  }
+]

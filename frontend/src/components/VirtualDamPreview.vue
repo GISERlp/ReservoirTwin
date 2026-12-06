@@ -4,6 +4,7 @@ import { TwinButton, TwinFloatingInfoCard, TwinStatusTag, type TwinInfoRow } fro
 import { mountVirtualDam, type DamCamera, type DamPartAnchor, type DamWeather } from '@/engines/three/virtualDam'
 import { damParts, type DamPart } from '@/engines/three/virtualDamParts'
 import { loadReservoirTerrain, type ReservoirTerrain } from '@/engines/three/reservoirTerrain'
+import { jiudianxiaDemParts, type JiudianxiaDemInstance } from '@/engines/three/jiudianxiaDemScene'
 
 const props = withDefaults(defineProps<{
   title?: string
@@ -12,11 +13,13 @@ const props = withDefaults(defineProps<{
   weather: DamWeather
   cameraRequest: { view: DamCamera; partId?: string }
   terrainSite?: string
+  realDemModel?: boolean
   leftRailOpen?: boolean
   rightRailOpen?: boolean
 }>(), {
   title: '峡谷水库 · 虚拟调度',
   selectedPartId: null,
+  realDemModel: false,
 })
 const emit = defineEmits<{
   ready: [ready: boolean]
@@ -27,16 +30,17 @@ const host = ref<HTMLDivElement>()
 const available = ref<HTMLDivElement>()
 const popover = ref<HTMLElement>()
 const phase = ref<'loading' | 'ready' | 'error'>('loading')
-const terrainMode = ref<'procedural' | 'dsm'>('procedural')
+const terrainMode = ref<'procedural' | 'dsm' | 'real-dem'>('procedural')
 const terrainState = ref<'loading' | 'ready' | 'error'>('ready')
 const anchor = shallowRef<DamPartAnchor | null>(null)
+const activeCatalog = computed(() => (props.realDemModel ? jiudianxiaDemParts : damParts))
 const part = computed(() => anchor.value?.id === props.selectedPartId
-  ? damParts.find((entry) => entry.id === props.selectedPartId) : undefined)
+  ? activeCatalog.value.find((entry) => entry.id === props.selectedPartId) : undefined)
 const infoRows = computed<TwinInfoRow[]>(() => {
   const gate = part.value?.gateIndex
   return gate === undefined ? [] : [{ label: '闸门状态', value: props.gateStates[gate] ? '开启 · 放水动画' : '关闭' }]
 })
-let instance: ReturnType<typeof mountVirtualDam> | undefined
+let instance: ReturnType<typeof mountVirtualDam> | JiudianxiaDemInstance | undefined
 let terrainRequest: AbortController | undefined
 const availableSize = shallowRef({ x: 0, y: 0, width: 0, height: 0, stageWidth: 0, stageHeight: 0 })
 const popoverSize = shallowRef({ width: 276, height: 128 })
@@ -74,7 +78,7 @@ async function load() {
   instance = undefined
   phase.value = 'loading'
   terrainMode.value = 'procedural'
-  terrainState.value = props.terrainSite ? 'loading' : 'ready'
+  terrainState.value = props.realDemModel || props.terrainSite ? 'loading' : 'ready'
   anchor.value = null
   emit('ready', false)
   function fail() {
@@ -82,8 +86,40 @@ async function load() {
     anchor.value = null
     emit('ready', false)
   }
+  if (props.realDemModel) {
+    try {
+      const { mountJiudianxiaDemScene } = await import('@/engines/three/jiudianxiaDemScene')
+      if (request.signal.aborted) return
+      const demScene = mountJiudianxiaDemScene(
+        container,
+        fail,
+        (selection) => emit('part-select', selection),
+        (next) => { anchor.value = next },
+      )
+      instance = demScene
+      updateGates(props.gateStates)
+      demScene.setWeather(props.weather)
+      await demScene.ready
+      if (request.signal.aborted) {
+        demScene.dispose()
+        return
+      }
+      applyCamera(props.cameraRequest)
+      demScene.selectPart(props.selectedPartId)
+      terrainMode.value = 'real-dem'
+      terrainState.value = 'ready'
+      phase.value = 'ready'
+      emit('ready', true)
+      return
+    } catch {
+      if (request.signal.aborted) return
+      instance?.dispose()
+      instance = undefined
+      terrainState.value = 'error'
+    }
+  }
   let dsm: ReservoirTerrain | undefined
-  if (props.terrainSite) {
+  if (!props.realDemModel && props.terrainSite) {
     try {
       dsm = await loadReservoirTerrain(props.terrainSite, request.signal)
     } catch {
@@ -119,7 +155,7 @@ function updateGates(states: readonly boolean[]) {
   states.forEach((open, index) => instance?.setGate(index, open))
 }
 onMounted(load)
-watch(() => props.terrainSite, load)
+watch(() => [props.terrainSite, props.realDemModel], load)
 watch(() => props.gateStates, updateGates)
 watch(() => props.weather, (weather) => instance?.setWeather(weather))
 watch(() => props.cameraRequest, applyCamera)
@@ -163,19 +199,23 @@ onBeforeUnmount(() => { terrainRequest?.abort(); instance?.dispose(); instance =
       </div>
     </template>
     <div v-if="phase !== 'ready'" class="virtual-dam__hud">
-      <div v-if="phase === 'loading'" role="status">{{ terrainSite ? '正在加载九甸峡 DSM 地形' : '正在加载三维' }}</div>
+      <div v-if="phase === 'loading'" role="status">{{ realDemModel ? '正在加载九甸峡 1:1 实景 DEM 枢纽' : terrainSite ? '正在加载九甸峡 DSM 地形' : '正在加载三维' }}</div>
       <div v-else class="virtual-dam__error">
         <span role="alert">三维场景需要 WebGL2。</span>
         <TwinButton size="sm" @click="load">重试</TwinButton>
       </div>
     </div>
-    <div v-else-if="terrainSite" class="virtual-dam__terrain-notice" role="status">
-      <template v-if="terrainMode === 'dsm'">
+    <div v-else-if="realDemModel || terrainSite" class="virtual-dam__terrain-notice" role="status">
+      <template v-if="terrainMode === 'real-dem'">
+        <TwinStatusTag status="demo" label="1:1 实景 DEM 枢纽" compact />
+        <span>FABDEM v1-2 + Sentinel-2 10 m · 面板堆石坝 · 左岸泄洪洞 · 引洮取水塔与 300 MW 厂房</span>
+      </template>
+      <template v-else-if="terrainMode === 'dsm'">
         <TwinStatusTag status="demo" label="DSM 地形试点" compact />
         <span>约 30 米 · 设施与水面示意</span>
       </template>
       <template v-else>
-        <span>DSM 地形未加载，已回退到示意地形</span>
+        <span>{{ realDemModel ? '1:1 实景模型未加载，已回退到示意场景' : 'DSM 地形未加载，已回退到示意地形' }}</span>
         <TwinButton size="sm" aria-label="重试试点地形" @click="load">重试</TwinButton>
       </template>
     </div>

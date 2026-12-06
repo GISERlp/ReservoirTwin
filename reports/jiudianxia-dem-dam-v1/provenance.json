@@ -1,0 +1,135 @@
+{
+  "utm_crs": "EPSG:32648",
+  "utm_bounds": [
+    391230.0,
+    3862950.0,
+    395630.0,
+    3867350.0
+  ],
+  "utm_center": [
+    393430.0,
+    3865150.0
+  ],
+  "sources": {
+    "copernicus_glo30": {
+      "file": "jiudianxia_copernicus_glo30.tif",
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N34_00_E103_00_DEM/Copernicus_DSM_COG_10_N34_00_E103_00_DEM.tif",
+      "crs": "EPSG:4326",
+      "shape": [
+        1,
+        200,
+        231
+      ],
+      "res": [
+        0.0002777777777777778,
+        0.0002777777777777778
+      ],
+      "sha256": "e7b78a737f5a7b1c66bf9a07174649e33b778bba629ed114f7a9b56aa2fd2763",
+      "license": "Copernicus WorldDEM-30 (EU / ESA / DLR / Airbus)",
+      "vertical_datum": "EGM2008"
+    },
+    "fabdem_v12": {
+      "file": "jiudianxia_fabdem_v12.tif",
+      "url": "https://huggingface.co/buckets/links-ads/fabdem/resolve/tiles/N30E100-N40E110_FABDEM_V1-2/N34E103_FABDEM_V1-2.tif",
+      "crs": "EPSG:4326",
+      "shape": [
+        1,
+        200,
+        231
+      ],
+      "res": [
+        0.0002777777777777778,
+        0.0002777777777777778
+      ],
+      "sha256": "bc801577753c54fbc8ce41df02cf3d53ce055d327d889f793a3b05e4f6def379",
+      "license": "CC BY-NC-SA 4.0 / University of Bristol FABDEM V1-2 (research/non-commercial local evaluation)",
+      "vertical_datum": "EGM2008"
+    },
+    "sentinel2_l2a": {
+      "id": "S2A_48SUD_20260813_0_L2A",
+      "datetime": "2026-08-13T03:58:53.985000Z",
+      "cloud_cover": 0.002465,
+      "license": "Copernicus Sentinel-2 L2A Open Data (EU / ESA)",
+      "assets": {
+        "visual": {
+          "file": "jiudianxia_s2_visual.tif",
+          "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/S/UD/2026/8/S2A_48SUD_20260813_0_L2A/TCI.tif",
+          "crs": "EPSG:32648",
+          "shape": [
+            3,
+            440,
+            440
+          ],
+          "res": [
+            10.0,
+            10.0
+          ],
+          "sha256": "7528fce544916832580e60417c8506d78e04269b51fffc33c4e210152dffb116"
+        },
+        "red": {
+          "file": "jiudianxia_s2_red.tif",
+          "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/S/UD/2026/8/S2A_48SUD_20260813_0_L2A/B04.tif",
+          "crs": "EPSG:32648",
+          "shape": [
+            1,
+            440,
+            440
+          ],
+          "res": [
+            10.0,
+            10.0
+          ],
+          "sha256": "1b31b00cb69ce372b52ea23b4537dea3661858a6494ecbbc0ba2251e2847efa5"
+        },
+        "green": {
+          "file": "jiudianxia_s2_green.tif",
+          "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/S/UD/2026/8/S2A_48SUD_20260813_0_L2A/B03.tif",
+          "crs": "EPSG:32648",
+          "shape": [
+            1,
+            440,
+            440
+          ],
+          "res": [
+            10.0,
+            10.0
+          ],
+          "sha256": "fc5ca832ef0841189c52122303edccdd57d58b333fb751d5007fc4cd2bf6eda8"
+        },
+        "blue": {
+          "file": "jiudianxia_s2_blue.tif",
+          "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/S/UD/2026/8/S2A_48SUD_20260813_0_L2A/B02.tif",
+          "crs": "EPSG:32648",
+          "shape": [
+            1,
+            440,
+            440
+          ],
+          "res": [
+            10.0,
+            10.0
+          ],
+          "sha256": "07d698c9ef6d874fefae2079f710ddba09c6632e8be871bad420e2e5ad533f8d"
+        },
+        "nir": {
+          "file": "jiudianxia_s2_nir.tif",
+          "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/S/UD/2026/8/S2A_48SUD_20260813_0_L2A/B08.tif",
+          "crs": "EPSG:32648",
+          "shape": [
+            1,
+            440,
+            440
+          ],
+          "res": [
+            10.0,
+            10.0
+          ],
+          "sha256": "6a86c74bcc680196bb9e09184d5d3bf8ac5898c44b2cd8e6209b090a09e6a76c"
+        }
+      }
+    },
+    "osm": {
+      "status": "UNAVAILABLE"
+    }
+  }
+}

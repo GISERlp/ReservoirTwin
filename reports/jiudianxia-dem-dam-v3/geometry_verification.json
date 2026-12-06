@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "version": 3,
+  "glbPath": "frontend\\public\\models\\jiudianxia-dem-v3.glb",
+  "glbBytes": 7769800,
+  "meshCount": 54,
+  "terrainVertices": 100489,
+  "terrainPolygons": 99856,
+  "heroCliffOutcrops": 34,
+  "heroCliffPolygons": 10880,
+  "foliageCount": 10000,
+  "renders": [
+    "01_v3_downstream_cliffs_hero.png",
+    "02_v3_upstream_canyon_cliffs.png",
+    "03_v3_wide_eroded_mountains.png"
+  ]
+}

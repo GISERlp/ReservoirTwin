@@ -9,6 +9,7 @@ import { taoheFacilities } from '@/data/taoheFacilities'
 import type { BasinMarker, ImageryStatus, mountUpperYellowMap } from '@/engines/openlayers/upperYellowMap'
 import type { DamCamera, DamWeather } from '@/engines/three/virtualDam'
 import { damParts, virtualGateCount, type DamPart } from '@/engines/three/virtualDamParts'
+import { jiudianxiaDemGateCount, jiudianxiaDemParts } from '@/engines/three/jiudianxiaDemScene'
 
 const props = withDefaults(defineProps<{ model?: boolean }>(), { model: false })
 const VirtualDam = defineAsyncComponent(() => import('@/components/VirtualDamPreview.vue'))
@@ -47,17 +48,44 @@ const cameraViews = [
   { id: 'reservoir', label: '库区定位', icon: MapPin },
   { id: 'river', label: '下游定位', icon: ChevronsRight },
 ] as const
-const facilityOrder = new Map(['chute-1', 'gate-1', 'intake-tower', 'service-house', 'river-gauge-station', 'environmental-outlet']
+const facilityOrder = new Map(['spillway-tunnels', 'spillway-chute', 'dam-crest', 'rockfill-slope', 'powerhouse', 'intake-yintao', 'intake-tower', 'chute-1', 'gate-1', 'service-house', 'river-gauge', 'river-gauge-station', 'environmental-outlet']
   .map((id, index) => [id, index]))
-const facilityIcons = new Map([['service-house', Building2], ['river-gauge-station', Gauge], ['environmental-outlet', Droplets]])
-const facilities = damParts.map((part) => ({
-  ...part,
-  icon: part.gateIndex !== undefined ? PanelTopClose : part.id.startsWith('chute-') ? Waves
-    : facilityIcons.get(part.id) ?? Landmark,
-  searchText: [part.name, part.category, part.gateIndex !== undefined ? '闸门 开关' : '',
-    part.id.startsWith('chute-') ? '溢洪道' : ''].join(' '),
-})).sort((first, second) => (facilityOrder.get(first.id) ?? damParts.length) - (facilityOrder.get(second.id) ?? damParts.length))
-const matchingFacilities = computed(() => facilities.filter((facility) => facility.searchText.includes(facilityFilter.value.trim())))
+const facilityIcons = new Map([['service-house', Building2], ['powerhouse', Building2], ['river-gauge', Gauge], ['river-gauge-station', Gauge], ['environmental-outlet', Droplets]])
+const activeId = computed(() => String(props.model ? route.params.reservoirId ?? '' : route.query.facility ?? ''))
+const active = computed(() => sites.value.find((s) => s.id === activeId.value) ?? (!activeId.value ? sites.value[0] : undefined))
+const supportsTerrainPilot = computed(() => props.model && active.value?.id === 'jiudianxia')
+const terrainSelection = computed<'procedural' | 'dsm' | 'real-dem'>(() => {
+  if (!supportsTerrainPilot.value) return 'procedural'
+  if (route.query.terrain === 'real-dem') return 'real-dem'
+  if (route.query.terrain === 'dsm') return 'dsm'
+  return 'procedural'
+})
+const terrainPilotSelected = computed(() => terrainSelection.value === 'dsm')
+const realDemSelected = computed(() => terrainSelection.value === 'real-dem')
+const terrainOptions = [
+  { value: 'procedural', label: '示意地形' },
+  { value: 'dsm', label: 'DSM 地形试点' },
+  { value: 'real-dem', label: '1:1 实景大坝' },
+]
+function setTerrainMode(mode: string) {
+  if (!supportsTerrainPilot.value) return
+  const nextTerrain = mode === 'real-dem' || mode === 'dsm' ? mode : undefined
+  selectedPartId.value = null
+  void router.replace({ query: { ...route.query, terrain: nextTerrain } })
+}
+const activeGateCount = computed(() => (realDemSelected.value ? jiudianxiaDemGateCount : virtualGateCount))
+const visibleGateStates = computed(() => gateStates.value.slice(0, activeGateCount.value))
+const facilities = computed(() => {
+  const source = realDemSelected.value ? jiudianxiaDemParts : damParts
+  return source.map((part) => ({
+    ...part,
+    icon: part.gateIndex !== undefined ? PanelTopClose : part.id.startsWith('chute-') || part.id === 'spillway-chute' || part.id === 'spillway-tunnels' ? Waves
+      : facilityIcons.get(part.id) ?? Landmark,
+    searchText: [part.name, part.category, part.gateIndex !== undefined ? '闸门 开关' : '',
+      part.id.startsWith('chute-') || part.id === 'spillway-chute' || part.id === 'spillway-tunnels' ? '溢洪道 泄洪洞 放空洞' : ''].join(' '),
+  })).sort((first, second) => (facilityOrder.get(first.id) ?? source.length) - (facilityOrder.get(second.id) ?? source.length))
+})
+const matchingFacilities = computed(() => facilities.value.filter((facility) => facility.searchText.includes(facilityFilter.value.trim())))
 const weather = ref<DamWeather>('sunny')
 const weatherOptions = [
   { value: 'sunny', label: '晴天' },
@@ -73,7 +101,8 @@ function selectPart(id: string | null) {
   }
 }
 function locatePart(part: DamPart) {
-  const view = part.id === 'river-gauge-station' || part.id === 'environmental-outlet' ? 'river' : 'dam'
+  const view = part.id === 'river-gauge-station' || part.id === 'river-gauge' || part.id === 'environmental-outlet' || part.id === 'powerhouse' || part.id === 'stilling-basin' || part.id === 'spillway-tunnels' ? 'river'
+    : part.id === 'intake-tower' || part.id === 'intake-yintao' || part.id === 'upstream-face' ? 'reservoir' : 'dam'
   selectPart(part.id)
   cameraRequest.value = { view, partId: part.id }
 }
@@ -85,15 +114,6 @@ function toggleGate(index: number) {
 }
 function closeGates() {
   gateStates.value = gateStates.value.map(() => false)
-}
-const activeId = computed(() => String(props.model ? route.params.reservoirId ?? '' : route.query.facility ?? ''))
-const active = computed(() => sites.value.find((s) => s.id === activeId.value) ?? (!activeId.value ? sites.value[0] : undefined))
-const supportsTerrainPilot = computed(() => props.model && active.value?.id === 'jiudianxia')
-const terrainPilotSelected = computed(() => supportsTerrainPilot.value && route.query.terrain === 'dsm')
-const terrainOptions = [{ value: 'procedural', label: '示意地形' }, { value: 'dsm', label: 'DSM 地形试点' }]
-function setTerrainMode(mode: string) {
-  if (!supportsTerrainPilot.value) return
-  void router.replace({ query: { ...route.query, terrain: mode === 'dsm' ? 'dsm' : undefined } })
 }
 const showHeaderWeather = computed(() => props.model && !compact.value && !!active.value)
 const details = computed(() => taoheFacilities.find((f) => f.id === active.value?.id))
@@ -291,20 +311,20 @@ onBeforeUnmount(() => {
                 :disabled="!damReady" @click="weather = option.value">{{ option.label }}</TwinButton>
             </div>
             <TwinSegmented v-if="supportsTerrainPilot" class="upper-terrain-switch" data-testid="virtual-terrain-switch"
-              :options="terrainOptions" :model-value="terrainPilotSelected ? 'dsm' : 'procedural'" size="sm"
+              :options="terrainOptions" :model-value="terrainSelection" size="sm"
               aria-label="地形切换" @update:model-value="setTerrainMode" />
           </TwinPanel>
           <TwinPanel title="闸门控制" status="demo" status-label="演示" frame-style="P04"
             role="region" aria-label="演示闸门控制" data-testid="virtual-gate-panel">
             <div class="upper-gate-controls" role="group" aria-label="逐孔启闭">
-              <TwinButton v-for="(open, index) in gateStates" :key="index" size="sm" variant="wireframe" block
+              <TwinButton v-for="(open, index) in visibleGateStates" :key="index" size="sm" variant="wireframe" block
                 :data-testid="`virtual-gate-${index + 1}`" :aria-label="`${index + 1} 号闸门`" :aria-pressed="open"
                 :selected="open" :disabled="!damReady" @click="toggleGate(index)">
                 <span>{{ index + 1 }} 号闸</span><small :class="{ 'gate-open': open }">{{ open ? '开启 · 放水动画' : '关闭' }}</small>
               </TwinButton>
             </div>
             <TwinButton class="upper-close-gates" size="sm" variant="wireframe" block
-              :disabled="!damReady || !gateStates.some(Boolean)" @click="closeGates">全关</TwinButton>
+              :disabled="!damReady || !visibleGateStates.some(Boolean)" @click="closeGates">全关</TwinButton>
           </TwinPanel>
         </div>
       </template>
@@ -312,9 +332,10 @@ onBeforeUnmount(() => {
       <template #scene>
         <div class="upper-stage" aria-label="流域与枢纽场景">
         <template v-if="model">
-          <VirtualDam v-if="active" :key="active.id" :title="active.name + ' · 虚拟枢纽'" :selected-part-id="selectedPartId"
-            :gate-states="gateStates" :weather="weather" :camera-request="cameraRequest" :left-rail-open="!leftCollapsed" :right-rail-open="!rightCollapsed"
+          <VirtualDam v-if="active" :key="active.id" :title="active.name + (realDemSelected ? ' · 1:1 实景 DEM 枢纽' : ' · 虚拟枢纽')" :selected-part-id="selectedPartId"
+            :gate-states="visibleGateStates" :weather="weather" :camera-request="cameraRequest" :left-rail-open="!leftCollapsed" :right-rail-open="!rightCollapsed"
             :terrain-site="terrainPilotSelected ? active.id : undefined"
+            :real-dem-model="realDemSelected"
             @ready="damReady = $event" @part-select="selectPart($event?.id ?? null)" />
           <p v-else class="upper-stage-message" role="status">{{ catalogState === 'loading' ? '正在读取设施信息' : '当前目录没有该设施' }}</p>
         </template>
@@ -357,6 +378,9 @@ onBeforeUnmount(() => {
             <p class="muted">{{ active.bounds ? '资料范围中心 · ' : '' }}{{ active.longitude.toFixed(3) }}°E · {{ active.latitude.toFixed(3) }}°N</p>
             <RouterLink v-if="!model" class="upper-action" data-testid="upper-enter-dam" :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { scene: 'virtual' } }">
               <Box :size="16" />进入三维演示<ChevronRight :size="15" />
+            </RouterLink>
+            <RouterLink v-if="!model && active.id === 'jiudianxia'" class="upper-action upper-action--real-dem" data-testid="upper-enter-real-dem" :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { scene: 'virtual', terrain: 'real-dem' } }">
+              <Layers :size="16" />进入 1:1 实景 DEM 大坝<ChevronRight :size="15" />
             </RouterLink>
           </template>
           <p v-else-if="section === 'facility'">请从地图或目录选择一座水库。</p>
@@ -456,6 +480,7 @@ onBeforeUnmount(() => {
 .upper-gate-controls .gate-open { color: #8afaed; }
 .upper-close-gates { margin-top: 7px; height: 34px; }
 .upper-action { display: flex; align-items: center; gap: 7px; padding: 8px; border: 1px solid #4e9eae; border-radius: 5px; background: #15506a; color: #d7fbff; text-decoration: none; font-weight: 650; font-size: .86rem; }
+.upper-action--real-dem { margin-top: 7px; border-color: var(--twin-color-accent); background: rgba(var(--twin-color-accent-rgb), .18); }
 .upper-action svg:last-child { margin-left: auto; }
 .upper-sources { padding-left: 18px; font-size: .83rem; line-height: 1.8; } .upper-sources a { color: #a3e6ff; }
 .upper-scene-heading { position: absolute; top: calc(var(--twin-header-height) + 20px); left: 50%; transform: translateX(-50%); display: grid; gap: 4px; justify-items: center; padding: 6px 14px; border-radius: 6px; background: #071829ba; letter-spacing: .12em; pointer-events: none; text-align: center; }

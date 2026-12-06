@@ -38,6 +38,9 @@ frontend/playwright-report/
 frontend/blob-report/
 
 # Large models, GIS raw tiles, raw videos (never commit raw proprietary assets)
+*.blend
+*.blend1
+*.npz
 *.glb
 *.gltf
 *.fbx

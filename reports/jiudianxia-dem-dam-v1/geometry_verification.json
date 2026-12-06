@@ -1,0 +1,47 @@
+{
+  "status": "PASS",
+  "glbPath": "frontend\\public\\models\\jiudianxia-dem-v1.glb",
+  "glbBytes": 2958020,
+  "meshCount": 19,
+  "nodeNames": [
+    "Terrain_FABDEM",
+    "Part__dam-crest",
+    "Part__wave-wall",
+    "Part__upstream-face",
+    "Part__rockfill-slope",
+    "Part__z-berm-road",
+    "Part__spillway-chute",
+    "Part__stilling-basin",
+    "Part__powerhouse_glass",
+    "Part__powerhouse",
+    "Part__intake-tower",
+    "Part__service-house_glass",
+    "Part__service-house",
+    "Part__river-gauge",
+    "Gate__1",
+    "Gate__2",
+    "Gate__3",
+    "Water_Upstream",
+    "Water_Downstream"
+  ],
+  "terrainVertices": 40401,
+  "terrainPolygons": 40000,
+  "renders": [
+    "01_downstream_dam_hero.png",
+    "02_upstream_reservoir_oblique.png",
+    "03_left_spillway_closeup.png",
+    "04_right_powerhouse_and_berms.png",
+    "05_wide_canyon_overview.png"
+  ],
+  "anchor": {
+    "easting": 393385.0,
+    "northing": 3865242.0,
+    "datum_z_egm2008_m": 2110.0
+  },
+  "elevationsLocalM": {
+    "wave_wall_top": 100.0,
+    "dam_crest": 96.5,
+    "display_pool_level": 84.0,
+    "downstream_tailwater": 0.0
+  }
+}

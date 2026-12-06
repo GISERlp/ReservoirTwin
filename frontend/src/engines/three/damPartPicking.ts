@@ -15,8 +15,9 @@ export function mountDamPartPicking(
   occluders: readonly THREE.Object3D[],
   onSelect?: (part: DamPart | null) => void,
   onAnchor?: (anchor: DamPartAnchor | null) => void,
+  catalog: readonly DamPart[] = damParts,
 ) {
-  const registry = new Map(damParts.map((part) => [part.id, part]))
+  const registry = new Map(catalog.map((part) => [part.id, part]))
   const surfaces: THREE.Mesh[] = []
   const meshesByPart = new Map<string, THREE.Mesh[]>()
   model.traverse((obj) => {

@@ -1,0 +1,217 @@
+{
+  "version": 3,
+  "siteId": "jiudianxia",
+  "modelUrl": "models/jiudianxia-dem-v3.glb",
+  "waterDataUrl": "reservoir-terrain/jiudianxia-dem-v3-water-data.png",
+  "geoSplatUrl": "reservoir-terrain/jiudianxia-dem-v3-geo-splat.png",
+  "foliageBinUrl": "reservoir-terrain/jiudianxia-dem-v3-foliage.bin",
+  "foliageCount": 10000,
+  "domainHalfExtentM": 1800.0,
+  "coordinateSystem": {
+    "crs": "EPSG:32648",
+    "verticalDatum": "EGM2008",
+    "originUtm": {
+      "easting": 393385.0,
+      "northing": 3865242.0,
+      "datum_z_egm2008_m": 2110.0
+    },
+    "originWgs84": {
+      "lon": 103.83275,
+      "lat": 34.92403
+    },
+    "downstreamAzimuthDeg": 0.61,
+    "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
+    "scaleMetersPerUnit": 1.0
+  },
+  "elevationsLocalM": {
+    "wave_wall_top": 100.0,
+    "dam_crest": 96.5,
+    "display_pool_level": 84.0,
+    "downstream_tailwater": 0.0
+  },
+  "elevationsEgm2008M": {
+    "wave_wall_top": 2210.0,
+    "dam_crest": 2206.5,
+    "normal_storage_level_engineering": 2202.0,
+    "display_pool_level": 2194.0,
+    "downstream_tailwater": 2110.0
+  },
+  "gates": [
+    {
+      "index": 0,
+      "id": "gate-1",
+      "nodeName": "Gate__1",
+      "name": "1 号泄洪洞出口闸门",
+      "portalBlender": [
+        -60.4,
+        153.5,
+        16.1
+      ],
+      "jetDirBlender": [
+        0.94,
+        0.34,
+        0.14
+      ],
+      "jetSpeedMps": 27.5,
+      "openingWidthM": 8.6,
+      "openingHeightM": 11.2,
+      "maxLiftM": 3.6
+    },
+    {
+      "index": 1,
+      "id": "gate-2",
+      "nodeName": "Gate__2",
+      "name": "2 号泄洪洞出口闸门",
+      "portalBlender": [
+        -60.4,
+        172.5,
+        16.1
+      ],
+      "jetDirBlender": [
+        0.94,
+        0.34,
+        0.14
+      ],
+      "jetSpeedMps": 27.5,
+      "openingWidthM": 8.6,
+      "openingHeightM": 11.2,
+      "maxLiftM": 3.6
+    },
+    {
+      "index": 2,
+      "id": "gate-3",
+      "nodeName": "Gate__3",
+      "name": "放空排沙底孔闸门",
+      "portalBlender": [
+        -54.0,
+        163.0,
+        4.0
+      ],
+      "jetDirBlender": [
+        0.92,
+        0.39,
+        0.03
+      ],
+      "jetSpeedMps": 23.0,
+      "openingWidthM": 7.6,
+      "openingHeightM": 7.8,
+      "maxLiftM": 3.4
+    }
+  ],
+  "damParts": [
+    {
+      "id": "dam-crest",
+      "nodeName": "Part__dam-crest",
+      "name": "混凝土面板堆石坝顶",
+      "category": "挡水枢纽",
+      "description": "九甸峡主坝坝顶（有效长 232 m、宽 11 m，设计高程 2206.5 m），全断面嵌合两岸真实岩体并衔接左岸库边步道。"
+    },
+    {
+      "id": "wave-wall",
+      "nodeName": "Part__wave-wall",
+      "name": "上游防浪墙",
+      "category": "挡水结构",
+      "description": "沿全坝顶上游缘通长布置的 3.5 m 高 L 型白色混凝土防浪墙（墙顶高程 2210.0 m）。"
+    },
+    {
+      "id": "upstream-face",
+      "nodeName": "Part__upstream-face",
+      "name": "上游混凝土防渗面板",
+      "category": "防渗结构",
+      "description": "1:1.4 坡比钢筋混凝土分缝防渗面板，全断面跨谷下伸至趾板。"
+    },
+    {
+      "id": "rockfill-slope",
+      "nodeName": "Part__rockfill-slope",
+      "name": "下游堆石坝壳",
+      "category": "挡水结构",
+      "description": "1:1.5 综合坡比浅灰黄灰岩堆石坝体，与两岸真实陡峻岩壁自然嵌接。"
+    },
+    {
+      "id": "z-berm-road",
+      "nodeName": "Part__z-berm-road",
+      "name": "下游之字形检修马道",
+      "category": "巡检交通",
+      "description": "四折之字形混凝土检修马道与坝脚环形平台，附设坝面水平排水监测条带与右坝肩格构梁护坡。"
+    },
+    {
+      "id": "spillway-tunnels",
+      "nodeName": "Part__spillway-tunnels",
+      "name": "左岸泄洪与放空洞出口",
+      "category": "泄洪设施",
+      "description": "嵌入左岸陡峻灰岩山体的双孔拱形泄洪洞出口及底层放空排沙底孔（支持独立启闭与挑流泄水演示）。"
+    },
+    {
+      "id": "stilling-basin",
+      "nodeName": "Part__stilling-basin",
+      "name": "下游消能海漫与尾水池",
+      "category": "消能结构",
+      "description": "承接左岸泄洪洞下泄挑流水舌与右岸发电尾水，平稳汇入洮河峡谷河道。"
+    },
+    {
+      "id": "powerhouse",
+      "nodeName": "Part__powerhouse",
+      "name": "右岸 300 MW 发电厂房",
+      "category": "发电设施",
+      "description": "右岸下游地面厂房：白色主厂房与蓝白竖条女儿墙、蓝色尾水门机、6 孔尾水墩、米黄副厂房及背坡格构梁护坡。"
+    },
+    {
+      "id": "intake-yintao",
+      "nodeName": "Part__intake-yintao",
+      "name": "右岸引洮取水塔群",
+      "category": "取水设施",
+      "description": "库区右岸水中多墩式引洮总干渠取水塔与配套进水塔，配备蓝白竖条饰带、橙色门机与连接岸边公路的检修栈桥。"
+    },
+    {
+      "id": "intake-tower",
+      "nodeName": "Part__intake-tower",
+      "name": "右岸发电进水塔与库岸公路",
+      "category": "取水设施",
+      "description": "紧邻右坝肩的发电及泄洪进水塔与沿右岸岩壁蜿蜒的库区交通公路。"
+    },
+    {
+      "id": "service-house",
+      "nodeName": "Part__service-house",
+      "name": "右坝肩管理调度楼",
+      "category": "附属建筑",
+      "description": "位于右坝肩台地的枢纽值守与工程管理建筑。"
+    },
+    {
+      "id": "river-gauge",
+      "nodeName": "Part__river-gauge",
+      "name": "下游水文监测站",
+      "category": "监测设施",
+      "description": "布置于下游左岸河边的水文观测房与水位尺（演示构件）。"
+    },
+    {
+      "id": "gate-1",
+      "nodeName": "Gate__1",
+      "name": "1 号泄洪洞出口闸门",
+      "category": "启闭设备",
+      "description": "左岸 1 号高孔泄洪洞出口钢闸门，支持独立启闭与挑流喷射演示。",
+      "gateIndex": 0
+    },
+    {
+      "id": "gate-2",
+      "nodeName": "Gate__2",
+      "name": "2 号泄洪洞出口闸门",
+      "category": "启闭设备",
+      "description": "左岸 2 号高孔泄洪洞出口钢闸门，支持独立启闭与挑流喷射演示。",
+      "gateIndex": 1
+    },
+    {
+      "id": "gate-3",
+      "nodeName": "Gate__3",
+      "name": "放空排沙底孔闸门",
+      "category": "启闭设备",
+      "description": "左岸下层放空排沙底孔出口闸门，开启后沿底槽高速泄流汇入尾水。",
+      "gateIndex": 2
+    }
+  ],
+  "sources": [
+    "FABDEM v1-2 Bare-Earth DTM (University of Bristol, N34E103) + 5m procedural alpine gully/strata micro-geomorphology",
+    "Copernicus GLO-30 DSM (EU/ESA/DLR/Airbus, N34_00_E103_00)",
+    "Copernicus Sentinel-2 L2A 10m (S2A_48SUD_20260813_0_L2A, cloud 0.002%)",
+    "Poly Haven CC0 1.0 PBR texture sets (rock_face, rocky_terrain, aerial_grass_rock: Diffuse + Normal GL + AO + Roughness + Height)"
+  ]
+}
