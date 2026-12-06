@@ -22,6 +22,7 @@
     "test:smoke:p2": "node tests/smoke/run-smoke-p2.mjs",
     "test:smoke:p3": "node tests/smoke/run-smoke-p3.mjs",
     "test:smoke:taohe": "node tests/smoke/run-smoke-taohe.mjs",
+    "test:smoke:route-a": "node tests/smoke/run-smoke-route-a.mjs",
     "audit:licenses": "node scripts/check-licenses.mjs"
   },
   "dependencies": {

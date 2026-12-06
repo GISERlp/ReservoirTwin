@@ -1,38 +1,37 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Box, Building2, ChevronRight, ChevronsRight, Database, Droplets, Gauge, Landmark, Layers, LocateFixed,
-  Map as MapIcon, MapPin, PanelTopClose, RotateCcw, Search, Waves } from '@lucide/vue'
+import {
+  Activity, ArrowLeft, Box, Building2, ChevronRight, ChevronsRight, Database, Droplets, Gauge, Globe2, Landmark, Layers,
+  LocateFixed, Map as MapIcon, MapPin, PanelTopClose, RotateCcw, Search, Video, Waves,
+} from '@lucide/vue'
 import { TwinButton, TwinHeader, TwinLayout, TwinMapToolbar, TwinPanel, TwinSegmented, TwinStyleScope, type TwinMapAction } from '@twin-ui'
 import BasinWeather from '@/components/BasinWeather.vue'
-import { taoheFacilities } from '@/data/taoheFacilities'
-import type { BasinMarker, ImageryStatus, mountUpperYellowMap } from '@/engines/openlayers/upperYellowMap'
+import UnifiedSceneHost from '@/components/UnifiedSceneHost.vue'
+import { fetchBasinCatalog, type BasinCatalogInfo, type BasinFacility, type BasinSourceLink } from '@/data/basinCatalog'
+import { normalizeOverviewEngine, resolveHostEngine, type OverviewSpatialEngine, type UnifiedSceneState } from '@/engines/sceneTypes'
+import type { ImageryStatus } from '@/engines/openlayers/upperYellowMap'
 import type { DamCamera, DamWeather } from '@/engines/three/virtualDam'
 import { damParts, virtualGateCount, type DamPart } from '@/engines/three/virtualDamParts'
 import { jiudianxiaDemGateCount, jiudianxiaDemParts } from '@/engines/three/jiudianxiaDemScene'
+import type { BusinessMode } from '@/types/contracts'
 
 const props = withDefaults(defineProps<{ model?: boolean }>(), { model: false })
-const VirtualDam = defineAsyncComponent(() => import('@/components/VirtualDamPreview.vue'))
 const TwinChart = defineAsyncComponent(() => import('@twin-ui/charts/TwinChart.vue'))
 const route = useRoute()
 const router = useRouter()
-type Site = BasinMarker & { kind?: string; river?: string; sourceUrl?: string; note?: string; region?: string }
-type Catalog = {
-  facilities?: Site[]
-  basin?: { subbasinCount: number; displayReachCount: number; gdwBarrierCount: number; note: string }
-  sources?: { id: string; name: string; url: string }[]
-}
-const sites = ref<Site[]>([])
-const basinInfo = ref<Catalog['basin']>()
-const sourceLinks = ref<NonNullable<Catalog['sources']>>([])
-const host = ref<HTMLDivElement>()
+
+const sites = ref<BasinFacility[]>([])
+const basinInfo = ref<BasinCatalogInfo>()
+const sourceLinks = ref<BasinSourceLink[]>([])
+const sceneHostRef = ref<InstanceType<typeof UnifiedSceneHost> | null>(null)
 const catalogState = ref<'loading' | 'ready' | 'error'>('loading')
-const mapState = ref<'loading' | 'ready' | 'error'>('loading')
+const mapState = ref<UnifiedSceneState>('loading')
 const imageryState = ref<ImageryStatus>('loading')
-const mapRetry = ref(0)
 const catalogRetry = ref(0)
 const showNetwork = ref(false)
 const showEnclosed = ref(false)
+const showCesiumSatellite = ref(false)
 const leftCollapsed = ref(false)
 const rightCollapsed = ref(false)
 const compact = ref(false)
@@ -43,14 +42,32 @@ const gateStates = ref(new Array<boolean>(virtualGateCount).fill(false))
 const damReady = ref(false)
 const selectedPartId = ref<string | null>(null)
 const cameraRequest = ref<{ view: DamCamera; partId?: string }>({ view: 'dam' })
+
+const overviewEngine = computed<OverviewSpatialEngine>(() => normalizeOverviewEngine(route.query.engine))
+const activeHostEngine = computed(() =>
+  props.model ? 'three-dam' : resolveHostEngine('overview', { overviewEngine: overviewEngine.value }),
+)
+const engineOptions = [
+  { value: '2d', label: '2D 地图', icon: MapIcon },
+  { value: '3d', label: '3D 地球', icon: Globe2 },
+]
+
 const cameraViews = [
   { id: 'dam', label: '枢纽定位', icon: LocateFixed },
   { id: 'reservoir', label: '库区定位', icon: MapPin },
   { id: 'river', label: '下游定位', icon: ChevronsRight },
 ] as const
-const facilityOrder = new Map(['spillway-tunnels', 'spillway-chute', 'dam-crest', 'rockfill-slope', 'powerhouse', 'intake-yintao', 'intake-tower', 'chute-1', 'gate-1', 'service-house', 'river-gauge', 'river-gauge-station', 'environmental-outlet']
-  .map((id, index) => [id, index]))
-const facilityIcons = new Map([['service-house', Building2], ['powerhouse', Building2], ['river-gauge', Gauge], ['river-gauge-station', Gauge], ['environmental-outlet', Droplets]])
+const facilityOrder = new Map(
+  ['spillway-tunnels', 'spillway-chute', 'dam-crest', 'rockfill-slope', 'powerhouse', 'intake-yintao', 'intake-tower', 'chute-1', 'gate-1', 'service-house', 'river-gauge', 'river-gauge-station', 'environmental-outlet'].map((id, index) => [id, index]),
+)
+const facilityIcons = new Map([
+  ['service-house', Building2],
+  ['powerhouse', Building2],
+  ['river-gauge', Gauge],
+  ['river-gauge-station', Gauge],
+  ['environmental-outlet', Droplets],
+])
+
 const activeId = computed(() => String(props.model ? route.params.reservoirId ?? '' : route.query.facility ?? ''))
 const active = computed(() => sites.value.find((s) => s.id === activeId.value) ?? (!activeId.value ? sites.value[0] : undefined))
 const supportsTerrainPilot = computed(() => props.model && active.value?.id === 'jiudianxia')
@@ -67,23 +84,47 @@ const terrainOptions = [
   { value: 'dsm', label: 'DSM 地形试点' },
   { value: 'real-dem', label: '1:1 实景大坝' },
 ]
+
+function setOverviewEngine(next: string) {
+  const normalized = normalizeOverviewEngine(next)
+  if (normalized === overviewEngine.value) return
+  void router.push({
+    name: 'basin-overview',
+    query: {
+      facility: activeId.value || undefined,
+      engine: normalized === '3d' ? '3d' : undefined,
+    },
+  })
+}
+
 function setTerrainMode(mode: string) {
   if (!supportsTerrainPilot.value) return
   const nextTerrain = mode === 'real-dem' || mode === 'dsm' ? mode : undefined
   selectedPartId.value = null
   void router.replace({ query: { ...route.query, terrain: nextTerrain } })
 }
+
 const activeGateCount = computed(() => (realDemSelected.value ? jiudianxiaDemGateCount : virtualGateCount))
 const visibleGateStates = computed(() => gateStates.value.slice(0, activeGateCount.value))
 const facilities = computed(() => {
   const source = realDemSelected.value ? jiudianxiaDemParts : damParts
-  return source.map((part) => ({
-    ...part,
-    icon: part.gateIndex !== undefined ? PanelTopClose : part.id.startsWith('chute-') || part.id === 'spillway-chute' || part.id === 'spillway-tunnels' ? Waves
-      : facilityIcons.get(part.id) ?? Landmark,
-    searchText: [part.name, part.category, part.gateIndex !== undefined ? '闸门 开关' : '',
-      part.id.startsWith('chute-') || part.id === 'spillway-chute' || part.id === 'spillway-tunnels' ? '溢洪道 泄洪洞 放空洞' : ''].join(' '),
-  })).sort((first, second) => (facilityOrder.get(first.id) ?? source.length) - (facilityOrder.get(second.id) ?? source.length))
+  return source
+    .map((part) => ({
+      ...part,
+      icon:
+        part.gateIndex !== undefined
+          ? PanelTopClose
+          : part.id.startsWith('chute-') || part.id === 'spillway-chute' || part.id === 'spillway-tunnels'
+            ? Waves
+            : facilityIcons.get(part.id) ?? Landmark,
+      searchText: [
+        part.name,
+        part.category,
+        part.gateIndex !== undefined ? '闸门 开关' : '',
+        part.id.startsWith('chute-') || part.id === 'spillway-chute' || part.id === 'spillway-tunnels' ? '溢洪道 泄洪洞 放空洞' : '',
+      ].join(' '),
+    }))
+    .sort((first, second) => (facilityOrder.get(first.id) ?? source.length) - (facilityOrder.get(second.id) ?? source.length))
 })
 const matchingFacilities = computed(() => facilities.value.filter((facility) => facility.searchText.includes(facilityFilter.value.trim())))
 const weather = ref<DamWeather>('sunny')
@@ -93,6 +134,7 @@ const weatherOptions = [
   { value: 'rain', label: '雨天' },
   { value: 'fog', label: '雾天' },
 ] as const
+
 function selectPart(id: string | null) {
   selectedPartId.value = id
   if (id && compact.value) {
@@ -100,25 +142,41 @@ function selectPart(id: string | null) {
     rightCollapsed.value = true
   }
 }
+
 function locatePart(part: DamPart) {
-  const view = part.id === 'river-gauge-station' || part.id === 'river-gauge' || part.id === 'environmental-outlet' || part.id === 'powerhouse' || part.id === 'stilling-basin' || part.id === 'spillway-tunnels' ? 'river'
-    : part.id === 'intake-tower' || part.id === 'intake-yintao' || part.id === 'upstream-face' ? 'reservoir' : 'dam'
+  const view =
+    part.id === 'river-gauge-station' ||
+    part.id === 'river-gauge' ||
+    part.id === 'environmental-outlet' ||
+    part.id === 'powerhouse' ||
+    part.id === 'stilling-basin' ||
+    part.id === 'spillway-tunnels'
+      ? 'river'
+      : part.id === 'intake-tower' || part.id === 'intake-yintao' || part.id === 'upstream-face'
+        ? 'reservoir'
+        : 'dam'
   selectPart(part.id)
   cameraRequest.value = { view, partId: part.id }
 }
+
 function setCamera(view: DamCamera) {
   cameraRequest.value = { view }
 }
+
 function toggleGate(index: number) {
-  gateStates.value = gateStates.value.map((open, gate) => gate === index ? !open : open)
+  gateStates.value = gateStates.value.map((open, gate) => (gate === index ? !open : open))
 }
+
 function closeGates() {
   gateStates.value = gateStates.value.map(() => false)
 }
+
 const showHeaderWeather = computed(() => props.model && !compact.value && !!active.value)
-const details = computed(() => taoheFacilities.find((f) => f.id === active.value?.id))
-const filtered = computed(() => sites.value.filter((site) => [site.name, site.river, site.region].some((v) => v?.includes(filter.value.trim()))))
-let map: Awaited<ReturnType<typeof mountUpperYellowMap>> | undefined
+const details = computed(() => active.value?.taoheDetail)
+const filtered = computed(() =>
+  sites.value.filter((site) => [site.name, site.river, site.region].some((v) => v?.includes(filter.value.trim()))),
+)
+
 let narrowScreen: MediaQueryList | undefined
 const actions: readonly TwinMapAction[] = [
   { id: 'in', label: '放大地图', icon: 'zoom-in' },
@@ -129,11 +187,13 @@ const tabs = [
   { value: 'facility', label: '工程资料' },
   { value: 'data', label: '数据来源', icon: Database },
 ]
+
 function syncRails() {
   compact.value = narrowScreen?.matches ?? false
   leftCollapsed.value = compact.value
   rightCollapsed.value = compact.value
 }
+
 function toggleRail(side: 'left' | 'right', collapsed: boolean) {
   if (side === 'left') {
     leftCollapsed.value = collapsed
@@ -143,103 +203,124 @@ function toggleRail(side: 'left' | 'right', collapsed: boolean) {
     if (compact.value && !collapsed) leftCollapsed.value = true
   }
 }
+
 function mapAction(id: string) {
-  if (id === 'in') map?.zoom(1)
-  if (id === 'out') map?.zoom(-1)
+  if (id === 'in') sceneHostRef.value?.zoom(1)
+  if (id === 'out') sceneHostRef.value?.zoom(-1)
   if (id === 'fit') {
-    if (activeId.value) void router.push({ name: 'basin-overview' })
-    else map?.fit()
+    if (activeId.value) {
+      void router.push({
+        name: 'basin-overview',
+        query: overviewEngine.value === '3d' ? { engine: '3d' } : {},
+      })
+    } else {
+      sceneHostRef.value?.fit()
+    }
   }
 }
 
-watch(catalogRetry, async (_, __, cleanup) => {
-  const task = new AbortController()
-  cleanup(() => task.abort())
-  catalogState.value = 'loading'
-  try {
-    const response = await fetch(import.meta.env.BASE_URL + 'basin-data/catalog.json', { signal: task.signal })
-    if (!response.ok) throw new Error('Catalog unavailable')
-    const data = await response.json() as Catalog
-    if (!data.facilities?.length) throw new Error('Empty catalog')
-    const available = data.facilities.filter((s) => typeof s.id === 'string' && typeof s.name === 'string'
-      && Number.isFinite(s.longitude) && Number.isFinite(s.latitude))
-    if (!available.length) throw new Error('No mapped facilities')
-    if (task.signal.aborted) return
-    sites.value = available
-    basinInfo.value = data.basin
-    sourceLinks.value = data.sources?.filter((s) => typeof s.url === 'string' && s.url.startsWith('https://')) ?? []
-    catalogState.value = 'ready'
-  } catch {
-    if (!task.signal.aborted) catalogState.value = 'error'
-  }
-}, { immediate: true })
+watch(
+  catalogRetry,
+  async (_, __, cleanup) => {
+    const task = new AbortController()
+    cleanup(() => task.abort())
+    catalogState.value = 'loading'
+    try {
+      const data = await fetchBasinCatalog(task.signal)
+      if (task.signal.aborted) return
+      sites.value = data.facilities
+      basinInfo.value = data.basin
+      sourceLinks.value = data.sources
+      catalogState.value = 'ready'
+    } catch {
+      if (!task.signal.aborted) catalogState.value = 'error'
+    }
+  },
+  { immediate: true },
+)
 
 function select(id: string) {
   section.value = 'facility'
   if (compact.value) leftCollapsed.value = true
-  void router.push({ name: 'basin-overview', query: { facility: id } })
+  void router.push({
+    name: 'basin-overview',
+    query: {
+      facility: id,
+      engine: overviewEngine.value === '3d' ? '3d' : undefined,
+    },
+  })
 }
-function sync() {
-  map?.select(active.value?.id ?? '')
-  if (active.value && activeId.value) map?.focus(active.value)
-  else map?.fit()
+
+function enterUnifiedReservoir(mode: BusinessMode = 'monitor') {
+  if (!active.value) return
+  void router.push({
+    name: 'reservoir-twin',
+    params: { reservoirId: active.value.id },
+    query: {
+      mode,
+      fromEngine: overviewEngine.value === '3d' ? '3d' : undefined,
+    },
+  })
 }
-watch([host, catalogState, mapRetry], async ([container, status], _, cleanup) => {
-  if (!container || status !== 'ready') return
-  const task = new AbortController()
-  cleanup(() => task.abort())
-  map?.dispose()
-  map = undefined
-  mapState.value = 'loading'
-  imageryState.value = 'loading'
-  try {
-    const { mountUpperYellowMap: mount } = await import('@/engines/openlayers/upperYellowMap')
-    const mounted = await mount(container, sites.value, select, task.signal, (status) => { imageryState.value = status })
-    if (task.signal.aborted) { mounted.dispose(); return }
-    map = mounted
-    map.showNetwork(showNetwork.value)
-    map.showEnclosed(showEnclosed.value)
-    sync()
-    mapState.value = 'ready'
-  } catch {
-    if (!task.signal.aborted) mapState.value = 'error'
-  }
-}, { flush: 'post' })
+
 watch(activeId, () => {
   selectedPartId.value = null
   facilityFilter.value = ''
   setCamera('dam')
   damReady.value = false
   closeGates()
-  sync()
 })
-watch(showNetwork, (show) => map?.showNetwork(show))
-watch(showEnclosed, (show) => map?.showEnclosed(show))
+
 onMounted(() => {
   narrowScreen = matchMedia('(max-width: 1050px)')
   narrowScreen.addEventListener('change', syncRails)
   syncRails()
 })
+
 onBeforeUnmount(() => {
   narrowScreen?.removeEventListener('change', syncRails)
-  map?.dispose()
 })
-
 </script>
 
 <template>
   <TwinStyleScope class="upper-workspace" family="industrial-hud" theme="industrial-hud" density="comfortable">
-    <TwinLayout template="L01" :class="{ 'upper-reservoir-layout': model }" :left-collapsed="leftCollapsed" :right-collapsed="rightCollapsed"
-      @update:left-collapsed="toggleRail('left', $event)" @update:right-collapsed="toggleRail('right', $event)">
+    <TwinLayout
+      template="L01"
+      :class="{ 'upper-reservoir-layout': model }"
+      :left-collapsed="leftCollapsed"
+      :right-collapsed="rightCollapsed"
+      @update:left-collapsed="toggleRail('left', $event)"
+      @update:right-collapsed="toggleRail('right', $event)"
+    >
       <template #header>
-        <TwinHeader :title="compact ? '黄河上游' : '黄河上游数字孪生'" subtitle="河源至河口镇 · 流域与水库" variant="telemetry-circuit" fx="full"
-          pulse-mode="symmetric" :compact="compact" :status="model ? 'demo' : 'unknown'"
-          :status-label="model ? '虚拟调度' : '公开数据'" :class="{ 'upper-header--weather': showHeaderWeather }">
+        <TwinHeader
+          :title="compact ? '黄河上游' : '黄河上游数字孪生'"
+          :subtitle="model ? '单库三维演示 · 枢纽模型' : overviewEngine === '3d' ? '河源至河口镇 · Cesium 三维地球' : '河源至河口镇 · 流域与水库'"
+          variant="telemetry-circuit"
+          fx="full"
+          pulse-mode="symmetric"
+          :compact="compact"
+          :status="model ? 'demo' : 'unknown'"
+          :status-label="model ? '虚拟调度' : overviewEngine === '3d' ? '三维地球' : '公开数据'"
+          :class="{ 'upper-header--weather': showHeaderWeather }"
+        >
           <template #left>
             <nav v-if="!compact" class="upper-nav" :class="{ 'upper-nav--reservoir': model }" aria-label="工作台导航">
-              <RouterLink :to="{ name: 'basin-overview' }"><Layers v-if="model" :size="17" aria-hidden="true" />流域总览</RouterLink>
-              <RouterLink v-if="model" :to="{ name: 'basin-overview', query: { facility: activeId } }"><ArrowLeft :size="17" aria-hidden="true" />返回所选水库</RouterLink>
-              <RouterLink v-else :to="{ name: 'basin-overview', query: { facility: 'jiudianxia' } }">洮河 · 九甸峡</RouterLink>
+              <RouterLink :to="{ name: 'basin-overview', query: overviewEngine === '3d' ? { engine: '3d' } : {} }">
+                <Layers v-if="model" :size="17" aria-hidden="true" />流域总览
+              </RouterLink>
+              <RouterLink v-if="model" :to="{ name: 'basin-overview', query: { facility: activeId } }">
+                <ArrowLeft :size="17" aria-hidden="true" />返回所选水库
+              </RouterLink>
+              <RouterLink v-if="model && active" :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { mode: 'monitor' } }">
+                <Activity :size="16" aria-hidden="true" />三态工作台
+              </RouterLink>
+              <RouterLink
+                v-else-if="!model"
+                :to="{ name: 'basin-overview', query: { facility: 'jiudianxia', engine: overviewEngine === '3d' ? '3d' : undefined } }"
+              >
+                洮河 · 九甸峡
+              </RouterLink>
             </nav>
           </template>
           <template v-if="showHeaderWeather && active" #right>
@@ -249,6 +330,7 @@ onBeforeUnmount(() => {
           </template>
         </TwinHeader>
       </template>
+
       <template #left>
         <TwinPanel v-if="model && active" title="水库设施查询" frame-style="P04" data-testid="virtual-facility-panel">
           <label class="upper-search upper-facility-search">
@@ -257,46 +339,94 @@ onBeforeUnmount(() => {
             <input v-model="facilityFilter" placeholder="搜索本库设施（如泄槽、取水塔）" />
           </label>
           <div class="upper-facilities twin-scroll">
-            <TwinButton v-for="facility in matchingFacilities" :key="facility.id" variant="wireframe" block
-              :selected="selectedPartId === facility.id" :aria-pressed="selectedPartId === facility.id" :disabled="!damReady"
-              @click="locatePart(facility)">
+            <TwinButton
+              v-for="facility in matchingFacilities"
+              :key="facility.id"
+              variant="wireframe"
+              block
+              :selected="selectedPartId === facility.id"
+              :aria-pressed="selectedPartId === facility.id"
+              :disabled="!damReady"
+              @click="locatePart(facility)"
+            >
               <template #icon><component :is="facility.icon" :size="17" aria-hidden="true" /></template>
               <span>{{ facility.name }}</span><ChevronRight :size="15" aria-hidden="true" />
             </TwinButton>
             <p v-if="!matchingFacilities.length" role="status" class="muted">暂无匹配设施</p>
           </div>
         </TwinPanel>
+
         <TwinPanel v-else-if="!model" title="流域工程" subtitle="工程名录" frame-style="P04">
           <label class="upper-search">
             <span class="sr-only">搜索水库或河流</span>
             <input v-model="filter" placeholder="搜索水库或河流" />
           </label>
           <p v-if="catalogState === 'loading'" role="status">正在读取工程名录</p>
-          <div v-else-if="catalogState === 'error'"><p role="alert">工程名录暂不可用</p><TwinButton size="sm" @click="catalogRetry++">重试</TwinButton></div>
+          <div v-else-if="catalogState === 'error'">
+            <p role="alert">工程名录暂不可用</p>
+            <TwinButton size="sm" @click="catalogRetry++">重试</TwinButton>
+          </div>
           <div v-else class="upper-sites">
-            <button v-for="site in filtered" :key="site.id" type="button" :aria-pressed="active?.id === site.id" @click="select(site.id)">
-              <span><strong>{{ site.name }}</strong><small>{{ site.river || '黄河上游' }}</small></span><ChevronRight :size="16" />
+            <button
+              v-for="site in filtered"
+              :key="site.id"
+              type="button"
+              :data-testid="`overview-site-${site.id}`"
+              :aria-pressed="active?.id === site.id"
+              @click="select(site.id)"
+            >
+              <span><strong>{{ site.name }}</strong><small>{{ site.river || '黄河上游' }}</small></span>
+              <ChevronRight :size="16" />
             </button>
             <p v-if="!filtered.length">暂无匹配工程</p>
           </div>
         </TwinPanel>
+
         <TwinPanel v-if="!model" title="地图图层" class="upper-layers" frame-style="P04">
-          <p v-if="mapState === 'ready'" role="status" aria-live="polite" class="imagery-state">
-            <span>{{ imageryState === 'ready' ? '卫星底图 · Sentinel-2 2025' : imageryState === 'loading' ? '卫星影像加载中' : imageryState === 'partial' ? '部分卫星影像未加载' : '卫星影像暂不可用，已显示矢量图层' }}</span>
-            <TwinButton v-if="imageryState === 'unavailable' || imageryState === 'partial'" size="sm" @click="map?.retryImagery()">重试影像</TwinButton>
+          <p v-if="mapState === 'ready' && overviewEngine === '2d'" role="status" aria-live="polite" class="imagery-state">
+            <span>
+              {{
+                imageryState === 'ready'
+                  ? '卫星底图 · Sentinel-2 2025'
+                  : imageryState === 'loading'
+                    ? '卫星影像加载中'
+                    : imageryState === 'partial'
+                      ? '部分卫星影像未加载'
+                      : '卫星影像暂不可用，已显示矢量图层'
+              }}
+            </span>
+            <TwinButton v-if="imageryState === 'unavailable' || imageryState === 'partial'" size="sm" @click="sceneHostRef?.retryImagery()">
+              重试影像
+            </TwinButton>
+          </p>
+          <p v-else-if="mapState === 'ready' && overviewEngine === '3d'" role="status" aria-live="polite" class="imagery-state">
+            <span>三维底图 · Natural Earth II（离线）</span>
           </p>
           <p><i class="legend-basin" /> 上游汇水区</p>
           <label><input v-model="showNetwork" type="checkbox" /> 河网</label>
           <label><input v-model="showEnclosed" type="checkbox" /> 归并内流区</label>
+          <label v-if="overviewEngine === '3d'">
+            <input v-model="showCesiumSatellite" type="checkbox" data-testid="cesium-satellite-toggle" />
+            Sentinel-2 卫星叠层
+          </label>
           <p><i class="legend-site" /> 公开资料收录工程</p>
           <p><i class="legend-extent" /> 工程资料范围</p>
         </TwinPanel>
+
         <div v-else-if="active" class="upper-scene-controls">
           <TwinPanel title="场景控制" frame-style="P04" data-testid="virtual-scene-panel">
             <div class="upper-view-options" role="group" aria-label="观察视角">
-              <TwinButton v-for="view in cameraViews" :key="view.id" variant="wireframe" block
-                :data-testid="`virtual-camera-${view.id}`" :selected="cameraRequest.view === view.id"
-                :aria-pressed="cameraRequest.view === view.id" :disabled="!damReady" @click="setCamera(view.id)">
+              <TwinButton
+                v-for="view in cameraViews"
+                :key="view.id"
+                variant="wireframe"
+                block
+                :data-testid="`virtual-camera-${view.id}`"
+                :selected="cameraRequest.view === view.id"
+                :aria-pressed="cameraRequest.view === view.id"
+                :disabled="!damReady"
+                @click="setCamera(view.id)"
+              >
                 <template #icon><component :is="view.icon" :size="21" aria-hidden="true" /></template>
                 {{ view.label }}
               </TwinButton>
@@ -306,58 +436,131 @@ onBeforeUnmount(() => {
               </TwinButton>
             </div>
             <div class="upper-weather-options" role="group" aria-label="手动天气" data-testid="virtual-weather-panel">
-              <TwinButton v-for="option in weatherOptions" :key="option.value" size="sm" variant="wireframe"
-                :data-testid="`virtual-weather-${option.value}`" :selected="weather === option.value" :aria-pressed="weather === option.value"
-                :disabled="!damReady" @click="weather = option.value">{{ option.label }}</TwinButton>
+              <TwinButton
+                v-for="option in weatherOptions"
+                :key="option.value"
+                size="sm"
+                variant="wireframe"
+                :data-testid="`virtual-weather-${option.value}`"
+                :selected="weather === option.value"
+                :aria-pressed="weather === option.value"
+                :disabled="!damReady"
+                @click="weather = option.value"
+              >
+                {{ option.label }}
+              </TwinButton>
             </div>
-            <TwinSegmented v-if="supportsTerrainPilot" class="upper-terrain-switch" data-testid="virtual-terrain-switch"
-              :options="terrainOptions" :model-value="terrainSelection" size="sm"
-              aria-label="地形切换" @update:model-value="setTerrainMode" />
+            <TwinSegmented
+              v-if="supportsTerrainPilot"
+              class="upper-terrain-switch"
+              data-testid="virtual-terrain-switch"
+              :options="terrainOptions"
+              :model-value="terrainSelection"
+              size="sm"
+              aria-label="地形切换"
+              @update:model-value="setTerrainMode"
+            />
           </TwinPanel>
-          <TwinPanel title="闸门控制" status="demo" status-label="演示" frame-style="P04"
-            role="region" aria-label="演示闸门控制" data-testid="virtual-gate-panel">
+          <TwinPanel
+            title="闸门控制"
+            status="demo"
+            status-label="演示"
+            frame-style="P04"
+            role="region"
+            aria-label="演示闸门控制"
+            data-testid="virtual-gate-panel"
+          >
             <div class="upper-gate-controls" role="group" aria-label="逐孔启闭">
-              <TwinButton v-for="(open, index) in visibleGateStates" :key="index" size="sm" variant="wireframe" block
-                :data-testid="`virtual-gate-${index + 1}`" :aria-label="`${index + 1} 号闸门`" :aria-pressed="open"
-                :selected="open" :disabled="!damReady" @click="toggleGate(index)">
+              <TwinButton
+                v-for="(open, index) in visibleGateStates"
+                :key="index"
+                size="sm"
+                variant="wireframe"
+                block
+                :data-testid="`virtual-gate-${index + 1}`"
+                :aria-label="`${index + 1} 号闸门`"
+                :aria-pressed="open"
+                :selected="open"
+                :disabled="!damReady"
+                @click="toggleGate(index)"
+              >
                 <span>{{ index + 1 }} 号闸</span><small :class="{ 'gate-open': open }">{{ open ? '开启 · 放水动画' : '关闭' }}</small>
               </TwinButton>
             </div>
-            <TwinButton class="upper-close-gates" size="sm" variant="wireframe" block
-              :disabled="!damReady || !visibleGateStates.some(Boolean)" @click="closeGates">全关</TwinButton>
+            <TwinButton
+              class="upper-close-gates"
+              size="sm"
+              variant="wireframe"
+              block
+              :disabled="!damReady || !visibleGateStates.some(Boolean)"
+              @click="closeGates"
+            >
+              全关
+            </TwinButton>
           </TwinPanel>
         </div>
       </template>
 
       <template #scene>
         <div class="upper-stage" aria-label="流域与枢纽场景">
-        <template v-if="model">
-          <VirtualDam v-if="active" :key="active.id" :title="active.name + (realDemSelected ? ' · 1:1 实景 DEM 枢纽' : ' · 虚拟枢纽')" :selected-part-id="selectedPartId"
-            :gate-states="visibleGateStates" :weather="weather" :camera-request="cameraRequest" :left-rail-open="!leftCollapsed" :right-rail-open="!rightCollapsed"
-            :terrain-site="terrainPilotSelected ? active.id : undefined"
+          <template v-if="model && !active">
+            <p class="upper-stage-message" role="status">{{ catalogState === 'loading' ? '正在读取设施信息' : '当前目录没有该设施' }}</p>
+          </template>
+          <UnifiedSceneHost
+            v-else
+            ref="sceneHostRef"
+            :engine="activeHostEngine"
+            :view-mode="model ? 'engineering' : 'basin'"
+            :sites="sites"
+            :active-site="active"
+            :active-id="activeId"
+            :catalog-ready="catalogState === 'ready'"
+            :show-network="showNetwork"
+            :show-enclosed="showEnclosed"
+            :show-cesium-satellite="showCesiumSatellite"
+            :dam-title="active ? active.name + (realDemSelected ? ' · 1:1 实景 DEM 枢纽' : ' · 虚拟枢纽') : undefined"
+            :selected-part-id="selectedPartId"
+            :gate-states="visibleGateStates"
+            :weather="weather"
+            :camera-request="cameraRequest"
+            :left-rail-open="!leftCollapsed"
+            :right-rail-open="!rightCollapsed"
+            :terrain-site="terrainPilotSelected && active ? active.id : undefined"
             :real-dem-model="realDemSelected"
-            @ready="damReady = $event" @part-select="selectPart($event?.id ?? null)" />
-          <p v-else class="upper-stage-message" role="status">{{ catalogState === 'loading' ? '正在读取设施信息' : '当前目录没有该设施' }}</p>
-        </template>
-        <template v-else>
-          <div ref="host" class="upper-map" data-testid="upper-yellow-map" :data-map-state="mapState" :data-imagery-state="imageryState" tabindex="0" aria-label="黄河上游 OpenLayers 二维地图" />
-          <div class="upper-scene-heading">
-            <span class="scene-chip">二维流域</span>
-            <strong>{{ activeId && active ? active.name : '黄河上游' }}</strong>
-            <small>{{ activeId && active ? active.river || '工程定位' : '河源 → 河口镇' }}</small>
-            <small v-if="!activeId && basinInfo">{{ basinInfo.subbasinCount }} 个子流域 · {{ sites.length }} 处工程</small>
-          </div>
-          <div v-if="mapState !== 'ready'" class="upper-stage-message">
-            <p v-if="mapState === 'loading' && catalogState !== 'error'" role="status">正在加载流域与河网</p>
-            <template v-else><p role="alert">地图资料暂不可用</p><TwinButton size="sm" @click="catalogState === 'error' ? catalogRetry++ : mapRetry++">重试</TwinButton></template>
-          </div>
-          <div class="upper-map-credit">
-            <span v-if="mapState === 'ready'"><a href="https://cloudless.eox.at/" target="_blank" rel="noreferrer">EOxCloudless</a> by <a href="https://eox.at/" target="_blank" rel="noreferrer">EOX IT Services GmbH</a> (Contains modified <a href="https://www.copernicus.eu/" target="_blank" rel="noreferrer">Copernicus Sentinel</a> data 2025)</span>
-            <span><a href="https://data.hydrosheds.org/file/technical-documentation/HydroSHEDS_TechDoc_v1_4.pdf#page=29" target="_blank" rel="noreferrer">HydroSHEDS v1 © WWF 2006–2022</a> · <a href="https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GDW/GDW_v1_delta_shp/copyright.txt" target="_blank" rel="noreferrer">GDW © EU 1995–2026</a></span>
-          </div>
-        </template>
+            @state-change="mapState = $event"
+            @imagery-change="imageryState = $event"
+            @select-site="select"
+            @dam-ready="damReady = $event"
+            @part-select="selectPart($event?.id ?? null)"
+          />
+
+          <template v-if="!model">
+            <div class="upper-scene-heading">
+              <span class="scene-chip">{{ overviewEngine === '3d' ? '三维地球 · Cesium' : '二维流域 · OpenLayers' }}</span>
+              <strong>{{ activeId && active ? active.name : '黄河上游' }}</strong>
+              <small>{{ activeId && active ? active.river || '工程定位' : '河源 → 河口镇' }}</small>
+              <small v-if="!activeId && basinInfo">{{ basinInfo.subbasinCount }} 个子流域 · {{ sites.length }} 处工程</small>
+            </div>
+            <div v-if="catalogState === 'error'" class="upper-stage-message">
+              <p role="alert">地图资料暂不可用</p>
+              <TwinButton size="sm" @click="catalogRetry++">重试</TwinButton>
+            </div>
+            <div v-if="overviewEngine === '2d'" class="upper-map-credit">
+              <span v-if="mapState === 'ready'">
+                <a href="https://cloudless.eox.at/" target="_blank" rel="noreferrer">EOxCloudless</a> by
+                <a href="https://eox.at/" target="_blank" rel="noreferrer">EOX IT Services GmbH</a> (Contains modified
+                <a href="https://www.copernicus.eu/" target="_blank" rel="noreferrer">Copernicus Sentinel</a> data 2025)
+              </span>
+              <span>
+                <a href="https://data.hydrosheds.org/file/technical-documentation/HydroSHEDS_TechDoc_v1_4.pdf#page=29" target="_blank" rel="noreferrer">HydroSHEDS v1 © WWF 2006–2022</a>
+                ·
+                <a href="https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GDW/GDW_v1_delta_shp/copyright.txt" target="_blank" rel="noreferrer">GDW © EU 1995–2026</a>
+              </span>
+            </div>
+          </template>
         </div>
       </template>
+
       <template v-if="!model && mapState === 'ready'" #toolbar>
         <TwinMapToolbar :actions="actions" @action="mapAction" />
       </template>
@@ -365,8 +568,13 @@ onBeforeUnmount(() => {
       <template #right>
         <TwinPanel title="工程档案" frame-style="P04" data-testid="upper-site-detail">
           <div class="upper-tab" aria-label="资料视图">
-            <TwinSegmented :options="tabs" :model-value="section" size="sm" aria-label="资料视图"
-              @update:model-value="section = $event === 'data' ? 'data' : 'facility'" />
+            <TwinSegmented
+              :options="tabs"
+              :model-value="section"
+              size="sm"
+              aria-label="资料视图"
+              @update:model-value="section = $event === 'data' ? 'data' : 'facility'"
+            />
           </div>
           <template v-if="section === 'facility' && active">
             <h2>{{ active.name }}</h2>
@@ -376,12 +584,45 @@ onBeforeUnmount(() => {
               <div v-for="item in details.specifications" :key="item.label"><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div>
             </dl>
             <p class="muted">{{ active.bounds ? '资料范围中心 · ' : '' }}{{ active.longitude.toFixed(3) }}°E · {{ active.latitude.toFixed(3) }}°N</p>
-            <RouterLink v-if="!model" class="upper-action" data-testid="upper-enter-dam" :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { scene: 'virtual' } }">
-              <Box :size="16" />进入三维演示<ChevronRight :size="15" />
-            </RouterLink>
-            <RouterLink v-if="!model && active.id === 'jiudianxia'" class="upper-action upper-action--real-dem" data-testid="upper-enter-real-dem" :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { scene: 'virtual', terrain: 'real-dem' } }">
-              <Layers :size="16" />进入 1:1 实景 DEM 大坝<ChevronRight :size="15" />
-            </RouterLink>
+
+            <template v-if="!model">
+              <button
+                type="button"
+                class="upper-action upper-action--twin"
+                data-testid="upper-enter-twin"
+                @click="enterUnifiedReservoir('monitor')"
+              >
+                <Layers :size="16" />
+                <span>进入单库数字孪生</span>
+                <ChevronRight :size="15" />
+              </button>
+              <div class="upper-mode-shortcuts" role="group" aria-label="单库模式快捷入口">
+                <TwinButton size="sm" variant="wireframe" data-testid="upper-quick-monitor" @click="enterUnifiedReservoir('monitor')">
+                  <template #icon><Activity :size="13" /></template>监测
+                </TwinButton>
+                <TwinButton size="sm" variant="wireframe" data-testid="upper-quick-video" @click="enterUnifiedReservoir('video')">
+                  <template #icon><Video :size="13" /></template>视频
+                </TwinButton>
+                <TwinButton size="sm" variant="wireframe" data-testid="upper-quick-simulation" @click="enterUnifiedReservoir('simulation')">
+                  <template #icon><Box :size="13" /></template>仿真
+                </TwinButton>
+              </div>
+              <RouterLink
+                class="upper-action upper-action--secondary"
+                data-testid="upper-enter-dam"
+                :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { scene: 'virtual' } }"
+              >
+                <Box :size="16" />进入三维演示<ChevronRight :size="15" />
+              </RouterLink>
+              <RouterLink
+                v-if="active.id === 'jiudianxia'"
+                class="upper-action upper-action--real-dem"
+                data-testid="upper-enter-real-dem"
+                :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { scene: 'virtual', terrain: 'real-dem' } }"
+              >
+                <Layers :size="16" />进入 1:1 实景 DEM 大坝<ChevronRight :size="15" />
+              </RouterLink>
+            </template>
           </template>
           <p v-else-if="section === 'facility'">请从地图或目录选择一座水库。</p>
           <template v-else>
@@ -414,11 +655,30 @@ onBeforeUnmount(() => {
           </dl>
         </TwinPanel>
       </template>
+
       <template #bottom>
-        <nav class="upper-footer" aria-label="场景导航">
-      <RouterLink :to="{ name: 'basin-overview', query: active ? { facility: active.id } : {} }" :aria-current="!model ? 'page' : undefined"><MapIcon :size="16" />流域与设施</RouterLink>
-      <RouterLink v-if="active" :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { scene: 'virtual' } }" :aria-current="model ? 'page' : undefined"><Box :size="16" />三维调度演示</RouterLink>
-        </nav>
+        <div class="upper-footer-dock">
+          <TwinSegmented
+            v-if="!model"
+            :options="engineOptions"
+            :model-value="overviewEngine"
+            size="sm"
+            aria-label="二三维地图引擎切换"
+            data-testid="overview-engine-switch"
+            @update:model-value="setOverviewEngine"
+          />
+          <nav class="upper-footer" aria-label="场景导航">
+            <RouterLink :to="{ name: 'basin-overview', query: active ? { facility: active.id, engine: overviewEngine === '3d' ? '3d' : undefined } : {} }" :aria-current="!model ? 'page' : undefined">
+              <MapIcon :size="16" />流域与设施
+            </RouterLink>
+            <RouterLink v-if="active && !compact" :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { mode: 'monitor' } }">
+              <Activity :size="16" />单库数字孪生
+            </RouterLink>
+            <RouterLink v-if="active" :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { scene: 'virtual' } }" :aria-current="model ? 'page' : undefined">
+              <Box :size="16" />三维调度演示
+            </RouterLink>
+          </nav>
+        </div>
       </template>
     </TwinLayout>
   </TwinStyleScope>
@@ -432,7 +692,6 @@ onBeforeUnmount(() => {
   background: rgba(var(--twin-color-bg-rgb), .76); white-space: nowrap; }
 .upper-nav--reservoir svg { color: var(--twin-color-accent); }
 .upper-stage { position: absolute; inset: 0; background: radial-gradient(ellipse at 52% 45%, #143759, #081624 78%); overflow: hidden; }
-.upper-map { position: absolute; inset: 0; }
 .upper-workspace :deep(.twin-panel p) { margin: 0 0 8px; line-height: 1.5; }
 .upper-sites button { cursor: pointer; background: var(--twin-color-surface); color: var(--twin-color-text); border: 1px solid var(--twin-color-border-subtle); }
 .upper-search input { width: 100%; padding: 8px; border: 1px solid #416b86; color: #def4ff; background: #0a2032; border-radius: 4px; }
@@ -479,31 +738,34 @@ onBeforeUnmount(() => {
 .upper-gate-controls small { font-size: .64rem; }
 .upper-gate-controls .gate-open { color: #8afaed; }
 .upper-close-gates { margin-top: 7px; height: 34px; }
-.upper-action { display: flex; align-items: center; gap: 7px; padding: 8px; border: 1px solid #4e9eae; border-radius: 5px; background: #15506a; color: #d7fbff; text-decoration: none; font-weight: 650; font-size: .86rem; }
-.upper-action--real-dem { margin-top: 7px; border-color: var(--twin-color-accent); background: rgba(var(--twin-color-accent-rgb), .18); }
+.upper-action { display: flex; align-items: center; gap: 7px; width: 100%; padding: 8px; border: 1px solid #4e9eae; border-radius: 5px;
+  background: #15506a; color: #d7fbff; text-decoration: none; font-weight: 650; font-size: .86rem; cursor: pointer; text-align: left; }
+.upper-action--twin { border-color: var(--twin-color-accent); background: linear-gradient(90deg, rgba(var(--twin-color-accent-rgb), .26), rgba(21, 80, 106, .92)); }
+.upper-action--secondary { margin-top: 7px; background: rgba(14, 48, 70, .86); font-size: .82rem; font-weight: 500; }
+.upper-action--real-dem { margin-top: 7px; border-color: var(--twin-color-accent); background: rgba(var(--twin-color-accent-rgb), .18); font-size: .82rem; }
 .upper-action svg:last-child { margin-left: auto; }
+.upper-mode-shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
 .upper-sources { padding-left: 18px; font-size: .83rem; line-height: 1.8; } .upper-sources a { color: #a3e6ff; }
-.upper-scene-heading { position: absolute; top: calc(var(--twin-header-height) + 20px); left: 50%; transform: translateX(-50%); display: grid; gap: 4px; justify-items: center; padding: 6px 14px; border-radius: 6px; background: #071829ba; letter-spacing: .12em; pointer-events: none; text-align: center; }
+.upper-scene-heading { position: absolute; top: calc(var(--twin-header-height) + 20px); left: 50%; transform: translateX(-50%); display: grid; gap: 4px; justify-items: center; padding: 6px 14px; border-radius: 6px; background: #071829ba; letter-spacing: .12em; pointer-events: none; text-align: center; z-index: 2; }
 .upper-scene-heading strong { font-size: 1.65rem; } .upper-scene-heading small { color: #acd9ef; }
 .scene-chip { border: 1px solid #3f83a9; border-radius: 4px; padding: 3px 9px; color: #a8eafd; font-size: .73rem; }
-.upper-map-credit { position: absolute; display: grid; gap: 2px; bottom: 53px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 30px); padding: 4px 8px; text-align: center; color: #d9eff9; background: #0b2336e8; border-radius: 4px; font-size: .72rem; }
+.upper-map-credit { position: absolute; display: grid; gap: 2px; bottom: 58px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 30px); padding: 4px 8px; text-align: center; color: #d9eff9; background: #0b2336e8; border-radius: 4px; font-size: .72rem; z-index: 2; }
 .upper-map-credit a { color: inherit; }
-.upper-stage-message { position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%); text-align: center; padding: 12px; background: #0d2c41; border-radius: 6px; }
+.upper-stage-message { position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%); text-align: center; padding: 12px; background: #0d2c41; border-radius: 6px; z-index: 3; }
+.upper-footer-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .upper-footer { display: flex; white-space: nowrap; gap: 5px; padding: 4px; border: 1px solid var(--twin-color-border-strong); background: var(--twin-color-bg); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.upper-map :deep(.ol-scale-line) { bottom: 108px; left: max(16px, calc(50% - 215px)); background: #0e3048e0; }
-.upper-map :deep(.ol-scale-line-inner) { color: #d8edf8; border-color: #92c7df; }
 @media (min-width: 1441px) {
   .upper-reservoir-layout { --twin-sidebar-width: clamp(324px, 22vw, 380px); }
 }
 @media (max-width: 760px) {
-  .upper-scene-controls { margin-block-end: 48px; }
+  .upper-scene-controls { margin-block-end: 68px; }
 }
 @media (max-width: 560px) {
   .upper-workspace :deep(.twin-header__wing--right) { display: none; }
   .upper-scene-heading { top: calc(var(--twin-header-height) + 13px); }
   .upper-scene-heading strong { font-size: 1.3rem; }
   .upper-map-credit { font-size: .62rem; }
-  .upper-map :deep(.ol-scale-line) { bottom: 121px; }
+  .upper-footer { flex-wrap: wrap; justify-content: center; }
 }
 </style>

@@ -1,13 +1,23 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useRoute } from 'vue-router'
+import { isRealFacilityId } from '@/data/basinCatalog'
 
 const route = useRoute()
-const Workspace = defineAsyncComponent(() => import('./UpperYellowWorkspace.vue'))
-const LegacyReservoir = defineAsyncComponent(() => import('./ReservoirTwinView.vue'))
+const VirtualDamWorkspace = defineAsyncComponent(() => import('./UpperYellowWorkspace.vue'))
+const SingleReservoirWorkspace = defineAsyncComponent(() => import('./SingleReservoirWorkspace.vue'))
+const LegacyDemoReservoir = defineAsyncComponent(() => import('./ReservoirTwinView.vue'))
+
+const reservoirId = computed(() => String(route.params.reservoirId ?? ''))
+const entryKind = computed<'virtual' | 'real' | 'demo'>(() => {
+  if (route.query.scene === 'virtual') return 'virtual'
+  if (isRealFacilityId(reservoirId.value)) return 'real'
+  return 'demo'
+})
 </script>
 
 <template>
-  <Workspace v-if="route.query.scene === 'virtual'" model />
-  <LegacyReservoir v-else />
+  <VirtualDamWorkspace v-if="entryKind === 'virtual'" model />
+  <SingleReservoirWorkspace v-else-if="entryKind === 'real'" />
+  <LegacyDemoReservoir v-else />
 </template>

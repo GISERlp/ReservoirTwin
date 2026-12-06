@@ -254,7 +254,7 @@ onBeforeUnmount(() => { terrainRequest?.abort(); instance?.dispose(); instance =
   box-shadow: 0 6px 18px #03121f44;
 }
 .virtual-dam__error { display: flex; align-items: center; gap: 8px; }
-.virtual-dam__terrain-notice { position: absolute; left: 50%; bottom: 56px; z-index: 2; transform: translateX(-50%);
+.virtual-dam__terrain-notice { position: absolute; left: 50%; bottom: var(--virtual-dam-notice-bottom, 56px); z-index: 2; transform: translateX(-50%);
   display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 5px 8px; width: max-content;
   max-width: calc(100% - 18px); padding: 5px 8px; background: var(--twin-color-bg); color: var(--twin-color-text);
   border: 1px solid var(--twin-color-border-subtle); font-size: .72rem; }
