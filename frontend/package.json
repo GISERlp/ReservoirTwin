@@ -7,9 +7,9 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "dev": "vite --mode app --port 5173",
-    "dev:app": "vite --mode app --port 5173",
-    "dev:studio": "vite --mode studio --port 5174",
+    "dev": "vite --mode app --port 5180",
+    "dev:app": "vite --mode app --port 5180",
+    "dev:studio": "vite --mode studio --port 5181",
     "typecheck": "vue-tsc -b --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",

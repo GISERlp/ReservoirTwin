@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
 import { TwinButton, useVisibilityPause } from '@twin-ui'
 import type { BasinFacility } from '@/data/basinCatalog'
+import type { BasemapId } from '@/engines/basemaps'
 import type { ImageryStatus } from '@/engines/openlayers/upperYellowMap'
 import type { DamCamera, DamWeather } from '@/engines/three/virtualDam'
 import type { DamPart } from '@/engines/three/virtualDamParts'
@@ -19,7 +20,8 @@ const props = withDefaults(
     catalogReady?: boolean
     showNetwork?: boolean
     showEnclosed?: boolean
-    showCesiumSatellite?: boolean
+    basemap?: BasemapId
+    cesiumTerrain?: boolean
     // Three.js engineering dam props (only consumed when engine === 'three-dam')
     damTitle?: string
     selectedPartId?: string | null
@@ -28,6 +30,7 @@ const props = withDefaults(
     cameraRequest?: { view: DamCamera; partId?: string }
     terrainSite?: string
     realDemModel?: boolean
+    showTerrainNotice?: boolean
     leftRailOpen?: boolean
     rightRailOpen?: boolean
   }>(),
@@ -38,13 +41,15 @@ const props = withDefaults(
     catalogReady: true,
     showNetwork: false,
     showEnclosed: false,
-    showCesiumSatellite: false,
+    basemap: 'esri-sat',
+    cesiumTerrain: true,
     damTitle: '水库枢纽 · 三维演示',
     selectedPartId: null,
     gateStates: () => [],
     weather: 'sunny',
     cameraRequest: () => ({ view: 'dam' }),
     realDemModel: false,
+    showTerrainNotice: true,
     leftRailOpen: true,
     rightRailOpen: true,
   },
@@ -127,6 +132,7 @@ watch(
           (id) => emit('select-site', id),
           controller.signal,
           (status) => updateImagery(status),
+          props.basemap,
         )
         if (controller.signal.aborted) {
           mounted.dispose()
@@ -154,7 +160,8 @@ watch(
             initialSite: props.activeSite,
             showNetwork: props.showNetwork,
             showEnclosed: props.showEnclosed,
-            showSatellite: props.showCesiumSatellite,
+            basemap: props.basemap,
+            enableTerrain: props.cesiumTerrain,
             onImageryStatus: (status) => updateImagery(status),
           },
         )
@@ -195,9 +202,16 @@ watch(
 )
 
 watch(
-  () => props.showCesiumSatellite,
-  (show) => {
-    if (props.engine === 'cesium-3d') adapter?.setSatelliteLayer?.(show)
+  () => props.basemap,
+  (id) => {
+    if (isMapEngine.value) adapter?.setBasemap?.(id)
+  },
+)
+
+watch(
+  () => props.cesiumTerrain,
+  (enabled) => {
+    if (props.engine === 'cesium-3d') adapter?.setTerrainEnabled?.(enabled)
   },
 )
 
@@ -263,6 +277,7 @@ defineExpose({
       :right-rail-open="rightRailOpen"
       :terrain-site="terrainSite"
       :real-dem-model="realDemModel"
+      :show-terrain-notice="showTerrainNotice"
       @ready="onDamReady"
       @part-select="emit('part-select', $event)"
     />

@@ -156,15 +156,15 @@ const topLinks: { id: StudioCategoryId; label: string; match: (cat: StudioCatego
 
         <a
           v-if="isStandaloneStudio"
-          href="http://127.0.0.1:5173/overview"
+          href="http://127.0.0.1:5180/overview"
           target="_blank"
           rel="noopener"
           class="docs-tool-btn docs-tool-btn--link"
           data-testid="studio-overview-link"
-          title="在新窗口打开 ReservoirTwin 独立业务服务 (:5173)"
+          title="在新窗口打开 ReservoirTwin 独立业务服务 (:5180)"
         >
           <ExternalLink :size="14" aria-hidden="true" />
-          <span>业务端 :5173</span>
+          <span>业务端 :5180</span>
         </a>
         <RouterLink
           v-else

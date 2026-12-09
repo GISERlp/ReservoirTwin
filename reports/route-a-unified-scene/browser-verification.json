@@ -1,15 +1,16 @@
 {
   "status": "PASS",
-  "executedAt": "2026-12-06T08:43:01.814Z",
+  "executedAt": "2026-12-06T11:18:16.917Z",
   "browser": "158.0.8127.108",
   "checks": {
-    "overview2DLazyLoads3D": true,
+    "overviewSingleEntryAndCleanBottomDock": true,
     "overview2DTo3DAndBack": true,
-    "singleReservoirDefaultJiudianxiaRealDemV3": true,
+    "jiudianxiaAutoOpensRealDemV3": true,
+    "nonRealModelFacilityAutoOpensProceduralVirtual": true,
+    "removedBottomSwitcherHistoryAndPublicSources": true,
+    "removedDsmManualTerrainSwitch": true,
     "threeModePersistentSceneMountCount": 1,
-    "videoReadOnlyFloatAndGrid2x2": true,
-    "simulationThreeTunnelJetsAndWeather": true,
-    "independentCesiumReservoirToThreeEngineeringPreservingMode": true,
+    "antiClipCliffOrbitProtected": true,
     "responsive1366x768Clearance": {
       "innerWidth": 1366,
       "scrollWidth": 1366,
@@ -21,10 +22,11 @@
   },
   "threeJsFrameSample": {
     "frames": 20,
-    "medianMs": 7,
-    "p95Ms": 7.1,
+    "medianMs": 14.1,
+    "p95Ms": 27.7,
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
   },
   "cesiumLocalTileCount": 4,
+  "cesiumWorldTerrainTileCount": 78,
   "errors": []
 }

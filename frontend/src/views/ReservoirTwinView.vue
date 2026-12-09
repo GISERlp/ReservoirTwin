@@ -466,7 +466,7 @@ function handleSimReset() {
     :show-right="Boolean(reservoir)"
     :show-timeline="showBottomTimeline"
   >
-    <!-- Global Header Bar (H-11 telemetry-circuit + full fx + symmetric pulse; Studio runs in :5174) -->
+    <!-- Global Header Bar (H-11 telemetry-circuit + full fx + symmetric pulse; Studio runs in :5181) -->
     <template #header>
       <TwinHeader
         title="黄河上游智慧水库数字孪生平台"

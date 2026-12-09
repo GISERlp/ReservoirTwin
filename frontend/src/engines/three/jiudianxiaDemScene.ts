@@ -164,7 +164,7 @@ function makeAlpineSkyDome(
           vec3 cloudShade = mix(uHorizon * 0.82, uCloudColor, lit);
           sky = mix(sky, cloudShade, cloudMask * 0.86);
         } else {
-          sky = mix(uHorizon * 0.85, uHorizon, smoothstep(-0.15, 0.015, d.y));
+          sky = mix(vec3(0.28, 0.35, 0.38), uHorizon, smoothstep(-0.22, 0.015, d.y));
         }
 
         gl_FragColor = vec4(sky, 1.0);
@@ -1056,6 +1056,164 @@ function makePlungeSpray(impactPoint: THREE.Vector3, horizFwd: THREE.Vector3) {
   }
 }
 
+function liftAbove(height: number, floor: number, transition: number) {
+  const deficit = floor - height
+  if (deficit > transition) return floor
+  const blend = Math.max(0, deficit + transition)
+  return height + (blend * blend) / (4 * transition)
+}
+
+interface TerrainHeightSampler {
+  cameraCeiling(x: number, z: number): number
+  targetFloor(x: number, z: number): number
+}
+
+/**
+ * Rasterizes all triangles of the real DEM terrain & hero cliffs into dense 2D max/min elevation grids
+ * so camera collision clamping runs in O(1) per frame and never lets the camera pierce steep canyon walls.
+ */
+function buildTerrainHeightSampler(
+  meshes: readonly THREE.Mesh[],
+  halfExtent: number,
+  gridRes = 280,
+): TerrainHeightSampler {
+  const maxGrid = new Float32Array(gridRes * gridRes)
+  const minGrid = new Float32Array(gridRes * gridRes)
+  maxGrid.fill(-Infinity)
+  minGrid.fill(Infinity)
+  const span = Math.max(1, halfExtent * 2)
+  const scale = (gridRes - 1) / span
+  const toCell = (v: number) => Math.max(0, Math.min(gridRes - 1, Math.floor((v + halfExtent) * scale)))
+
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  const c = new THREE.Vector3()
+
+  for (const mesh of meshes) {
+    mesh.updateWorldMatrix(true, false)
+    const pos = mesh.geometry.attributes.position
+    if (!pos) continue
+    const index = mesh.geometry.index
+    const triCount = index ? Math.floor(index.count / 3) : Math.floor(pos.count / 3)
+    const mat = mesh.matrixWorld
+
+    for (let t = 0; t < triCount; t++) {
+      const i0 = index ? index.getX(t * 3) : t * 3
+      const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1
+      const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2
+      a.fromBufferAttribute(pos, i0).applyMatrix4(mat)
+      b.fromBufferAttribute(pos, i1).applyMatrix4(mat)
+      c.fromBufferAttribute(pos, i2).applyMatrix4(mat)
+
+      const triMaxY = Math.max(a.y, b.y, c.y)
+      const triMinY = Math.min(a.y, b.y, c.y)
+      const minX = toCell(Math.min(a.x, b.x, c.x))
+      const maxX = toCell(Math.max(a.x, b.x, c.x))
+      const minZ = toCell(Math.min(a.z, b.z, c.z))
+      const maxZ = toCell(Math.max(a.z, b.z, c.z))
+
+      for (let iz = minZ; iz <= maxZ; iz++) {
+        const rowOffset = iz * gridRes
+        for (let ix = minX; ix <= maxX; ix++) {
+          const idx = rowOffset + ix
+          if (triMaxY > maxGrid[idx]) maxGrid[idx] = triMaxY
+          if (triMinY < minGrid[idx]) minGrid[idx] = triMinY
+        }
+      }
+    }
+  }
+
+  // Fill any sparse edge cells via 2 passes of 3x3 neighbor propagation so queries are always finite.
+  const maxScratch = new Float32Array(maxGrid)
+  const minScratch = new Float32Array(minGrid)
+  for (let pass = 0; pass < 2; pass++) {
+    for (let iz = 0; iz < gridRes; iz++) {
+      for (let ix = 0; ix < gridRes; ix++) {
+        const idx = iz * gridRes + ix
+        if (!Number.isFinite(maxGrid[idx])) {
+          let bestMax = -Infinity
+          for (let dz = -1; dz <= 1; dz++) {
+            const nz = iz + dz
+            if (nz < 0 || nz >= gridRes) continue
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = ix + dx
+              if (nx < 0 || nx >= gridRes) continue
+              const val = maxGrid[nz * gridRes + nx]
+              if (val > bestMax) bestMax = val
+            }
+          }
+          maxScratch[idx] = bestMax
+        }
+        if (!Number.isFinite(minGrid[idx])) {
+          let bestMin = Infinity
+          for (let dz = -1; dz <= 1; dz++) {
+            const nz = iz + dz
+            if (nz < 0 || nz >= gridRes) continue
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = ix + dx
+              if (nx < 0 || nx >= gridRes) continue
+              const val = minGrid[nz * gridRes + nx]
+              if (val < bestMin) bestMin = val
+            }
+          }
+          minScratch[idx] = bestMin
+        }
+      }
+    }
+    maxGrid.set(maxScratch)
+    minGrid.set(minScratch)
+  }
+
+  const sampleMax = (x: number, z: number) => {
+    const fx = THREE.MathUtils.clamp((x + halfExtent) * scale, 0, gridRes - 1.0001)
+    const fz = THREE.MathUtils.clamp((z + halfExtent) * scale, 0, gridRes - 1.0001)
+    const ix = Math.floor(fx)
+    const iz = Math.floor(fz)
+    const row0 = iz * gridRes
+    const row1 = (iz + 1) * gridRes
+    const h00 = Number.isFinite(maxGrid[row0 + ix]) ? maxGrid[row0 + ix] : 0
+    const h10 = Number.isFinite(maxGrid[row0 + ix + 1]) ? maxGrid[row0 + ix + 1] : h00
+    const h01 = Number.isFinite(maxGrid[row1 + ix]) ? maxGrid[row1 + ix] : h00
+    const h11 = Number.isFinite(maxGrid[row1 + ix + 1]) ? maxGrid[row1 + ix + 1] : h10
+    return Math.max(h00, h10, h01, h11)
+  }
+
+  const sampleMin = (x: number, z: number) => {
+    const fx = THREE.MathUtils.clamp((x + halfExtent) * scale, 0, gridRes - 1.0001)
+    const fz = THREE.MathUtils.clamp((z + halfExtent) * scale, 0, gridRes - 1.0001)
+    const ix = Math.floor(fx)
+    const iz = Math.floor(fz)
+    const u = fx - ix
+    const v = fz - iz
+    const row0 = iz * gridRes
+    const row1 = (iz + 1) * gridRes
+    const h00 = Number.isFinite(minGrid[row0 + ix]) ? minGrid[row0 + ix] : 0
+    const h10 = Number.isFinite(minGrid[row0 + ix + 1]) ? minGrid[row0 + ix + 1] : h00
+    const h01 = Number.isFinite(minGrid[row1 + ix]) ? minGrid[row1 + ix] : h00
+    const h11 = Number.isFinite(minGrid[row1 + ix + 1]) ? minGrid[row1 + ix + 1] : h10
+    return (h00 * (1 - u) + h10 * u) * (1 - v) + (h01 * (1 - u) + h11 * u) * v
+  }
+
+  const ringOffsets: readonly [number, number][] = [
+    [0, 0],
+    [12, 0], [-12, 0], [0, 12], [0, -12],
+    [9, 9], [-9, 9], [9, -9], [-9, -9],
+    [20, 0], [-20, 0], [0, 20], [0, -20],
+  ]
+
+  return {
+    cameraCeiling(x: number, z: number) {
+      let peak = -Infinity
+      for (const [dx, dz] of ringOffsets) {
+        const h = sampleMax(x + dx, z + dz)
+        if (h > peak) peak = h
+      }
+      return peak
+    },
+    targetFloor: sampleMin,
+  }
+}
+
 const cameraPresets: Record<DamCamera, { position: THREE.Vector3; focus: THREE.Vector3 }> = {
   dam: { position: new THREE.Vector3(24, 178, -412), focus: new THREE.Vector3(-4, 52, -62) },
   reservoir: { position: new THREE.Vector3(-195, 208, 355), focus: new THREE.Vector3(24, 86, 52) },
@@ -1089,12 +1247,18 @@ export function mountJiudianxiaDemScene(
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(44, 1, 1.0, 9800)
-  const controls = new OrbitControls(camera, renderer.domElement)
+  // Drive OrbitControls on a companion orbitCamera so vertical terrain clearance on the
+  // rendered camera never changes orbit radius or accumulates height drift during rotation.
+  const orbitCamera = camera.clone()
+  const controls = new OrbitControls(orbitCamera, renderer.domElement)
   controls.enableDamping = true
   controls.dampingFactor = 0.1
-  controls.minDistance = 42
-  controls.maxDistance = 2100
-  controls.maxPolarAngle = Math.PI / 2 - 0.035
+  controls.cursor.set(0, 52, -45)
+  controls.maxTargetRadius = 420
+  controls.minDistance = 62
+  controls.maxDistance = 820
+  controls.minPolarAngle = 0.22
+  controls.maxPolarAngle = Math.PI / 2 - 0.14
   controls.screenSpacePanning = false
   controls.rotateSpeed = 0.85
 
@@ -1173,13 +1337,66 @@ export function mountJiudianxiaDemScene(
   let pendingSelectedPart: string | null = null
   const controller = new AbortController()
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  let terrainSampler: TerrainHeightSampler | undefined
+  let domainHalfExtentM = 1400
+  let elevations = {
+    wave_wall_top: 120,
+    dam_crest: 116.5,
+    display_pool_level: 90,
+    downstream_tailwater: 0,
+  }
+  const lookAt = new THREE.Vector3()
+
+  function waterLevelAt(z: number) {
+    return z >= -10 ? elevations.display_pool_level : elevations.downstream_tailwater
+  }
+
+  function structureFloor(x: number, z: number) {
+    let floor = waterLevelAt(z)
+    // Dam crest & sloping downstream rockfill shell envelope
+    const acrossDam = 1 - THREE.MathUtils.smoothstep(Math.abs(x), 118, 152)
+    if (acrossDam > 0 && z > -176 && z < 34) {
+      const slopeT = z >= -14 ? 1 : THREE.MathUtils.clamp(1 - (-z - 14) / 162, 0, 1)
+      const damY = THREE.MathUtils.lerp(elevations.downstream_tailwater, elevations.wave_wall_top + 4, slopeT)
+      floor = Math.max(floor, THREE.MathUtils.lerp(floor, damY, acrossDam))
+    }
+    // Right-bank 300 MW powerhouse roof envelope
+    if (x > 34 && x < 126 && z > -206 && z < -130) {
+      floor = Math.max(floor, elevations.downstream_tailwater + 38)
+    }
+    // Left-bank flood tunnel headwall envelope
+    if (x > -96 && x < -30 && z > -196 && z < -134) {
+      floor = Math.max(floor, elevations.downstream_tailwater + 46)
+    }
+    return floor
+  }
+
+  function observationFloor(x: number, z: number) {
+    const terrainY = terrainSampler ? terrainSampler.cameraCeiling(x, z) : waterLevelAt(z)
+    return Math.max(terrainY, structureFloor(x, z)) + 14
+  }
+
+  function updateCamera() {
+    controls.update()
+    lookAt.copy(controls.target)
+    const targetGround = terrainSampler ? terrainSampler.targetFloor(lookAt.x, lookAt.z) : waterLevelAt(lookAt.z)
+    lookAt.y = liftAbove(lookAt.y, Math.max(targetGround, waterLevelAt(lookAt.z)) + 3, 7)
+
+    camera.position.copy(orbitCamera.position)
+    camera.position.y += lookAt.y - controls.target.y
+    const safeEdge = Math.max(200, domainHalfExtentM - 220)
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -safeEdge, safeEdge)
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -safeEdge, safeEdge)
+    camera.position.y = liftAbove(camera.position.y, observationFloor(camera.position.x, camera.position.z), 18)
+    camera.lookAt(lookAt)
+  }
 
   function placeCamera(position: THREE.Vector3, focus: THREE.Vector3) {
     controls.enableDamping = false
     controls.update()
-    camera.position.copy(position)
+    orbitCamera.position.copy(position)
     controls.target.copy(focus)
-    controls.update()
+    updateCamera()
     controls.enableDamping = true
     refreshReflections()
   }
@@ -1222,6 +1439,8 @@ export function mountJiudianxiaDemScene(
     if (!clientWidth || !clientHeight) return
     camera.aspect = clientWidth / clientHeight
     camera.updateProjectionMatrix()
+    orbitCamera.aspect = camera.aspect
+    orbitCamera.updateProjectionMatrix()
     renderer.setSize(clientWidth, clientHeight)
     if (!sized) {
       preset(activeCamera)
@@ -1282,8 +1501,11 @@ export function mountJiudianxiaDemScene(
     const interactiveGroup = new THREE.Group()
     interactiveGroup.name = 'JiudianxiaDemInteractiveV3'
     const occluders: THREE.Object3D[] = []
+    const terrainCollisionMeshes: THREE.Mesh[] = []
     let upstreamWaterNode: THREE.Mesh | undefined
     let downstreamWaterNode: THREE.Mesh | undefined
+    domainHalfExtentM = meta.domainHalfExtentM
+    elevations = meta.elevationsLocalM
     const poolY = meta.elevationsLocalM.display_pool_level
 
     const resolvePart = (obj: THREE.Object3D) => {
@@ -1304,6 +1526,7 @@ export function mountJiudianxiaDemScene(
         obj.receiveShadow = true
         obj.castShadow = isBoulder
         occluders.push(obj)
+        terrainCollisionMeshes.push(obj)
         if (obj.material instanceof THREE.MeshStandardMaterial) {
           enhanceTerrainMaterialV3(obj.material, terrainPbr, geoSplatTex, poolY, meta.domainHalfExtentM, isBoulder)
         }
@@ -1377,6 +1600,9 @@ export function mountJiudianxiaDemScene(
     interactiveGroup.add(gltfScene)
     loadedRoot = interactiveGroup
     scene.add(interactiveGroup)
+    if (terrainCollisionMeshes.length) {
+      terrainSampler = buildTerrainHeightSampler(terrainCollisionMeshes, meta.domainHalfExtentM)
+    }
     renderer.shadowMap.needsUpdate = true
     refreshReflections()
 
@@ -1393,7 +1619,7 @@ export function mountJiudianxiaDemScene(
     last = timestamp
     if (!disposed && !document.hidden && visible && sized && !renderer.getContext().isContextLost()) {
       if (!motion.matches) clock.value += dt
-      controls.update()
+      updateCamera()
       sunIntensityUniform.value = sun.intensity
       if (scene.background instanceof THREE.Color) skyColorUniform.value.copy(scene.background)
 

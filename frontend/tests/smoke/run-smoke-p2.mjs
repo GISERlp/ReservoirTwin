@@ -590,7 +590,7 @@ async function run() {
       `Studio process did not redirect / -> /dev/twin-ui (got ${studioPage.url()})`,
     )
     const studioHref = await studioPage.locator('[data-testid="studio-overview-link"]').getAttribute('href')
-    assert(studioHref === 'http://127.0.0.1:5173/overview', `Unexpected Studio external app link: ${studioHref}`)
+    assert(studioHref === 'http://127.0.0.1:5180/overview', `Unexpected Studio external app link: ${studioHref}`)
     await studioPage.close()
 
     await page.goto(`${appBaseUrl}/reservoir/demo-longyangxia?mode=monitor`, { waitUntil: 'networkidle' })

@@ -1,11 +1,23 @@
 import { VALID_BUSINESS_MODES, VALID_SINGLE_SCENES, type BusinessMode, type SceneKind } from '@/types/contracts'
 import type { BasinMarker, ImageryStatus } from '@/engines/openlayers/upperYellowMap'
+import type { BasemapId } from '@/engines/basemaps'
 
 export type OverviewSpatialEngine = '2d' | '3d'
 export type UnifiedEngineKind = 'ol-2d' | 'cesium-3d' | 'three-dam'
 export type UnifiedSceneState = 'loading' | 'ready' | 'error'
 export type DamTerrainVariant = 'procedural' | 'dsm' | 'real-dem'
 export type SingleSceneKind = Exclude<SceneKind, 'basin'>
+
+/**
+ * Registry of engineering facilities that currently have a 1:1 real-DEM 3D model.
+ * Facilities listed here automatically open their 1:1 real scene; all others default
+ * to the generic procedural virtual 3D scene without manual terrain switching.
+ */
+export const REAL_3D_MODEL_SITES = new Set<string>(['jiudianxia'])
+
+export function hasRealDamModel(siteId: string): boolean {
+  return REAL_3D_MODEL_SITES.has(siteId)
+}
 
 export interface UnifiedSpatialAdapter {
   select(id: string): void
@@ -14,7 +26,8 @@ export interface UnifiedSpatialAdapter {
   zoom(delta: 1 | -1): void
   showNetwork(show: boolean): void
   showEnclosed(show: boolean): void
-  setSatelliteLayer?(show: boolean): void
+  setBasemap?(id: BasemapId): void
+  setTerrainEnabled?(enabled: boolean): void
   retryImagery?(): void
   setVisible?(visible: boolean): void
   dispose(): void
@@ -35,27 +48,25 @@ export function normalizeSingleMode(raw: unknown): BusinessMode {
 }
 
 /**
- * Resolves the active single-reservoir spatial scene ('reservoir' Cesium 3D vs 'engineering' Three.js).
- * Jiudianxia defaults to 'engineering' so users land directly on the approved v3 1:1 real-DEM dam,
- * while other catalog reservoirs default to 'reservoir' (Cesium 3D globe focused on their real coordinates).
+ * Resolves the active single-reservoir spatial scene.
+ * All real facilities enter their Three.js 3D digital-twin scene directly ('engineering') by default;
+ * explicit ?scene=reservoir still routes cleanly to Cesium if requested programmatically.
  */
-export function resolveSingleScene(siteId: string, rawScene: unknown): SingleSceneKind {
+export function resolveSingleScene(_siteId: string, rawScene: unknown): SingleSceneKind {
   const value = typeof rawScene === 'string' ? rawScene : ''
   if (VALID_SINGLE_SCENES.includes(value as SingleSceneKind)) {
     return value as SingleSceneKind
   }
-  return siteId === 'jiudianxia' ? 'engineering' : 'reservoir'
+  return 'engineering'
 }
 
 /**
- * Resolves the Three.js engineering terrain variant inside the unified Route A single-reservoir workspace.
- * For Jiudianxia, defaults cleanly to the approved v3 1:1 real-DEM dam ('real-dem') unless overridden.
+ * Automatically selects the 3D scene model for a facility:
+ * - Facilities registered in REAL_3D_MODEL_SITES -> 1:1 real-DEM model ('real-dem')
+ * - All other facilities -> generic procedural virtual dam ('procedural')
  */
-export function resolveSingleTerrain(siteId: string, rawTerrain: unknown): DamTerrainVariant {
-  if (siteId !== 'jiudianxia') return 'procedural'
-  if (rawTerrain === 'dsm') return 'dsm'
-  if (rawTerrain === 'procedural') return 'procedural'
-  return 'real-dem'
+export function resolveSingleTerrain(siteId: string): DamTerrainVariant {
+  return hasRealDamModel(siteId) ? 'real-dem' : 'procedural'
 }
 
 export function resolveHostEngine(

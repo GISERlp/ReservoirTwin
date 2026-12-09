@@ -10,6 +10,7 @@ import {
   type BasinFacility,
 } from '@/data/basinCatalog'
 import {
+  hasRealDamModel,
   normalizeOverviewEngine,
   normalizeSingleMode,
   resolveHostEngine,
@@ -39,27 +40,27 @@ describe('Route A Unified SceneHost Contracts', () => {
     expect(normalizeOverviewEngine('invalid')).toBe('2d')
   })
 
-  it('normalizes single-reservoir business modes and spatial scenes cleanly', () => {
+  it('defaults every real facility straight into its 3D engineering digital-twin scene', () => {
     expect(normalizeSingleMode(undefined)).toBe('monitor')
     expect(normalizeSingleMode('monitor')).toBe('monitor')
     expect(normalizeSingleMode('video')).toBe('video')
     expect(normalizeSingleMode('simulation')).toBe('simulation')
     expect(normalizeSingleMode('unknown-mode')).toBe('monitor')
 
-    // Jiudianxia defaults directly to 1:1 real-DEM engineering scene; others default to Cesium reservoir scene
     expect(resolveSingleScene('jiudianxia', undefined)).toBe('engineering')
+    expect(resolveSingleScene('haidianxia', undefined)).toBe('engineering')
+    expect(resolveSingleScene('longyangxia', undefined)).toBe('engineering')
     expect(resolveSingleScene('jiudianxia', 'reservoir')).toBe('reservoir')
-    expect(resolveSingleScene('jiudianxia', 'engineering')).toBe('engineering')
-    expect(resolveSingleScene('haidianxia', undefined)).toBe('reservoir')
-    expect(resolveSingleScene('haidianxia', 'engineering')).toBe('engineering')
   })
 
-  it('resolves Jiudianxia default terrain to v3 real-dem and keeps procedural for other reservoirs', () => {
-    expect(resolveSingleTerrain('jiudianxia', undefined)).toBe('real-dem')
-    expect(resolveSingleTerrain('jiudianxia', 'real-dem')).toBe('real-dem')
-    expect(resolveSingleTerrain('jiudianxia', 'dsm')).toBe('dsm')
-    expect(resolveSingleTerrain('jiudianxia', 'procedural')).toBe('procedural')
-    expect(resolveSingleTerrain('longyangxia', 'real-dem')).toBe('procedural')
+  it('automatically maps facilities with real models to 1:1 real-dem and all others to procedural virtual scenes', () => {
+    expect(hasRealDamModel('jiudianxia')).toBe(true)
+    expect(hasRealDamModel('haidianxia')).toBe(false)
+    expect(hasRealDamModel('longyangxia')).toBe(false)
+
+    expect(resolveSingleTerrain('jiudianxia')).toBe('real-dem')
+    expect(resolveSingleTerrain('haidianxia')).toBe('procedural')
+    expect(resolveSingleTerrain('longyangxia')).toBe('procedural')
   })
 
   it('maps overview and single-reservoir states to the exact UnifiedSceneHost engine', () => {
@@ -97,7 +98,8 @@ describe('Route A Unified SceneHost Contracts', () => {
     const channels = getRealReservoirMonitoringChannels(jiudianxia)
     expect(channels.length).toBeGreaterThanOrEqual(4)
     for (const ch of channels) {
-      expect(ch.readingLabel).toBe('— / 待接入')
+      expect(ch.readingLabel).toBe('—')
+      expect(['待接入', '未连接']).toContain(ch.statusLabel)
       expect(['unknown', 'offline']).toContain(ch.status)
     }
   })

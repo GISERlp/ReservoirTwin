@@ -9,10 +9,8 @@ import {
   Building2,
   ChevronRight,
   ChevronsRight,
-  Cpu,
   Droplets,
   Gauge,
-  Globe2,
   Landmark,
   LocateFixed,
   MapPin,
@@ -32,17 +30,13 @@ import {
   TwinHeader,
   TwinLayout,
   TwinMapToolbar,
-  TwinMetric,
-  TwinMetricGrid,
   TwinModuleSwitcher,
   TwinPanel,
-  TwinSectionTitle,
   TwinSegmented,
   TwinSelect,
   TwinSlider,
   TwinStatusTag,
   TwinStyleScope,
-  TwinSwitch,
   TwinTable,
   TwinTimeController,
   type TwinMapAction,
@@ -57,9 +51,9 @@ import {
   getRealReservoirCameras,
   getRealReservoirMonitoringChannels,
   type BasinFacility,
-  type BasinSourceLink,
 } from '@/data/basinCatalog'
 import {
+  hasRealDamModel,
   normalizeOverviewEngine,
   normalizeSingleMode,
   resolveHostEngine,
@@ -83,7 +77,6 @@ const shellStore = useAppShellStore()
 
 const sceneHostRef = ref<InstanceType<typeof UnifiedSceneHost> | null>(null)
 const sites = ref<BasinFacility[]>([])
-const sourceLinks = ref<BasinSourceLink[]>([])
 const catalogState = ref<'loading' | 'ready' | 'error'>('loading')
 const catalogRetry = ref(0)
 const sceneState = ref<UnifiedSceneState>('loading')
@@ -94,30 +87,21 @@ const selectedPartId = ref<string | null>(null)
 const cameraRequest = ref<{ view: DamCamera; partId?: string }>({ view: 'dam' })
 const weather = ref<DamWeather>('sunny')
 const gateStates = ref(new Array<boolean>(virtualGateCount).fill(false))
-const showNetwork = ref(true)
-const showCesiumSatellite = ref(false)
 
 const reservoirId = computed(() => String(route.params.reservoirId ?? ''))
 const activeSite = computed(() => sites.value.find((s) => s.id === reservoirId.value) ?? null)
 const activeMode = computed<BusinessMode>(() => normalizeSingleMode(route.query.mode))
 const activeScene = computed<SingleSceneKind>(() => resolveSingleScene(reservoirId.value, route.query.scene))
-const activeTerrain = computed<DamTerrainVariant>(() => resolveSingleTerrain(reservoirId.value, route.query.terrain))
+const activeTerrain = computed<DamTerrainVariant>(() => resolveSingleTerrain(reservoirId.value))
 const activeHostEngine = computed(() => resolveHostEngine('reservoir', { singleScene: activeScene.value }))
 const fromOverviewEngine = computed(() => normalizeOverviewEngine(route.query.fromEngine))
 
-const supportsJiudianxiaRealDem = computed(() => activeSite.value?.id === 'jiudianxia')
 const isRealDemActive = computed(() => activeScene.value === 'engineering' && activeTerrain.value === 'real-dem')
-const isDsmActive = computed(() => activeScene.value === 'engineering' && activeTerrain.value === 'dsm')
 
 const modeMeta: Record<BusinessMode, { label: string; statusLabel: string }> = {
-  monitor: { label: '运行监测', statusLabel: '工程档案 · 实测待接入' },
-  video: { label: '视频监控', statusLabel: '只读占位 · 未接入流' },
-  simulation: { label: '虚拟仿真', statusLabel: '虚拟仿真 · DEMO隔离' },
-}
-
-const sceneMeta: Record<SingleSceneKind, { label: string }> = {
-  reservoir: { label: '库区三维 · Cesium' },
-  engineering: { label: '枢纽三维 · Three.js' },
+  monitor: { label: '运行监测', statusLabel: '运行监测' },
+  video: { label: '视频监控', statusLabel: '视频监控' },
+  simulation: { label: '虚拟仿真', statusLabel: '仿真演示' },
 }
 
 const modeSwitcherOptions: readonly TwinSwitcherOption[] = [
@@ -126,34 +110,13 @@ const modeSwitcherOptions: readonly TwinSwitcherOption[] = [
   { value: 'simulation', label: '虚拟仿真', icon: Box, testId: 'single-mode-simulation' },
 ]
 
-const sceneSwitcherOptions = computed<readonly TwinSwitcherOption[]>(() => [
-  {
-    value: 'reservoir',
-    label: '库区三维（Cesium）',
-    icon: Globe2,
-    testId: 'single-scene-reservoir',
-  },
-  {
-    value: 'engineering',
-    label: supportsJiudianxiaRealDem.value ? '枢纽三维（1:1 实景大坝）' : '枢纽三维（Three.js）',
-    icon: Cpu,
-    testId: 'single-scene-engineering',
-  },
-])
-
 const reservoirSelectOptions = computed<readonly TwinSelectOption[]>(() =>
   sites.value.map((site) => ({
     value: site.id,
     label: site.name,
-    badge: site.river || site.region || '黄河上游',
+    badge: hasRealDamModel(site.id) ? '1:1 实景' : site.river || site.region || '通用虚拟',
   })),
 )
-
-const terrainOptions = [
-  { value: 'real-dem', label: '1:1 实景大坝' },
-  { value: 'dsm', label: 'DSM 试点' },
-  { value: 'procedural', label: '示意地形' },
-]
 
 const weatherOptions = [
   { value: 'sunny', label: '晴天' },
@@ -171,16 +134,16 @@ const cameraViews = [
 const toolbarActions = computed<readonly TwinMapAction[]>(() => {
   if (activeScene.value === 'reservoir') {
     return [
-      { id: 'zoom-in', label: '放大库区视图', icon: 'zoom-in' },
-      { id: 'zoom-out', label: '缩小库区视图', icon: 'zoom-out' },
-      { id: 'reset-view', label: '复位当前库区', icon: 'reset-view' },
+      { id: 'zoom-in', label: '放大视图', icon: 'zoom-in' },
+      { id: 'zoom-out', label: '缩小视图', icon: 'zoom-out' },
+      { id: 'reset-view', label: '复位视角', icon: 'reset-view' },
     ]
   }
   return [
     { id: 'cam-dam', label: '枢纽定位', icon: LocateFixed },
     { id: 'cam-reservoir', label: '库区定位', icon: MapPin },
     { id: 'cam-river', label: '下游定位', icon: ChevronsRight },
-    { id: 'reset-view', label: '复位当前视角', icon: RotateCcw },
+    { id: 'reset-view', label: '复位视角', icon: RotateCcw },
   ]
 })
 
@@ -213,6 +176,29 @@ const activeGateCount = computed(() => (activeTerrain.value === 'real-dem' ? jiu
 const visibleGateStates = computed(() => gateStates.value.slice(0, activeGateCount.value))
 const openGateCount = computed(() => visibleGateStates.value.filter(Boolean).length)
 
+const engineeringSpecs = computed(() => {
+  const site = activeSite.value
+  if (!site) return []
+  const items: { label: string; value: string }[] = []
+  if (site.taoheDetail?.specifications.length) {
+    for (const spec of site.taoheDetail.specifications.slice(0, 3)) {
+      items.push({
+        label: spec.label === '正常蓄水位对应库容' ? '对应库容' : spec.label,
+        value: spec.value,
+      })
+    }
+  } else {
+    items.push({ label: '所属流域', value: site.river || '黄河上游' })
+    items.push({ label: '所在区域', value: site.region || '—' })
+    items.push({ label: '工程类别', value: site.kind || '水利枢纽' })
+  }
+  items.push({
+    label: '坝址坐标',
+    value: `${site.longitude.toFixed(2)}°E, ${site.latitude.toFixed(2)}°N`,
+  })
+  return items
+})
+
 const damFacilities = computed(() => {
   const source = isRealDemActive.value ? jiudianxiaDemParts : damParts
   return source
@@ -242,8 +228,8 @@ const monitoringChannels = computed(() =>
   activeSite.value ? getRealReservoirMonitoringChannels(activeSite.value) : [],
 )
 const monitorChannelColumns: readonly TwinTableColumn[] = [
-  { key: 'name', label: '监测通道' },
-  { key: 'readingLabel', label: '当前值', width: '74px', align: 'center' },
+  { key: 'name', label: '测点' },
+  { key: 'readingLabel', label: '当前值', width: '54px', align: 'center' },
   { key: 'statusLabel', label: '状态', width: '80px', align: 'center' },
 ]
 const monitorChannelRows = computed(() => monitoringChannels.value.map((ch) => ({ ...ch })))
@@ -262,9 +248,9 @@ const videoPresentationOptions: { value: VideoPresentationKind; label: string }[
   { value: 'grid-3x2', label: '3×2 宫格' },
 ]
 const cameraColumns: readonly TwinTableColumn[] = [
-  { key: 'name', label: '监控点位（占位）' },
-  { key: 'groupLabel', label: '区域', width: '68px', align: 'center' },
-  { key: 'statusLabel', label: '通道', width: '86px', align: 'center' },
+  { key: 'name', label: '监控点位' },
+  { key: 'groupLabel', label: '区域', width: '64px', align: 'center' },
+  { key: 'statusLabel', label: '状态', width: '72px', align: 'center' },
 ]
 const filteredCameras = computed(() => {
   const kw = shellStore.videoSearch.trim().toLowerCase()
@@ -299,11 +285,7 @@ const showVideoFloat = computed(
     Boolean(selectedCamera.value),
 )
 
-const showBottomTimeline = computed(
-  () =>
-    Boolean(activeSite.value) &&
-    (activeMode.value === 'simulation' || (activeMode.value === 'monitor' && shellStore.monitorShowHistoryTimeline)),
-)
+const showBottomTimeline = computed(() => Boolean(activeSite.value) && activeMode.value === 'simulation')
 
 const defaultSimLevelM = computed(() => (activeSite.value?.id === 'jiudianxia' ? 2202.0 : 2100.0))
 const simLevelMinM = computed(() => (activeSite.value?.id === 'jiudianxia' ? 2145.0 : 2060.0))
@@ -324,7 +306,6 @@ watch(
       const data = await fetchBasinCatalog(task.signal)
       if (task.signal.aborted) return
       sites.value = data.facilities
-      sourceLinks.value = data.sources
       catalogState.value = 'ready'
     } catch {
       if (!task.signal.aborted) catalogState.value = 'error'
@@ -355,9 +336,6 @@ watch(activeMode, (nextMode, prevMode) => {
   if (prevMode === 'simulation' && nextMode !== 'simulation') {
     shellStore.stopSimulationAndResetVisual()
   }
-  if (prevMode === 'monitor' && nextMode !== 'monitor') {
-    shellStore.monitorHistoryPlaying = false
-  }
   if (prevMode === 'video' && nextMode !== 'video') {
     shellStore.videoPlaying = false
   }
@@ -381,7 +359,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   narrowScreen?.removeEventListener('change', syncCompact)
   shellStore.stopSimulationAndResetVisual()
-  shellStore.monitorHistoryPlaying = false
   shellStore.videoPlaying = false
 })
 
@@ -402,26 +379,6 @@ function setMode(nextVal: string) {
   switchRouteQuery({ mode })
 }
 
-function setScene(nextVal: string) {
-  const scene = resolveSingleScene(reservoirId.value, nextVal)
-  if (scene === activeScene.value) return
-  selectedPartId.value = null
-  switchRouteQuery({ scene })
-}
-
-function setTerrain(nextVal: string) {
-  if (!supportsJiudianxiaRealDem.value) return
-  const terrain = resolveSingleTerrain(reservoirId.value, nextVal)
-  selectedPartId.value = null
-  void router.replace({
-    query: {
-      ...route.query,
-      scene: 'engineering',
-      terrain,
-    },
-  })
-}
-
 function handleSwitchReservoir(nextVal: string | number | null) {
   if (!nextVal) return
   const nextId = String(nextVal)
@@ -431,7 +388,6 @@ function handleSwitchReservoir(nextVal: string | number | null) {
     params: { reservoirId: nextId },
     query: {
       mode: activeMode.value,
-      scene: resolveSingleScene(nextId, undefined),
       fromEngine: fromOverviewEngine.value === '3d' ? '3d' : undefined,
     },
   })
@@ -528,7 +484,6 @@ function onToolbarAction(id: string) {
     family="industrial-hud"
     density="comfortable"
     class="single-scope-root"
-    :class="{ 'single-scope-root--timeline': showBottomTimeline }"
   >
     <TwinLayout
       template="L04"
@@ -544,9 +499,9 @@ function onToolbarAction(id: string) {
           :title="compact ? '黄河上游' : '黄河上游数字孪生'"
           :subtitle="
             activeSite
-              ? `${activeSite.name} · ${modeMeta[activeMode].label} · ${sceneMeta[activeScene].label}`
+              ? `${activeSite.name} · ${modeMeta[activeMode].label} · ${isRealDemActive ? '1:1 实景大坝' : '通用虚拟场景'}`
               : catalogState === 'loading'
-                ? '正在读取工程档案'
+                ? '加载中'
                 : '未找到目标水库'
           "
           variant="telemetry-circuit"
@@ -554,7 +509,7 @@ function onToolbarAction(id: string) {
           pulse-mode="symmetric"
           :compact="compact"
           :status="activeSite ? (activeMode === 'simulation' ? 'demo' : 'unknown') : 'danger'"
-          :status-label="activeSite ? modeMeta[activeMode].statusLabel : '目录异常'"
+          :status-label="activeSite ? modeMeta[activeMode].statusLabel : '异常'"
           :class="{ 'single-header--weather': Boolean(activeSite && !compact) }"
         >
           <template #left>
@@ -581,14 +536,11 @@ function onToolbarAction(id: string) {
         </TwinHeader>
       </template>
 
-      <!-- Unified Spatial Stage: NEVER unmounts when switching monitor / video / simulation -->
       <template #scene>
         <div v-if="catalogState === 'ready' && !activeSite" class="invalid-id-shell" data-testid="invalid-reservoir-state">
-          <TwinPanel title="未找到目标水库标识" subtitle="路由参数保护与恢复入口" variant="highlight" badge="BLOCKED" class="invalid-id-card">
+          <TwinPanel title="未找到目标水库" variant="highlight" class="invalid-id-card">
             <template #icon><AlertTriangle :size="16" color="#F59E0B" aria-hidden="true" /></template>
-            <p class="scope-note">
-              路由参数 <code class="twin-tabular">{{ reservoirId }}</code> 不在当前公开工程名录中，系统不会擅自回退渲染其他水库。
-            </p>
+            <p class="scope-note">目标水库 <code class="twin-tabular">{{ reservoirId }}</code> 不在当前名录中。</p>
             <TwinButton variant="armor" data-testid="invalid-recover-btn" @click="backToOverview">
               <template #icon><ArrowLeft :size="14" aria-hidden="true" /></template>
               返回流域总览
@@ -605,18 +557,17 @@ function onToolbarAction(id: string) {
           :active-site="activeSite ?? undefined"
           :active-id="reservoirId"
           :catalog-ready="catalogState === 'ready'"
-          :show-network="showNetwork"
+          :show-network="true"
           :show-enclosed="false"
-          :show-cesium-satellite="showCesiumSatellite"
-          :dam-title="activeSite ? activeSite.name + (isRealDemActive ? ' · 1:1 实景 DEM 枢纽' : ' · 虚拟枢纽') : undefined"
+          :dam-title="activeSite ? activeSite.name + (isRealDemActive ? ' · 1:1 实景大坝' : ' · 通用虚拟场景') : undefined"
           :selected-part-id="selectedPartId"
           :gate-states="visibleGateStates"
           :weather="weather"
           :camera-request="cameraRequest"
           :left-rail-open="!shellStore.reservoirLeftCollapsed"
           :right-rail-open="!shellStore.reservoirRightCollapsed"
-          :terrain-site="isDsmActive && activeSite ? activeSite.id : undefined"
           :real-dem-model="isRealDemActive"
+          :show-terrain-notice="false"
           @state-change="sceneState = $event"
           @select-site="handleSwitchReservoir"
           @dam-ready="damReady = $event"
@@ -624,7 +575,6 @@ function onToolbarAction(id: string) {
         />
       </template>
 
-      <!-- Non-destructive scene overlays (simulation badge + multi-camera grid overlay) -->
       <template v-if="activeSite" #scene-overlay>
         <div
           v-if="activeMode === 'simulation'"
@@ -632,14 +582,8 @@ function onToolbarAction(id: string) {
           data-testid="single-sim-visual-badge"
           role="status"
         >
-          <TwinStatusTag status="demo" label="虚拟仿真 DEMO 隔离态" compact />
-          <span>
-            {{
-              activeScene === 'engineering'
-                ? `已开启闸门 ${openGateCount}/${activeGateCount} · 视觉演练不影响实测`
-                : '当前为库区 Cesium 视角，切至枢纽三维可驱动实时泄洪与天气演练'
-            }}
-          </span>
+          <TwinStatusTag status="demo" label="虚拟仿真" compact />
+          <span>已开启闸门 {{ openGateCount }}/{{ activeGateCount }}</span>
         </div>
 
         <div
@@ -649,7 +593,7 @@ function onToolbarAction(id: string) {
         >
           <div class="video-grid-overlay__bar">
             <span class="video-grid-overlay__title">
-              多画面只读预览叠层（{{ shellStore.videoPresentation === 'grid-2x2' ? '2×2 四宫格' : '3×2 六宫格' }} · 底层三维场景保持挂载）
+              {{ shellStore.videoPresentation === 'grid-2x2' ? '2×2 四宫格' : '3×2 六宫格' }}
             </span>
             <TwinButton
               size="sm"
@@ -667,35 +611,32 @@ function onToolbarAction(id: string) {
             <TwinPanel
               v-for="tile in gridTiles"
               :key="tile.slotIndex"
-              :title="tile.cam ? tile.cam.name : `保留画面槽位 #0${tile.slotIndex}`"
-              :subtitle="tile.cam ? tile.cam.groupLabel : '未绑定视频源'"
+              :title="tile.cam ? tile.cam.name : `画面槽位 #0${tile.slotIndex}`"
+              :subtitle="tile.cam ? tile.cam.groupLabel : undefined"
               variant="standard"
-              :badge="tile.cam ? 'READ-ONLY' : 'EMPTY'"
             >
               <div class="video-grid-tile-body">
                 <Video :size="18" :color="tile.cam ? '#00D8FF' : '#7D95B8'" aria-hidden="true" />
-                <span>{{ tile.cam ? `${tile.cam.statusLabel}（只读占位）` : '通道待配置（占位）' }}</span>
+                <span>{{ tile.cam ? '未接入视频流' : '待配置' }}</span>
               </div>
             </TwinPanel>
           </div>
         </div>
       </template>
 
-      <!-- L04 native floating read-only video player window -->
       <template v-if="showVideoFloat && selectedCamera" #video-float>
         <TwinPanel
           :title="selectedCamera.name"
-          :subtitle="`${selectedCamera.groupLabel} · L04 悬浮媒体窗（只读）`"
+          :subtitle="selectedCamera.groupLabel"
           variant="highlight"
-          badge="READ-ONLY"
           data-testid="single-video-float-player"
         >
           <template #extra>
             <TwinStatusTag :status="selectedCamera.status" :label="selectedCamera.statusLabel" compact />
           </template>
           <div class="video-placeholder-frame" :class="{ 'video-placeholder-frame--active': shellStore.videoPlaying }">
-            <Video :size="24" color="#00D8FF" aria-hidden="true" />
-            <strong>{{ shellStore.videoPlaying ? '只读播放占位激活态（无实时视频流）' : '只读播放框架（默认暂停）' }}</strong>
+            <Video :size="22" color="#00D8FF" aria-hidden="true" />
+            <strong>{{ shellStore.videoPlaying ? '等待视频流信号' : '未接入视频流' }}</strong>
             <span class="scope-note">{{ selectedCamera.note }}</span>
           </div>
           <div class="video-player-actions">
@@ -709,7 +650,7 @@ function onToolbarAction(id: string) {
                 <Pause v-if="shellStore.videoPlaying" :size="13" />
                 <Play v-else :size="13" />
               </template>
-              {{ shellStore.videoPlaying ? '暂停占位预览' : '预览播放状态' }}
+              {{ shellStore.videoPlaying ? '暂停' : '连接画面' }}
             </TwinButton>
             <span class="scope-note twin-tabular">{{ selectedCamera.resolutionLabel }}</span>
           </div>
@@ -720,41 +661,52 @@ function onToolbarAction(id: string) {
         <TwinMapToolbar :actions="toolbarActions" @action="onToolbarAction" />
       </template>
 
-      <!-- A02 Left Rail -->
+      <!-- A02 Left Rail (Zero Outer Scrollbar) -->
       <template v-if="activeSite" #left>
         <div :key="activeMode" class="mode-content twin-mode-enter">
           <!-- MODE 1 LEFT: MONITOR -->
           <template v-if="activeMode === 'monitor'">
-            <TwinPanel title="单库工程档案" :subtitle="[activeSite.region, activeSite.river, activeSite.kind].filter(Boolean).join(' · ')" frame-style="P04" variant="highlight">
-              <TwinMetricGrid :columns="1" :gap="6">
-                <TwinMetric label="当前库水位" :value="null" unit="m" quality="missing" variant="compact" observed-at="待接入" />
-                <TwinMetric label="实时出库流量" :value="null" unit="m³/s" quality="missing" variant="compact" observed-at="待接入" />
-              </TwinMetricGrid>
-              <TwinDivider style-id="D01" />
-              <dl class="kv-list">
-                <div class="kv-list__row">
-                  <dt>工程坐标</dt>
-                  <dd class="twin-tabular">{{ activeSite.longitude.toFixed(4) }}°E, {{ activeSite.latitude.toFixed(4) }}°N</dd>
+            <TwinPanel
+              title="工程概况"
+              :subtitle="[activeSite.region, activeSite.river].filter(Boolean).join(' · ')"
+              frame-style="P04"
+              variant="highlight"
+              class="panel-fixed"
+            >
+              <div class="kpi-strip">
+                <div class="kpi-cell">
+                  <div class="kpi-cell__head">
+                    <span>当前水位</span>
+                    <TwinStatusTag status="unknown" label="待接入" compact />
+                  </div>
+                  <div class="kpi-cell__val twin-tabular">— <small>m</small></div>
                 </div>
-                <div v-for="spec in activeSite.taoheDetail?.specifications ?? []" :key="spec.label" class="kv-list__row">
+                <div class="kpi-cell">
+                  <div class="kpi-cell__head">
+                    <span>出库流量</span>
+                    <TwinStatusTag status="unknown" label="待接入" compact />
+                  </div>
+                  <div class="kpi-cell__val twin-tabular">— <small>m³/s</small></div>
+                </div>
+              </div>
+              <dl class="spec-grid">
+                <div v-for="spec in engineeringSpecs" :key="spec.label" class="spec-item">
                   <dt>{{ spec.label }}</dt>
                   <dd class="twin-tabular">{{ spec.value }}</dd>
                 </div>
               </dl>
-              <p v-if="activeSite.note" class="scope-note" style="margin-top: 6px">{{ activeSite.note }}</p>
             </TwinPanel>
 
             <TwinPanel
-              v-if="activeScene === 'engineering'"
-              title="枢纽构筑物定位"
-              subtitle="点击联动三维视角与信息浮窗"
+              title="枢纽构筑物"
               frame-style="P04"
+              class="panel-fill"
               data-testid="single-monitor-facilities"
             >
               <label class="hud-search-wrap">
                 <Search :size="14" class="search-icon" aria-hidden="true" />
-                <span class="sr-only">搜索本库设施</span>
-                <input v-model="facilityFilter" class="hud-search-input twin-focus-ring" placeholder="搜索泄洪洞、厂房、取水塔…" />
+                <span class="sr-only">搜索本库构筑物</span>
+                <input v-model="facilityFilter" class="hud-search-input twin-focus-ring" placeholder="搜索构筑物…" />
               </label>
               <div class="facility-list twin-scroll">
                 <TwinButton
@@ -774,39 +726,15 @@ function onToolbarAction(id: string) {
                 </TwinButton>
               </div>
             </TwinPanel>
-
-            <TwinPanel v-else title="库区空间图层（Cesium）" frame-style="P04">
-              <div class="cesium-layer-toggles">
-                <label><input v-model="showNetwork" type="checkbox" /> 河网水系</label>
-                <label><input v-model="showCesiumSatellite" type="checkbox" /> Sentinel-2 卫星叠层</label>
-              </div>
-              <TwinButton size="sm" variant="chamfer" block style="margin-top: 8px" @click="setScene('engineering')">
-                <template #icon><Cpu :size="14" /></template>
-                切至枢纽三维定位构筑物
-              </TwinButton>
-            </TwinPanel>
-
-            <TwinPanel title="历史回放与相邻梯级" frame-style="P04" variant="structural">
-              <TwinSwitch
-                v-model="shellStore.monitorShowHistoryTimeline"
-                label="开启历史回溯时间轴（#timeline）"
-                size="sm"
-                data-testid="single-history-toggle"
-              />
-              <ul v-if="activeSite.taoheDetail?.relations.length" class="relations-list">
-                <li v-for="rel in activeSite.taoheDetail.relations" :key="rel">{{ rel }}</li>
-              </ul>
-            </TwinPanel>
           </template>
 
           <!-- MODE 2 LEFT: VIDEO -->
           <template v-else-if="activeMode === 'video'">
             <TwinPanel
-              title="监控点位目录"
-              subtitle="只读占位点位 · 点击可同步三维视角"
+              title="监控点位"
               variant="highlight"
-              badge="READ-ONLY"
               frame-style="P04"
+              class="panel-fixed"
               data-testid="single-video-directory"
             >
               <div class="search-stack">
@@ -816,7 +744,7 @@ function onToolbarAction(id: string) {
                     v-model="shellStore.videoSearch"
                     type="text"
                     class="hud-search-input twin-focus-ring"
-                    placeholder="筛选点位名称或区域…"
+                    placeholder="筛选点位或区域…"
                     aria-label="筛选摄像头列表"
                   />
                   <button
@@ -843,17 +771,13 @@ function onToolbarAction(id: string) {
                   row-key="id"
                   variant="segmented"
                   :selected-key="selectedCamera?.id ?? null"
-                  max-height="260px"
-                  empty-text="未找到匹配的监控点位"
+                  max-height="calc(100vh - 240px)"
+                  empty-text="暂无匹配点位"
                   data-testid="single-video-table"
                   @select="onCameraSelect"
                 >
                   <template #cell-statusLabel="{ row }">
-                    <TwinStatusTag
-                      :status="toStatusKind(row.status)"
-                      :label="String(row.statusLabel)"
-                      compact
-                    />
+                    <TwinStatusTag :status="toStatusKind(row.status)" :label="String(row.statusLabel)" compact />
                   </template>
                 </TwinTable>
               </div>
@@ -863,24 +787,54 @@ function onToolbarAction(id: string) {
           <!-- MODE 3 LEFT: SIMULATION -->
           <template v-else>
             <TwinPanel
-              title="虚拟仿真隔离域"
-              subtitle="与真实监测严格隔离 · 视觉演练"
-              variant="highlight"
+              title="场景控制"
               badge="DEMO"
+              variant="highlight"
               frame-style="P04"
-              data-testid="single-sim-isolation-banner"
+              class="panel-fixed"
+              data-testid="single-sim-scene-panel"
             >
-              <div class="sim-isolation-box">
-                <TwinStatusTag status="demo" label="source: simulated · 非真实调度控制" compact />
-                <p class="scope-note">
-                  当前闸门放水、天气与库水位滑块仅驱动前端三维可视化演示，不承诺水动力数值计算，也不下发任何真实设备控制指令。
-                </p>
+              <div class="sim-camera-grid" role="group" aria-label="观察视角">
+                <TwinButton
+                  v-for="view in cameraViews"
+                  :key="view.id"
+                  size="sm"
+                  variant="wireframe"
+                  block
+                  :data-testid="`single-camera-${view.id}`"
+                  :selected="cameraRequest.view === view.id"
+                  :disabled="!damReady"
+                  @click="setCamera(view.id)"
+                >
+                  <template #icon><component :is="view.icon" :size="15" aria-hidden="true" /></template>
+                  {{ view.label }}
+                </TwinButton>
+                <TwinButton size="sm" variant="wireframe" block :disabled="!damReady" @click="setCamera(cameraRequest.view)">
+                  <template #icon><RotateCcw :size="15" aria-hidden="true" /></template>
+                  复位
+                </TwinButton>
               </div>
-              <div class="sim-snapshot-row">
-                <div class="sim-snapshot-meta">
-                  <strong class="twin-tabular">{{ shellStore.simulation.initialSnapshotId }}</strong>
-                  <span class="scope-note">{{ shellStore.simulation.snapshotCreatedAt }}</span>
-                </div>
+
+              <div class="sim-weather-grid" role="group" aria-label="模拟天气">
+                <TwinButton
+                  v-for="opt in weatherOptions"
+                  :key="opt.value"
+                  size="sm"
+                  variant="wireframe"
+                  :data-testid="`single-weather-${opt.value}`"
+                  :selected="weather === opt.value"
+                  :aria-pressed="weather === opt.value"
+                  :disabled="!damReady"
+                  @click="weather = opt.value"
+                >
+                  {{ opt.label }}
+                </TwinButton>
+              </div>
+
+              <TwinDivider style-id="D01" />
+
+              <div class="sim-snapshot-row" data-testid="single-sim-isolation-banner">
+                <span class="sim-snapshot-id twin-tabular">{{ shellStore.simulation.initialSnapshotId }}</span>
                 <TwinButton
                   size="sm"
                   variant="chamfer"
@@ -892,77 +846,12 @@ function onToolbarAction(id: string) {
               </div>
             </TwinPanel>
 
-            <TwinPanel title="三维场景控制" frame-style="P04" data-testid="single-sim-scene-panel">
-              <div v-if="activeScene === 'reservoir'" class="sim-switch-hint">
-                <p class="scope-note">当前位于库区 Cesium 地球视角。切换至枢纽三维（Three.js）即可实时控制泄洪闸门、射流动画与天气光影。</p>
-                <TwinButton
-                  size="sm"
-                  variant="armor"
-                  block
-                  data-testid="single-sim-switch-engineering"
-                  @click="setScene('engineering')"
-                >
-                  <template #icon><Cpu :size="14" /></template>
-                  切至枢纽三维（Three.js）
-                </TwinButton>
-              </div>
-              <template v-else>
-                <div class="sim-camera-grid" role="group" aria-label="观察视角">
-                  <TwinButton
-                    v-for="view in cameraViews"
-                    :key="view.id"
-                    size="sm"
-                    variant="wireframe"
-                    block
-                    :data-testid="`single-camera-${view.id}`"
-                    :selected="cameraRequest.view === view.id"
-                    :disabled="!damReady"
-                    @click="setCamera(view.id)"
-                  >
-                    <template #icon><component :is="view.icon" :size="16" aria-hidden="true" /></template>
-                    {{ view.label }}
-                  </TwinButton>
-                  <TwinButton size="sm" variant="wireframe" block :disabled="!damReady" @click="setCamera(cameraRequest.view)">
-                    <template #icon><RotateCcw :size="16" aria-hidden="true" /></template>
-                    复位
-                  </TwinButton>
-                </div>
-
-                <div class="sim-weather-grid" role="group" aria-label="模拟天气">
-                  <TwinButton
-                    v-for="opt in weatherOptions"
-                    :key="opt.value"
-                    size="sm"
-                    variant="wireframe"
-                    :data-testid="`single-weather-${opt.value}`"
-                    :selected="weather === opt.value"
-                    :aria-pressed="weather === opt.value"
-                    :disabled="!damReady"
-                    @click="weather = opt.value"
-                  >
-                    {{ opt.label }}
-                  </TwinButton>
-                </div>
-
-                <TwinSegmented
-                  v-if="supportsJiudianxiaRealDem"
-                  class="sim-terrain-switch"
-                  data-testid="single-terrain-switch"
-                  :options="terrainOptions"
-                  :model-value="activeTerrain"
-                  size="sm"
-                  aria-label="地形模型切换"
-                  @update:model-value="setTerrain"
-                />
-              </template>
-            </TwinPanel>
-
             <TwinPanel
-              v-if="activeScene === 'engineering'"
-              title="演示闸门与泄洪控制"
+              title="闸门控制"
               status="demo"
               status-label="演示"
               frame-style="P04"
+              class="panel-fixed"
               data-testid="single-sim-gate-panel"
             >
               <div class="sim-gate-grid" role="group" aria-label="逐孔启闭">
@@ -980,7 +869,7 @@ function onToolbarAction(id: string) {
                   @click="toggleGate(index)"
                 >
                   <span>{{ index + 1 }} 号闸</span>
-                  <small :class="{ 'gate-open': open }">{{ open ? '开启 · 放水' : '关闭' }}</small>
+                  <small :class="{ 'gate-open': open }">{{ open ? '开启' : '关闭' }}</small>
                 </TwinButton>
               </div>
               <TwinButton
@@ -998,15 +887,13 @@ function onToolbarAction(id: string) {
         </div>
       </template>
 
-      <!-- A02 Right Rail -->
+      <!-- A02 Right Rail (Zero Outer Scrollbar) -->
       <template v-if="activeSite" #right>
-        <!-- Persistent Flat 3-Mode Business Switcher (NEVER unmounts central scene!) -->
         <TwinPanel
-          title="平级业务模式切换"
-          subtitle="切换模式不卸载中央空间场景"
+          title="业务模式"
           variant="highlight"
           frame-style="P04"
-          class="mode-panel-card"
+          class="mode-panel-card panel-fixed"
         >
           <TwinModuleSwitcher
             :model-value="activeMode"
@@ -1022,44 +909,41 @@ function onToolbarAction(id: string) {
         <div :key="activeMode" class="mode-content twin-mode-enter">
           <!-- MODE 1 RIGHT: MONITOR -->
           <template v-if="activeMode === 'monitor'">
-            <TwinPanel title="监测通道与设备状态" subtitle="缺失项显式标注“— / 待接入”" frame-style="P04">
-              <TwinTable
-                :columns="monitorChannelColumns"
-                :rows="monitorChannelRows"
-                row-key="id"
-                variant="segmented"
-                max-height="190px"
-                data-testid="single-monitor-channels"
-                @select="onMonitorChannelSelect"
-              >
-                <template #cell-statusLabel="{ row }">
-                  <TwinStatusTag :status="toStatusKind(row.status)" :label="String(row.statusLabel)" compact />
-                </template>
-              </TwinTable>
+            <TwinPanel title="监测通道" frame-style="P04" class="panel-fixed">
+              <div class="table-full">
+                <TwinTable
+                  :columns="monitorChannelColumns"
+                  :rows="monitorChannelRows"
+                  row-key="id"
+                  variant="segmented"
+                  compact
+                  max-height="none"
+                  data-testid="single-monitor-channels"
+                  @select="onMonitorChannelSelect"
+                >
+                  <template #cell-statusLabel="{ row }">
+                    <TwinStatusTag :status="toStatusKind(row.status)" :label="String(row.statusLabel)" compact />
+                  </template>
+                </TwinTable>
+              </div>
             </TwinPanel>
 
-            <TwinPanel title="径流监测" frame-style="P04" class="monitor-chart-panel">
-              <div class="chart-scope"><span>历史径流过程（近 30 天）</span><small>m³/s</small></div>
-              <TwinChart kind="C02" height="118px" empty empty-text="径流监测数据待接入" />
+            <TwinPanel title="径流监测" unit="m³/s" frame-style="P04" class="panel-fill">
+              <div class="chart-fill">
+                <TwinChart kind="C02" height="100%" empty empty-text="径流监测待接入" />
+              </div>
             </TwinPanel>
 
-            <TwinPanel title="历史水位" frame-style="P04" class="monitor-chart-panel">
-              <div class="chart-scope"><span>历史水位过程（近 30 天）</span><small>m</small></div>
-              <TwinChart kind="C02" height="118px" empty empty-text="历史水位数据待接入" />
-            </TwinPanel>
-
-            <TwinPanel v-if="sourceLinks.length" title="公开资料来源" frame-style="P04" variant="structural">
-              <ul class="source-list">
-                <li v-for="src in sourceLinks.slice(0, 4)" :key="src.url">
-                  <a :href="src.url" target="_blank" rel="noreferrer">{{ src.name }}</a>
-                </li>
-              </ul>
+            <TwinPanel title="历史水位" unit="m" frame-style="P04" class="panel-fill">
+              <div class="chart-fill">
+                <TwinChart kind="C02" height="100%" empty empty-text="历史水位待接入" />
+              </div>
             </TwinPanel>
           </template>
 
           <!-- MODE 2 RIGHT: VIDEO -->
           <template v-else-if="activeMode === 'video'">
-            <TwinPanel title="画面排布（非破坏性叠层）" subtitle="多画面叠层时底层三维场景保持挂载" frame-style="P04">
+            <TwinPanel title="画面排布" frame-style="P04" class="panel-fixed">
               <TwinSegmented
                 v-model="shellStore.videoPresentation"
                 :options="videoPresentationOptions"
@@ -1070,7 +954,7 @@ function onToolbarAction(id: string) {
               <TwinDivider style-id="D01" />
               <dl v-if="selectedCamera" class="kv-list">
                 <div class="kv-list__row">
-                  <dt>当前选中点位</dt>
+                  <dt>当前点位</dt>
                   <dd>{{ selectedCamera.name }}</dd>
                 </div>
                 <div class="kv-list__row">
@@ -1078,12 +962,8 @@ function onToolbarAction(id: string) {
                   <dd>{{ selectedCamera.groupLabel }}</dd>
                 </div>
                 <div class="kv-list__row">
-                  <dt>接入状态</dt>
+                  <dt>通道状态</dt>
                   <dd>{{ selectedCamera.statusLabel }}</dd>
-                </div>
-                <div class="kv-list__row">
-                  <dt>能力边界</dt>
-                  <dd>仅只读预览框 · 无 AI/PTZ</dd>
                 </div>
               </dl>
             </TwinPanel>
@@ -1091,28 +971,27 @@ function onToolbarAction(id: string) {
 
           <!-- MODE 3 RIGHT: SIMULATION -->
           <template v-else>
-            <TwinPanel title="基准实测 vs 虚拟参数对照" subtitle="实测待接入与演示参数严格分列" frame-style="P04" variant="structural">
+            <TwinPanel title="仿真参数" frame-style="P04" variant="structural" class="panel-fixed">
               <dl class="kv-list">
                 <div class="kv-list__row">
-                  <dt>实测基准水位</dt>
-                  <dd class="twin-tabular">— / 待接入</dd>
+                  <dt>实测水位</dt>
+                  <dd class="twin-tabular">—</dd>
                 </div>
                 <div class="kv-list__row">
-                  <dt>虚拟演示水位 (DEMO)</dt>
+                  <dt>模拟水位</dt>
                   <dd class="twin-tabular highlight-val">
                     {{ (shellStore.simulation.virtualLevelM ?? defaultSimLevelM).toFixed(1) }} m
                   </dd>
                 </div>
                 <div class="kv-list__row">
-                  <dt>开启泄洪孔数</dt>
+                  <dt>开启闸门</dt>
                   <dd class="twin-tabular highlight-val">{{ openGateCount }} / {{ activeGateCount }}</dd>
                 </div>
               </dl>
               <TwinDivider style-id="D01" />
-              <TwinSectionTitle title="视觉演示设定（仅作对照展示）" variant="T04" compact />
               <TwinSlider
                 :model-value="shellStore.simulation.virtualLevelM ?? defaultSimLevelM"
-                label="虚拟参考水位（DEMO）"
+                label="模拟水位"
                 unit="m"
                 :min="simLevelMinM"
                 :max="simLevelMaxM"
@@ -1122,7 +1001,7 @@ function onToolbarAction(id: string) {
               />
             </TwinPanel>
 
-            <TwinPanel title="推演时钟控制" subtitle="联动底部相对仿真时钟（T+00:00:00）" frame-style="P04">
+            <TwinPanel title="推演控制" frame-style="P04" class="panel-fixed">
               <div class="sim-controls-row">
                 <TwinButton
                   size="sm"
@@ -1134,7 +1013,7 @@ function onToolbarAction(id: string) {
                     <Pause v-if="shellStore.simulation.playing" :size="13" />
                     <Play v-else :size="13" />
                   </template>
-                  {{ shellStore.simulation.playing ? '暂停' : '开始演示' }}
+                  {{ shellStore.simulation.playing ? '暂停' : '开始' }}
                 </TwinButton>
                 <TwinButton size="sm" variant="wireframe" data-testid="single-sim-reset-btn" @click="handleSimReset">
                   <template #icon><RotateCcw :size="13" /></template>
@@ -1155,34 +1034,8 @@ function onToolbarAction(id: string) {
         </div>
       </template>
 
-      <!-- Independent Spatial Scene Switcher (L04 #scene-switcher, preserves active business mode!) -->
-      <template v-if="activeSite" #scene-switcher>
-        <TwinModuleSwitcher
-          :model-value="activeScene"
-          :options="sceneSwitcherOptions"
-          variant="dock"
-          size="sm"
-          aria-label="单库空间场景引擎切换"
-          data-testid="single-scene-switcher"
-          @update:model-value="setScene"
-        />
-      </template>
-
-      <!-- Conditional Bottom Timeline -->
       <template v-if="showBottomTimeline" #timeline>
         <TwinTimeController
-          v-if="activeMode === 'monitor'"
-          v-model="shellStore.monitorHistoryCursor"
-          v-model:playing="shellStore.monitorHistoryPlaying"
-          :min="0"
-          :max="1440"
-          :step="30"
-          mode="history"
-          layout="bottom-bar"
-          range-label="历史回溯演练（实测待接入）"
-        />
-        <TwinTimeController
-          v-else
           v-model="shellStore.simulation.elapsedSeconds"
           v-model:playing="shellStore.simulation.playing"
           v-model:speed="shellStore.simulation.speed"
@@ -1191,7 +1044,7 @@ function onToolbarAction(id: string) {
           :step="60"
           mode="simulation"
           layout="bottom-bar"
-          range-label="相对仿真时钟 · 隔离实测时间"
+          range-label="仿真时钟"
         />
       </template>
     </TwinLayout>
@@ -1203,11 +1056,12 @@ function onToolbarAction(id: string) {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  --virtual-dam-notice-bottom: 66px;
 }
 
-.single-scope-root--timeline {
-  --virtual-dam-notice-bottom: 132px;
+/* Guarantee ZERO outer scrollbars on left & right rails at all desktop viewports */
+.single-scope-root :deep(.twin-layout__sidebar-scroll) {
+  overflow: hidden;
+  padding-right: 0;
 }
 
 .single-header--weather :deep(.twin-header__meta) {
@@ -1215,13 +1069,37 @@ function onToolbarAction(id: string) {
 }
 
 .header-select-wrap {
-  width: 176px;
+  width: 186px;
 }
 
 .mode-content {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--twin-gap);
+}
+
+.panel-fixed {
+  flex: 0 0 auto;
+}
+
+.panel-fill {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.panel-fill--table {
+  flex: 1.25 1 0;
+}
+
+.panel-fill :deep(.twin-panel__collapsible),
+.panel-fill :deep(.twin-panel__collapsible-inner),
+.panel-fill :deep(.twin-panel__body) {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .mode-panel-card :deep(.twin-switcher) {
@@ -1239,10 +1117,77 @@ function onToolbarAction(id: string) {
   font-size: 12px;
 }
 
+/* Compact 2-column KPI strip */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.kpi-cell {
+  padding: 6px 8px;
+  background: rgba(var(--twin-color-canvas-rgb), 0.68);
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.92);
+}
+
+.kpi-cell__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--twin-color-muted);
+}
+
+.kpi-cell__val {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--twin-color-text);
+  line-height: 1.1;
+}
+
+.kpi-cell__val small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--twin-color-muted);
+}
+
+/* Compact 2-column engineering spec grid */
+.spec-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.spec-item {
+  padding: 5px 7px;
+  background: rgba(var(--twin-color-canvas-rgb), 0.5);
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.78);
+}
+
+.spec-item dt {
+  font-size: 10.5px;
+  color: var(--twin-color-muted);
+  margin-bottom: 2px;
+}
+
+.spec-item dd {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--twin-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .scope-note {
   margin: 0;
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--twin-color-muted);
 }
 
@@ -1285,6 +1230,7 @@ function onToolbarAction(id: string) {
   position: relative;
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
 }
 
 .search-icon {
@@ -1320,12 +1266,59 @@ function onToolbarAction(id: string) {
   gap: 8px;
 }
 
+.search-stack--fill {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.search-stack :deep(.twin-table-wrap) {
+  width: 100%;
+}
+
+.search-stack :deep(.twin-table) {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.table-full {
+  width: 100%;
+}
+
+.table-full :deep(.twin-table-wrap) {
+  width: 100%;
+  overflow: visible;
+}
+
+.table-full :deep(.twin-table) {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.table-full :deep(.twin-table th),
+.table-full :deep(.twin-table td) {
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.chart-fill {
+  flex: 1 1 0;
+  min-height: 74px;
+  position: relative;
+}
+
 .facility-list {
-  display: grid;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
   margin-top: 8px;
-  max-height: min(28dvh, 240px);
   overflow-y: auto;
+  padding-right: 2px;
+}
+
+.facility-list :deep(.twin-btn) {
+  flex: 0 0 auto;
 }
 
 .facility-list :deep(.twin-btn__content),
@@ -1341,45 +1334,6 @@ function onToolbarAction(id: string) {
   text-align: left;
 }
 
-.cesium-layer-toggles {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 12.5px;
-}
-
-.cesium-layer-toggles label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.relations-list,
-.source-list {
-  margin: 8px 0 0;
-  padding-left: 16px;
-  font-size: 12px;
-  line-height: 1.65;
-  color: var(--twin-color-muted);
-}
-
-.source-list a {
-  color: #9ce6ff;
-}
-
-.chart-scope {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 6px;
-  font-size: 12px;
-}
-
-.chart-scope small {
-  color: var(--twin-color-muted);
-}
-
 .sim-visual-banner {
   position: absolute;
   top: 14px;
@@ -1388,23 +1342,12 @@ function onToolbarAction(id: string) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  padding: 5px 11px;
   background: rgba(var(--twin-color-bg-rgb), 0.9);
   border: 1px solid var(--twin-color-accent);
   font-size: 12px;
   color: var(--twin-color-text);
   pointer-events: auto;
-}
-
-.sim-isolation-box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 8px;
-  margin-bottom: 8px;
-  background: rgba(var(--twin-color-accent-rgb), 0.08);
-  border: 1px solid rgba(var(--twin-color-accent-rgb), 0.35);
 }
 
 .sim-snapshot-row {
@@ -1414,18 +1357,12 @@ function onToolbarAction(id: string) {
   gap: 8px;
 }
 
-.sim-snapshot-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  font-size: 12px;
-}
-
-.sim-switch-hint {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.sim-snapshot-id {
+  font-size: 11.5px;
+  color: var(--twin-color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sim-camera-grid {
@@ -1439,10 +1376,6 @@ function onToolbarAction(id: string) {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
-}
-
-.sim-terrain-switch {
-  margin-top: 8px;
 }
 
 .sim-gate-grid {
@@ -1483,8 +1416,8 @@ function onToolbarAction(id: string) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 156px;
-  padding: 14px;
+  min-height: 140px;
+  padding: 12px;
   text-align: center;
   background: rgba(var(--twin-color-canvas-rgb), 0.85);
   border: 1px dashed var(--twin-color-border-subtle);
@@ -1508,7 +1441,7 @@ function onToolbarAction(id: string) {
   top: 14px;
   left: calc(var(--twin-gap) + var(--twin-sidebar-width) + 28px);
   right: calc(var(--twin-gap) + var(--twin-sidebar-width) + 28px);
-  bottom: 76px;
+  bottom: 40px;
   display: flex;
   flex-direction: column;
   gap: 10px;

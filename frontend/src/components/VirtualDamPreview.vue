@@ -14,12 +14,14 @@ const props = withDefaults(defineProps<{
   cameraRequest: { view: DamCamera; partId?: string }
   terrainSite?: string
   realDemModel?: boolean
+  showTerrainNotice?: boolean
   leftRailOpen?: boolean
   rightRailOpen?: boolean
 }>(), {
   title: '峡谷水库 · 虚拟调度',
   selectedPartId: null,
   realDemModel: false,
+  showTerrainNotice: true,
 })
 const emit = defineEmits<{
   ready: [ready: boolean]
@@ -205,7 +207,7 @@ onBeforeUnmount(() => { terrainRequest?.abort(); instance?.dispose(); instance =
         <TwinButton size="sm" @click="load">重试</TwinButton>
       </div>
     </div>
-    <div v-else-if="realDemModel || terrainSite" class="virtual-dam__terrain-notice" role="status">
+    <div v-else-if="showTerrainNotice && (realDemModel || terrainSite)" class="virtual-dam__terrain-notice" role="status">
       <template v-if="terrainMode === 'real-dem'">
         <TwinStatusTag status="demo" label="1:1 实景 DEM 枢纽" compact />
         <span>FABDEM v1-2 + Sentinel-2 10 m · 面板堆石坝 · 左岸泄洪洞 · 引洮取水塔与 300 MW 厂房</span>
