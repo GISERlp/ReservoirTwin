@@ -260,14 +260,22 @@ try {
   await shot('07_anticlip_cliff_orbit.png')
   await popover.getByRole('button', { name: '关闭信息浮窗' }).click()
 
-  // 7. Switch to a facility without a real 1:1 model (海甸峡) -> automatically opens generic virtual 3D scene!
+  // 7. Switch to Haidianxia (second 1:1 real-DEM site!) -> verifies seamless real-to-real switching,
+  //    then switch to Longyangxia (no 1:1 model yet) -> verifies automatic procedural virtual fallback!
   await page.locator('[data-testid="single-reservoir-switcher"] .el-select__wrapper').click()
   await page.locator('.twin-select-popper .el-select-dropdown__item:has-text("海甸峡")').click()
   await page.waitForURL(/\/reservoir\/haidianxia/)
+  await v3Stage.locator('canvas').waitFor({ timeout: 25000 })
+  await page.waitForTimeout(900)
+  await shot('08_haidianxia_real_dem.png')
+
+  await page.locator('[data-testid="single-reservoir-switcher"] .el-select__wrapper').click()
+  await page.locator('.twin-select-popper .el-select-dropdown__item:has-text("龙羊峡")').click()
+  await page.waitForURL(/\/reservoir\/longyangxia/)
   const virtualStage = page.locator('[data-testid="virtual-dam-view"][data-terrain-mode="procedural"][data-state="ready"]')
   await virtualStage.locator('canvas').waitFor({ timeout: 25000 })
   await page.waitForTimeout(600)
-  await shot('08_haidianxia_virtual_fallback.png')
+  await shot('08b_longyangxia_virtual_fallback.png')
 
   // Switch back to Jiudianxia and verify 1366x768 layout clearance in simulation mode
   await page.locator('[data-testid="single-reservoir-switcher"] .el-select__wrapper').click()

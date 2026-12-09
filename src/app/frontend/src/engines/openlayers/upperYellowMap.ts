@@ -13,6 +13,7 @@ import VectorSource from 'ol/source/Vector.js'
 import XYZ from 'ol/source/XYZ.js'
 import { Circle, Fill, Stroke, Style, Text } from 'ol/style.js'
 import { fromLonLat, transformExtent } from 'ol/proj.js'
+import { resolveAssetUrl } from '@/config/assetBase'
 import { getBasemapSpec, type BasemapId } from '@/engines/basemaps'
 
 export interface BasinMarker {
@@ -34,7 +35,7 @@ export async function mountUpperYellowMap(
   onImageryStatus?: (status: ImageryStatus) => void,
   initialBasemap: BasemapId = 'esri-sat',
 ) {
-  const base = import.meta.env.BASE_URL + 'basin-data/'
+  const base = resolveAssetUrl('basin-data/')
   const format = new GeoJSON()
   async function layer(file: string) {
     const response = await fetch(base + file, { signal })

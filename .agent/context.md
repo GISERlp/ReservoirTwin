@@ -3,7 +3,7 @@
 > 只写长期有效的信息，保持精简；超过约 15 KB 时按主题拆到 `.agent/knowledge/`，这里只留索引。不写任何凭据。
 
 ## 目标与范围
-- 项目目标与交付：黄河上游智慧水库数字孪生平台（ReservoirTwin）与独立公共组件库（TwinUI）。提供两条正式业务主路由 `/overview`（A01 `L01` 流域总览，OpenLayers 2D ↔ Cesium 3D World Terrain）与 `/reservoir/:reservoirId`（A02 `L04` 单库三态工作台 `monitor` / `video` / `simulation`，按 `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景 DEM 大坝或通用虚拟枢纽），并按批次建设多座水库（九甸峡 v3 已验收，下一批为海甸峡）1:1 实景三维模型。
+- 项目目标与交付：黄河上游智慧水库数字孪生平台（ReservoirTwin）与独立公共组件库（TwinUI）。提供两条正式业务主路由 `/overview`（A01 `L01` 流域总览，OpenLayers 2D ↔ Cesium 3D World Terrain）与 `/reservoir/:reservoirId`（A02 `L04` 单库三态工作台 `monitor` / `video` / `simulation`，按 `REAL_SCENE_REGISTRY` / `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景 DEM 大坝或通用虚拟枢纽），并按批次建设多座水库（九甸峡 v3、海甸峡 v1 均已验收）1:1 实景三维模型。
 - 范围与不做的事：当前处于前端框架与三维场景建设阶段；不实现后端服务、水动力计算、真实设备控制、虚假监测/告警或生产视频流，不加入 AI/PTZ 越权控件；`/dev/twin-ui`（TwinUI Studio）禁止进入生产构建；正式业务端锁定深色 Industrial HUD 体系，禁止渗入浅色或 Scientific Pro 主题。
 
 ## 运行环境与入口
@@ -30,14 +30,14 @@
   - `data/dam-refs/`（6 处设施参考资料与 `dam-reference-manifest-20261206.json`，合计 65 文件 / 22.91 MB）
   - `reports/jiudianxia-dem-dam-v1/data_local/jiudianxia_aligned_10m.npz`（被九甸峡 v3 构建脚本直接读取，不可移删）
 - 只读资产：`docs/handoff/ReservoirTwin_Handoff_20261130/` 与 `docs/handoff/TwinUI_Scientific_Pro_Handoff_20261201/`（历史需求与视觉基准归档）、`src/app/frontend/package-lock.json`（未经确认不随意升级依赖）、Poly Haven CC0 贴图原件、版权未明现场参考照片（仅私有目视参考，严禁纳入公开发布资产）。
-- 正式成果位置：前端源码 `src/app/frontend/src/`；运行时三维/地形/流域资产 `src/app/frontend/public/{models,basin-data,reservoir-terrain,textures/virtual-terrain}/`；阶段验收报告与截图 `reports/`。
+- 正式成果位置：前端源码 `src/app/frontend/src/`；运行时三维/地形/流域资产 `src/app/frontend/public/{scenes,models,basin-data,reservoir-terrain,textures/virtual-terrain}/`（均经 `src/config/assetBase.ts` 支持 `VITE_ASSET_BASE_URL` 统一解析）；阶段验收报告与截图 `reports/`；静态资产架构评估见 `docs/STATIC_ASSET_ARCHITECTURE_REVIEW.md`。
 
 ## 关键决定及理由
 - 前端工程迁入 `src/app/frontend/` 对齐 `Agent项目模板_v1.1`，并同步全部烟测、Python 构建脚本与现行文档路径；仅保留 `reports/` 位于仓库根目录作为分阶段 Gate 交付与验收证据目录。
 - 新的建模/数据流水线放 `src/workflow/<站点>/`，中间数据放 `data/`，`reports/` 只放验收证据。
 - `src/app/frontend/src/twin-ui/` 保持 100% 独立公共层，禁止导入业务 store/API/OpenLayers/Cesium/Three.js。
 - 统一 `UnifiedSceneHost` 管理 `ol-2d` / `cesium-3d` / `three-dam` 单一活跃 WebGL 上下文；单库三态切换不卸载中央 3D 场景（`mountCount = 1`）。
-- 单库三维入口收敛为单一“进入三维场景”按钮，由 `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景模型（当前为 `jiudianxia`）或通用虚拟枢纽；移除手动 DSM 切换、历史回放与公开资料来源面板。
+- 单库三维入口收敛为单一“进入三维场景”按钮，由 `src/data/realSceneRegistry.ts`（自动同步 `REAL_3D_MODEL_SITES`）驱动通用实景引擎 `realDemDamScene.ts` 自动分流至 1:1 实景模型（当前含 `jiudianxia` 与 `haidianxia`）或通用虚拟枢纽；新站点统一采用自包含资产包目录 `public/scenes/<siteId>/` 并在 `public/scenes/manifest.json` 登记。
 - `/overview` 支持 4 套在线底图（Esri 卫星 / EOxCloudless 哨兵 / Esri 地形 / Esri 暗色）与无限制缩放；Cesium 3D 采用椭球首帧秒开 + 异步挂载 `createWorldTerrainAsync` 流式世界地形，并隔离 `creditContainer`。
 - 本地开发端口由 `5173/5174` 迁至 `5180/5181`，避让 AnyBasin 强占的 `5173` 与 EcoTwin 的 `5179`。
 

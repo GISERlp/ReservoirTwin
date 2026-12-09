@@ -6,7 +6,8 @@
 
 | 名称 | 位置（本地路径） | 来源 | 版本或日期 | 校验（SHA-256 / 大小） | 只读 / 可写 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 海甸峡第二批建模压缩包 | `D:\a_lp\ReservoirTwin\data\02_海甸峡｜第二批建模-20261209T033257Z-1-001.zip` | 项目云盘 / 第二批建模资料 | 2026-12-09 | `SHA-256: 1484829888AEEFA04B1FCAFBDB7889F0C3F89187B9FB1185A0702BB6C79BAB8A` / 11,947,935 B（11.39 MB） | 只读 | 与 `data/dam-refs/haidianxia_ref/` 存在重叠内容，**待启动海甸峡建模时再统一比对去重**，暂不解压或删除 |
+| 海甸峡第二批建模压缩包 | `D:\a_lp\ReservoirTwin\data\02_海甸峡｜第二批建模-20261209T033257Z-1-001.zip` | 项目云盘 / 第二批建模资料 | 2026-12-09 | `SHA-256: 1484829888AEEFA04B1FCAFBDB7889F0C3F89187B9FB1185A0702BB6C79BAB8A` / 11,947,935 B（11.39 MB） | 只读 | 已完成与 `data/dam-refs/haidianxia_ref/` 去重核验（20 个照片/截图/TIF SHA-256 全一致，仅提取 3 个元数据文件至 `data/haidianxia/meta/`），原包只读保留 |
+| 海甸峡建模中间数据目录 | `D:\a_lp\ReservoirTwin\data\haidianxia\` | `src/workflow/haidianxia/01–04` 流水线生成（FABDEM v1-2 `N35E103` + Copernicus GLO-30 + Sentinel-2 L2A `2026-08-13`） | 2026-12-09 | 含 `raw/`（7 TIF）、`meta/`（3 文件）、`haidianxia_aligned_10m.npz`、`haidianxia_mesh_inputs.npz`、`haidianxia_terrain_2048.jpg`、`haidianxia_dem_v1.blend` | 可复现产物（Git 忽略） | 海甸峡 1:1 实景 DEM 建模源与中间产物，由 `src/workflow/haidianxia/` 脚本 100% 复现 |
 | 参考资料总清单 | `D:\a_lp\ReservoirTwin\data\dam-refs\dam-reference-manifest-20261206.json` | Google Drive 拉取核验清单 | 2026-12-06 | 28,366 B（内含 64 个参考文件 SHA-256） | 只读 | 旧位置为仓库根目录 `rubish/`；历史报告 `reports/jiudianxia-dem-dam-v2/REPORT.md` 仍写着旧路径 |
 | 九甸峡参考包 | `D:\a_lp\ReservoirTwin\data\dam-refs\jiudianxia_ref\` | Google Drive 实景照片与遥感地形 | 2026-12-06 | 25 文件 / 5.67 MB | 只读 | 旧位置为 `rubish/jiudianxia_ref/`；历史报告 `reports/jiudianxia-dem-dam-v2/REPORT.md` 仍写着旧路径；版权未明照片及 Google 截图仅私有目视参考 |
 | 海甸峡参考包 | `D:\a_lp\ReservoirTwin\data\dam-refs\haidianxia_ref\` | Google Drive 实景照片与遥感地形 | 2026-12-06 | 20 文件 / 7.41 MB | 只读 | 旧位置为 `rubish/haidianxia_ref/`；与上方海甸峡 zip 有重复，待建模时去重 |
@@ -25,6 +26,7 @@
 | 九甸峡 3D 大坝模型 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\models\` | `jiudianxia-dem-v3.glb`（由 `reports/jiudianxia-dem-dam-v3/02_build_jiudianxia_dem_v3.py` 导出）；`jiudianxia-current.glb`（由 `src/app/frontend/scripts/export-jiudianxia.py` 导出） | 2026-12-06 | 2 文件 / 11.02 MB（v3 为 7,769,800 B；current 为 3,783,584 B） | 脚本生成（Git 忽略） | `jiudianxia-dem-v3.glb` 为现用 1:1 实景模型；`jiudianxia-current.glb` 仍被旧 `jiudianxiaScene.ts` 与 `run-smoke-jiudianxia.mjs` 引用 |
 | 九甸峡地形、水深、地质与植被辅助数据 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\reservoir-terrain\` | `reports/jiudianxia-dem-dam-v3/01_prepare_v3_mountain.py`、`src/app/frontend/scripts/build_local_reservoir_terrain.py` | 2026-12-06 | 5 文件 / 0.40 MB（`jiudianxia-dem-v3-{meta.json,geo-splat.png,water-data.png,foliage.bin}`、`jiudianxia.json`） | Git 跟踪 | Three.js 运行时直接加载 |
 | 山体 PBR 贴图组 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\textures\virtual-terrain\` | Poly Haven 官方 CC0 1.0（由 `reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py` 拉取并 MD5 校验） | 2026-12-06 | 含 `rock_face`、`rocky_terrain`、`aerial_grass_rock` Diffuse + Normal + ARH 打包图及 `ATTRIBUTION.md` | Git 跟踪 | 许可登记见 `reports/jiudianxia-dem-dam-v3/cc0_pbr_manifest.json` |
+| 海甸峡 1:1 自包含实景资产包与总索引 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\scenes\` | `src/workflow/haidianxia/03–04` 脚本生成 | 2026-12-09 | `manifest.json` + `scenes/haidianxia/{model.glb (5.98 MB, 44 meshes, 忽略), scene.meta.json, geo-splat.png, water-data.png, foliage.bin}` | 混合（`.glb` 忽略，其余 Git 跟踪） | 首个按自包含目录规范落地的站点实景包（摄影测量精校 316 m 闸坝与锁林 60 MW 厂区），经 `assetBase.ts` 统一解析 |
 
 ## 3. 历史脚本本地缓存与离线库（`reports/**/data_local/`、`reports/**/data-local/`，原位保留）
 

@@ -14,7 +14,7 @@ import { hasRealDamModel, normalizeOverviewEngine, resolveHostEngine, type Overv
 import type { ImageryStatus } from '@/engines/openlayers/upperYellowMap'
 import type { DamCamera, DamWeather } from '@/engines/three/virtualDam'
 import { damParts, virtualGateCount, type DamPart } from '@/engines/three/virtualDamParts'
-import { jiudianxiaDemGateCount, jiudianxiaDemParts } from '@/engines/three/jiudianxiaDemScene'
+import { getRealSceneDescriptor } from '@/data/realSceneRegistry'
 
 const props = withDefaults(defineProps<{ model?: boolean }>(), { model: false })
 const TwinChart = defineAsyncComponent(() => import('@twin-ui/charts/TwinChart.vue'))
@@ -92,24 +92,39 @@ function setOverviewEngine(next: string) {
   })
 }
 
-const activeGateCount = computed(() => (realDemSelected.value ? jiudianxiaDemGateCount : virtualGateCount))
-const visibleGateStates = computed(() => gateStates.value.slice(0, activeGateCount.value))
+const activeRealDescriptor = computed(() =>
+  realDemSelected.value && active.value ? getRealSceneDescriptor(active.value.id) : undefined,
+)
+const activeGateCount = computed(() => (activeRealDescriptor.value ? activeRealDescriptor.value.gateCount : virtualGateCount))
+const visibleGateStates = computed(() =>
+  Array.from({ length: activeGateCount.value }, (_, index) => Boolean(gateStates.value[index])),
+)
 const facilities = computed(() => {
-  const source = realDemSelected.value ? jiudianxiaDemParts : damParts
+  const source = activeRealDescriptor.value ? activeRealDescriptor.value.fallbackParts : damParts
   return source
     .map((part) => ({
       ...part,
       icon:
         part.gateIndex !== undefined
           ? PanelTopClose
-          : part.id.startsWith('chute-') || part.id === 'spillway-chute' || part.id === 'spillway-tunnels'
+          : part.id.startsWith('chute-') ||
+              part.id === 'spillway-chute' ||
+              part.id === 'spillway-tunnels' ||
+              part.id === 'sluice-spillway' ||
+              part.id === 'overflow-spillway'
             ? Waves
             : facilityIcons.get(part.id) ?? Landmark,
       searchText: [
         part.name,
         part.category,
         part.gateIndex !== undefined ? '闸门 开关' : '',
-        part.id.startsWith('chute-') || part.id === 'spillway-chute' || part.id === 'spillway-tunnels' ? '溢洪道 泄洪洞 放空洞' : '',
+        part.id.startsWith('chute-') ||
+        part.id === 'spillway-chute' ||
+        part.id === 'spillway-tunnels' ||
+        part.id === 'sluice-spillway' ||
+        part.id === 'overflow-spillway'
+          ? '溢洪道 泄洪洞 放空洞 冲沙闸 表孔'
+          : '',
       ].join(' '),
     }))
     .sort((first, second) => (facilityOrder.get(first.id) ?? source.length) - (facilityOrder.get(second.id) ?? source.length))
@@ -132,17 +147,19 @@ function selectPart(id: string | null) {
 }
 
 function locatePart(part: DamPart) {
-  const view =
-    part.id === 'river-gauge-station' ||
+  const registeredView = activeRealDescriptor.value?.partCameraView[part.id]
+  const view: DamCamera =
+    registeredView ??
+    (part.id === 'river-gauge-station' ||
     part.id === 'river-gauge' ||
     part.id === 'environmental-outlet' ||
     part.id === 'powerhouse' ||
     part.id === 'stilling-basin' ||
     part.id === 'spillway-tunnels'
       ? 'river'
-      : part.id === 'intake-tower' || part.id === 'intake-yintao' || part.id === 'upstream-face'
+      : part.id === 'intake-tower' || part.id === 'intake-yintao' || part.id === 'diversion-intake' || part.id === 'upstream-face'
         ? 'reservoir'
-        : 'dam'
+        : 'dam')
   selectPart(part.id)
   cameraRequest.value = { view, partId: part.id }
 }
@@ -152,11 +169,14 @@ function setCamera(view: DamCamera) {
 }
 
 function toggleGate(index: number) {
-  gateStates.value = gateStates.value.map((open, gate) => (gate === index ? !open : open))
+  const next = Array.from({ length: Math.max(gateStates.value.length, activeGateCount.value) }, (_, gate) =>
+    gate === index ? !gateStates.value[gate] : Boolean(gateStates.value[gate]),
+  )
+  gateStates.value = next
 }
 
 function closeGates() {
-  gateStates.value = gateStates.value.map(() => false)
+  gateStates.value = new Array<boolean>(Math.max(virtualGateCount, activeGateCount.value)).fill(false)
 }
 
 const showHeaderWeather = computed(() => props.model && !compact.value && !!active.value)

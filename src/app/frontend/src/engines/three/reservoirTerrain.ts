@@ -1,3 +1,5 @@
+import { resolveAssetUrl } from '@/config/assetBase'
+
 export interface TerrainChannelRow {
   z: number
   center: number
@@ -29,7 +31,7 @@ type Asset = {
 }
 
 export async function loadReservoirTerrain(siteId: string, signal: AbortSignal): Promise<ReservoirTerrain> {
-  const response = await fetch(`${import.meta.env.BASE_URL}reservoir-terrain/${encodeURIComponent(siteId)}.json`, { signal })
+  const response = await fetch(resolveAssetUrl(`reservoir-terrain/${encodeURIComponent(siteId)}.json`), { signal })
   if (!response.ok) throw new Error('Reservoir terrain is unavailable')
   const asset = await response.json() as Partial<Asset> | null
   if (!asset || asset.version !== 1 || asset.siteId !== siteId) throw new Error('Unexpected reservoir terrain format')

@@ -1,6 +1,7 @@
 import { VALID_BUSINESS_MODES, VALID_SINGLE_SCENES, type BusinessMode, type SceneKind } from '@/types/contracts'
 import type { BasinMarker, ImageryStatus } from '@/engines/openlayers/upperYellowMap'
 import type { BasemapId } from '@/engines/basemaps'
+import { getRealSceneSiteIds } from '@/data/realSceneRegistry'
 
 export type OverviewSpatialEngine = '2d' | '3d'
 export type UnifiedEngineKind = 'ol-2d' | 'cesium-3d' | 'three-dam'
@@ -9,11 +10,12 @@ export type DamTerrainVariant = 'procedural' | 'dsm' | 'real-dem'
 export type SingleSceneKind = Exclude<SceneKind, 'basin'>
 
 /**
- * Registry of engineering facilities that currently have a 1:1 real-DEM 3D model.
+ * Registry of engineering facilities that currently have a 1:1 real-DEM 3D model,
+ * derived directly from `src/data/realSceneRegistry.ts`.
  * Facilities listed here automatically open their 1:1 real scene; all others default
  * to the generic procedural virtual 3D scene without manual terrain switching.
  */
-export const REAL_3D_MODEL_SITES = new Set<string>(['jiudianxia'])
+export const REAL_3D_MODEL_SITES = new Set<string>(getRealSceneSiteIds())
 
 export function hasRealDamModel(siteId: string): boolean {
   return REAL_3D_MODEL_SITES.has(siteId)

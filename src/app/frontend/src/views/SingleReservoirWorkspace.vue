@@ -65,7 +65,7 @@ import {
 } from '@/engines/sceneTypes'
 import type { DamCamera, DamWeather } from '@/engines/three/virtualDam'
 import { damParts, virtualGateCount, type DamPart } from '@/engines/three/virtualDamParts'
-import { jiudianxiaDemGateCount, jiudianxiaDemParts } from '@/engines/three/jiudianxiaDemScene'
+import { getRealSceneDescriptor } from '@/data/realSceneRegistry'
 import { useAppShellStore, type VideoPresentationKind } from '@/stores/appShell'
 import type { BusinessMode } from '@/types/contracts'
 
@@ -97,6 +97,7 @@ const activeHostEngine = computed(() => resolveHostEngine('reservoir', { singleS
 const fromOverviewEngine = computed(() => normalizeOverviewEngine(route.query.fromEngine))
 
 const isRealDemActive = computed(() => activeScene.value === 'engineering' && activeTerrain.value === 'real-dem')
+const activeRealDescriptor = computed(() => (isRealDemActive.value ? getRealSceneDescriptor(reservoirId.value) : undefined))
 
 const modeMeta: Record<BusinessMode, { label: string; statusLabel: string }> = {
   monitor: { label: '运行监测', statusLabel: '运行监测' },
@@ -149,11 +150,18 @@ const toolbarActions = computed<readonly TwinMapAction[]>(() => {
 
 const facilityOrder = new Map(
   [
+    'overflow-spillway',
+    'sluice-spillway',
     'spillway-tunnels',
     'spillway-chute',
+    'gravity-dam',
     'dam-crest',
     'rockfill-slope',
+    'stilling-basin',
+    'diversion-intake',
+    'surge-shaft',
     'powerhouse',
+    'switchyard',
     'intake-yintao',
     'intake-tower',
     'chute-1',
@@ -167,13 +175,16 @@ const facilityOrder = new Map(
 const facilityIcons = new Map([
   ['service-house', Building2],
   ['powerhouse', Building2],
+  ['switchyard', Building2],
   ['river-gauge', Gauge],
   ['river-gauge-station', Gauge],
   ['environmental-outlet', Droplets],
 ])
 
-const activeGateCount = computed(() => (activeTerrain.value === 'real-dem' ? jiudianxiaDemGateCount : virtualGateCount))
-const visibleGateStates = computed(() => gateStates.value.slice(0, activeGateCount.value))
+const activeGateCount = computed(() => (activeRealDescriptor.value ? activeRealDescriptor.value.gateCount : virtualGateCount))
+const visibleGateStates = computed(() =>
+  Array.from({ length: activeGateCount.value }, (_, index) => Boolean(gateStates.value[index])),
+)
 const openGateCount = computed(() => visibleGateStates.value.filter(Boolean).length)
 
 const engineeringSpecs = computed(() => {
@@ -200,21 +211,31 @@ const engineeringSpecs = computed(() => {
 })
 
 const damFacilities = computed(() => {
-  const source = isRealDemActive.value ? jiudianxiaDemParts : damParts
+  const source = activeRealDescriptor.value ? activeRealDescriptor.value.fallbackParts : damParts
   return source
     .map((part) => ({
       ...part,
       icon:
         part.gateIndex !== undefined
           ? PanelTopClose
-          : part.id.startsWith('chute-') || part.id === 'spillway-chute' || part.id === 'spillway-tunnels'
+          : part.id.startsWith('chute-') ||
+              part.id === 'spillway-chute' ||
+              part.id === 'spillway-tunnels' ||
+              part.id === 'sluice-spillway' ||
+              part.id === 'overflow-spillway'
             ? Waves
             : facilityIcons.get(part.id) ?? Landmark,
       searchText: [
         part.name,
         part.category,
         part.gateIndex !== undefined ? '闸门 开关' : '',
-        part.id.startsWith('chute-') || part.id === 'spillway-chute' || part.id === 'spillway-tunnels' ? '溢洪道 泄洪洞 放空洞' : '',
+        part.id.startsWith('chute-') ||
+        part.id === 'spillway-chute' ||
+        part.id === 'spillway-tunnels' ||
+        part.id === 'sluice-spillway' ||
+        part.id === 'overflow-spillway'
+          ? '溢洪道 泄洪洞 放空洞 冲沙闸 表孔'
+          : '',
       ].join(' '),
     }))
     .sort((a, b) => (facilityOrder.get(a.id) ?? source.length) - (facilityOrder.get(b.id) ?? source.length))
@@ -287,9 +308,9 @@ const showVideoFloat = computed(
 
 const showBottomTimeline = computed(() => Boolean(activeSite.value) && activeMode.value === 'simulation')
 
-const defaultSimLevelM = computed(() => (activeSite.value?.id === 'jiudianxia' ? 2202.0 : 2100.0))
-const simLevelMinM = computed(() => (activeSite.value?.id === 'jiudianxia' ? 2145.0 : 2060.0))
-const simLevelMaxM = computed(() => (activeSite.value?.id === 'jiudianxia' ? 2206.0 : 2120.0))
+const defaultSimLevelM = computed(() => activeRealDescriptor.value?.defaultSimLevelM ?? 2100.0)
+const simLevelMinM = computed(() => activeRealDescriptor.value?.simLevelMinM ?? 2060.0)
+const simLevelMaxM = computed(() => activeRealDescriptor.value?.simLevelMaxM ?? 2120.0)
 
 function toStatusKind(val: unknown): 'unknown' | 'offline' | 'demo' {
   if (val === 'offline' || val === 'demo') return val
@@ -320,10 +341,11 @@ watch(
     selectedPartId.value = null
     facilityFilter.value = ''
     cameraRequest.value = { view: 'dam' }
-    gateStates.value = new Array<boolean>(virtualGateCount).fill(false)
+    const siteDesc = getRealSceneDescriptor(nextId)
+    gateStates.value = new Array<boolean>(Math.max(virtualGateCount, siteDesc?.gateCount ?? virtualGateCount)).fill(false)
     weather.value = 'sunny'
     shellStore.resetReservoirContext(nextId)
-    shellStore.simulation.virtualLevelM = nextId === 'jiudianxia' ? 2202.0 : 2100.0
+    shellStore.simulation.virtualLevelM = siteDesc?.defaultSimLevelM ?? 2100.0
     if (site) {
       const cams = getRealReservoirCameras(site)
       shellStore.selectedCameraId = cams[0]?.id ?? null
@@ -408,17 +430,19 @@ function selectPart(id: string | null) {
 }
 
 function locatePart(part: DamPart) {
+  const registeredView = activeRealDescriptor.value?.partCameraView[part.id]
   const view: DamCamera =
-    part.id === 'river-gauge-station' ||
+    registeredView ??
+    (part.id === 'river-gauge-station' ||
     part.id === 'river-gauge' ||
     part.id === 'environmental-outlet' ||
     part.id === 'powerhouse' ||
     part.id === 'stilling-basin' ||
     part.id === 'spillway-tunnels'
       ? 'river'
-      : part.id === 'intake-tower' || part.id === 'intake-yintao' || part.id === 'upstream-face'
+      : part.id === 'intake-tower' || part.id === 'intake-yintao' || part.id === 'diversion-intake' || part.id === 'upstream-face'
         ? 'reservoir'
-        : 'dam'
+        : 'dam')
   selectedPartId.value = part.id
   cameraRequest.value = { view, partId: part.id }
 }
@@ -428,11 +452,13 @@ function setCamera(view: DamCamera) {
 }
 
 function toggleGate(index: number) {
-  gateStates.value = gateStates.value.map((open, i) => (i === index ? !open : open))
+  gateStates.value = Array.from({ length: Math.max(gateStates.value.length, activeGateCount.value) }, (_, i) =>
+    i === index ? !gateStates.value[i] : Boolean(gateStates.value[i]),
+  )
 }
 
 function closeAllGates() {
-  gateStates.value = gateStates.value.map(() => false)
+  gateStates.value = new Array<boolean>(Math.max(virtualGateCount, activeGateCount.value)).fill(false)
 }
 
 function handleSimReset() {

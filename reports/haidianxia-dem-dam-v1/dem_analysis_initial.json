@@ -1,0 +1,80 @@
+{
+  "master_grid": {
+    "crs": "EPSG:32648",
+    "width": 480,
+    "height": 480,
+    "res_m": 10.0,
+    "bounds": [
+      384770.0,
+      3882430.0,
+      389570.0,
+      3887230.0
+    ]
+  },
+  "fabdem_stats": {
+    "min": 1965.9005126953125,
+    "max": 2680.900146484375
+  },
+  "glo30_stats": {
+    "min": 1966.5914306640625,
+    "max": 2684.525634765625
+  },
+  "canopy_diff_p5_p50_p95": [
+    -0.62,
+    0.04,
+    3.26
+  ],
+  "reference_points": {
+    "ge_dam_screen": {
+      "lon": 103.760106,
+      "lat": 35.097817,
+      "easting": 386989.37,
+      "northing": 3884593.79,
+      "row": 263.6,
+      "col": 221.9,
+      "fabdem_m": 1998.0,
+      "glo30_m": 1998.0,
+      "ndwi": 0.777
+    },
+    "ge_spillway_screen": {
+      "lon": 103.76395,
+      "lat": 35.094419,
+      "easting": 387335.12,
+      "northing": 3884212.66,
+      "row": 301.7,
+      "col": 256.5,
+      "fabdem_m": 2036.54,
+      "glo30_m": 2036.83,
+      "ndwi": -0.73
+    },
+    "ge_suolin_ph_screen": {
+      "lon": 103.7679,
+      "lat": 35.106297,
+      "easting": 387711.47,
+      "northing": 3885525.52,
+      "row": 170.4,
+      "col": 294.1,
+      "fabdem_m": 1993.32,
+      "glo30_m": 1991.92,
+      "ndwi": -0.189
+    },
+    "auto_dam_drop": {
+      "lon": 103.760833,
+      "lat": 35.097339,
+      "easting": 387055.0,
+      "northing": 3884540.0,
+      "upstream_fabdem_m": 1996.94,
+      "downstream_fabdem_m": 1985.87,
+      "upstream_utm": [
+        387045.0,
+        3884555.0
+      ],
+      "downstream_utm": [
+        387065.0,
+        3884525.0
+      ]
+    }
+  },
+  "osm_dam_count": 0,
+  "osm_power_count": 0
+}

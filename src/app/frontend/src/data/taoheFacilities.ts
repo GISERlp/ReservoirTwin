@@ -40,6 +40,9 @@ export const taoheFacilities: readonly TaoheFacility[] = [
     },
     coordinateLabel: '103°45′–103°52′ E，35°05′00″–35°06′50″ N',
     specifications: [
+      { label: '总装机容量', value: '60 MW（3×20 MW）' },
+      { label: '坝顶长 / 最大坝高', value: '316 m / 46 m' },
+      { label: '正常蓄水位', value: '2002.0 m' },
       { label: '水库总库容', value: '1741 万 m³' },
       { label: '控制流域面积', value: '18,828 km²' },
       { label: '调节方式', value: '日调节' },

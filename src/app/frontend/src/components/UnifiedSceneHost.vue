@@ -268,6 +268,7 @@ defineExpose({
     <VirtualDamPreview
       v-if="engine === 'three-dam' && activeSite"
       :key="activeSite.id"
+      :site-id="activeSite.id"
       :title="damTitle"
       :selected-part-id="selectedPartId"
       :gate-states="gateStates"

@@ -1,3 +1,4 @@
+import { resolveAssetUrl } from '@/config/assetBase'
 import {
   buildModuleUrl,
   Cartesian2,
@@ -225,7 +226,7 @@ export async function mountBasinGlobe(
     if (riversDs || riversLoading || disposed) return
     riversLoading = (async () => {
       try {
-        const res = await fetch(import.meta.env.BASE_URL + 'basin-data/rivers.geojson', { signal })
+        const res = await fetch(resolveAssetUrl('basin-data/rivers.geojson'), { signal })
         if (!res.ok || disposed) return
         const raw = (await res.json()) as { features?: { properties?: { mainstem?: boolean; ORD_STRA?: number } }[] }
         if (disposed) return
@@ -254,7 +255,7 @@ export async function mountBasinGlobe(
     if (endorheicDs || endorheicLoading || disposed) return
     endorheicLoading = (async () => {
       try {
-        const res = await fetch(import.meta.env.BASE_URL + 'basin-data/endorheic.geojson', { signal })
+        const res = await fetch(resolveAssetUrl('basin-data/endorheic.geojson'), { signal })
         if (!res.ok || disposed) return
         const raw = await res.json()
         if (disposed) return
@@ -332,7 +333,7 @@ export async function mountBasinGlobe(
 
   try {
     // Load only the compact basin boundary upfront; lazy-load heavy river/endorheic layers on toggle.
-    const bRes = await fetch(import.meta.env.BASE_URL + 'basin-data/basin.geojson', { signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+    const bRes = await fetch(resolveAssetUrl('basin-data/basin.geojson'), { signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
     signal.throwIfAborted()
 
     if (bRes) {

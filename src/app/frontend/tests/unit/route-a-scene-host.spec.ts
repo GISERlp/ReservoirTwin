@@ -9,6 +9,8 @@ import {
   REAL_FACILITY_IDS,
   type BasinFacility,
 } from '@/data/basinCatalog'
+import { resolveAssetUrl } from '@/config/assetBase'
+import { getRealSceneDescriptor, REAL_SCENE_REGISTRY } from '@/data/realSceneRegistry'
 import {
   hasRealDamModel,
   normalizeOverviewEngine,
@@ -21,6 +23,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const twinUiRoot = path.resolve(__dirname, '../../src/twin-ui')
 const catalogPath = path.resolve(__dirname, '../../public/basin-data/catalog.json')
+const scenesManifestPath = path.resolve(__dirname, '../../public/scenes/manifest.json')
 
 function walkFiles(dir: string): string[] {
   const result: string[] = []
@@ -55,12 +58,31 @@ describe('Route A Unified SceneHost Contracts', () => {
 
   it('automatically maps facilities with real models to 1:1 real-dem and all others to procedural virtual scenes', () => {
     expect(hasRealDamModel('jiudianxia')).toBe(true)
-    expect(hasRealDamModel('haidianxia')).toBe(false)
+    expect(hasRealDamModel('haidianxia')).toBe(true)
     expect(hasRealDamModel('longyangxia')).toBe(false)
 
     expect(resolveSingleTerrain('jiudianxia')).toBe('real-dem')
-    expect(resolveSingleTerrain('haidianxia')).toBe('procedural')
+    expect(resolveSingleTerrain('haidianxia')).toBe('real-dem')
     expect(resolveSingleTerrain('longyangxia')).toBe('procedural')
+
+    expect(getRealSceneDescriptor('jiudianxia')?.gateCount).toBe(3)
+    expect(getRealSceneDescriptor('haidianxia')?.gateCount).toBe(5)
+  })
+
+  it('keeps REAL_SCENE_REGISTRY synchronized with public/scenes/manifest.json and resolves static asset URLs cleanly', () => {
+    const manifest = JSON.parse(fs.readFileSync(scenesManifestPath, 'utf8')) as {
+      scenes: { siteId: string; metaUrl: string; gateCount: number }[]
+    }
+    const manifestIds = new Set(manifest.scenes.map((s) => s.siteId))
+    expect(manifestIds).toEqual(new Set(Object.keys(REAL_SCENE_REGISTRY)))
+    for (const entry of manifest.scenes) {
+      const reg = getRealSceneDescriptor(entry.siteId)
+      expect(reg?.metaUrl).toBe(entry.metaUrl)
+      expect(reg?.gateCount).toBe(entry.gateCount)
+    }
+    expect(resolveAssetUrl('scenes/haidianxia/scene.meta.json')).toMatch(/\/scenes\/haidianxia\/scene\.meta\.json$/)
+    expect(resolveAssetUrl('/basin-data/catalog.json')).toMatch(/\/basin-data\/catalog\.json$/)
+    expect(resolveAssetUrl('https://cdn.example.com/model.glb')).toBe('https://cdn.example.com/model.glb')
   })
 
   it('maps overview and single-reservoir states to the exact UnifiedSceneHost engine', () => {

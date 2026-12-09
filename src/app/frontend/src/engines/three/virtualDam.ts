@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { resolveAssetUrl } from '@/config/assetBase'
 import { mountDamPartPicking, type DamPartAnchor } from './damPartPicking'
 import { virtualGateCount, type DamPart } from './virtualDamParts'
 import { mountDamWeather } from './virtualDamWeather'
@@ -176,7 +177,7 @@ function terrain(profile: ReturnType<typeof terrainProfile>, onPhotosReady: () =
   geometry.computeVertexNormals()
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 })
   const loader = new THREE.TextureLoader()
-  const textureRoot = `${import.meta.env.BASE_URL}textures/virtual-terrain/`
+  const textureRoot = resolveAssetUrl('textures/virtual-terrain/')
   const phase = { value: 0 }
   let loaded = 0
   function groundPhoto(file: string) {

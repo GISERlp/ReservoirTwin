@@ -1,0 +1,552 @@
+{
+  "version": 2,
+  "schemaVersion": "real-dem-scene/v2",
+  "siteId": "haidianxia",
+  "siteName": "海甸峡水电站",
+  "modelUrl": "scenes/haidianxia/model.glb",
+  "waterDataUrl": "scenes/haidianxia/water-data.png",
+  "geoSplatUrl": "scenes/haidianxia/geo-splat.png",
+  "foliageBinUrl": "scenes/haidianxia/foliage.bin",
+  "foliageCount": 12000,
+  "domainHalfExtentM": 1460.0,
+  "coordinateSystem": {
+    "crs": "EPSG:32648",
+    "verticalDatum": "EGM2008",
+    "originUtm": {
+      "easting": 387006.5,
+      "northing": 3884514.0,
+      "datum_z_egm2008_m": 1977.0
+    },
+    "originWgs84": {
+      "lon": 103.760304,
+      "lat": 35.097099
+    },
+    "downstreamAzimuthDeg": 132.1,
+    "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
+    "scaleMetersPerUnit": 1.0
+  },
+  "elevationsLocalM": {
+    "wave_wall_top": 28.2,
+    "dam_crest": 27.0,
+    "display_pool_level": 21.5,
+    "downstream_tailwater": 0.0,
+    "suolin_tailwater": -5.0
+  },
+  "elevationsEgm2008M": {
+    "wave_wall_top": 2005.2,
+    "dam_crest": 2004.0,
+    "normal_storage_level_engineering": 2002.0,
+    "display_pool_level": 1998.5,
+    "downstream_tailwater": 1977.0,
+    "suolin_tailwater": 1972.0
+  },
+  "cameraConfig": {
+    "maxTargetRadius": 1350,
+    "minDistance": 48,
+    "maxDistance": 980,
+    "presets": {
+      "dam": {
+        "position": [
+          -34.0,
+          108.0,
+          -290.0
+        ],
+        "focus": [
+          -32.0,
+          14.0,
+          -24.0
+        ]
+      },
+      "reservoir": {
+        "position": [
+          120.0,
+          112.0,
+          255.0
+        ],
+        "focus": [
+          -64.0,
+          22.0,
+          24.0
+        ]
+      },
+      "river": {
+        "position": [
+          -1169.1,
+          93.4,
+          -106.6
+        ],
+        "focus": [
+          -1184.4,
+          11.4,
+          139.4
+        ]
+      }
+    },
+    "partViews": {
+      "gravity-dam": {
+        "position": [
+          75.0,
+          82.0,
+          -225.0
+        ],
+        "focus": [
+          52.0,
+          15.0,
+          -4.0
+        ]
+      },
+      "dam-crest": {
+        "position": [
+          18.0,
+          72.0,
+          -185.0
+        ],
+        "focus": [
+          -20.0,
+          25.0,
+          -0.0
+        ]
+      },
+      "sluice-spillway": {
+        "position": [
+          -84.0,
+          56.0,
+          -165.0
+        ],
+        "focus": [
+          -82.0,
+          16.0,
+          -18.0
+        ]
+      },
+      "overflow-spillway": {
+        "position": [
+          -36.0,
+          50.0,
+          -145.0
+        ],
+        "focus": [
+          -44.0,
+          16.0,
+          -14.0
+        ]
+      },
+      "stilling-basin": {
+        "position": [
+          -60.0,
+          54.0,
+          -195.0
+        ],
+        "focus": [
+          -70.0,
+          2.0,
+          -84.0
+        ]
+      },
+      "diversion-intake": {
+        "position": [
+          -16.0,
+          72.0,
+          165.0
+        ],
+        "focus": [
+          -116.0,
+          28.0,
+          48.0
+        ]
+      },
+      "surge-shaft": {
+        "position": [
+          -854.8,
+          104.3,
+          150.9
+        ],
+        "focus": [
+          -969.8,
+          46.3,
+          240.9
+        ]
+      },
+      "powerhouse": {
+        "position": [
+          -1169.1,
+          93.4,
+          -106.6
+        ],
+        "focus": [
+          -1184.4,
+          11.4,
+          139.4
+        ]
+      },
+      "switchyard": {
+        "position": [
+          -1006.3,
+          57.9,
+          87.7
+        ],
+        "focus": [
+          -1125.5,
+          9.9,
+          143.1
+        ]
+      },
+      "service-house": {
+        "position": [
+          -1172.7,
+          71.6,
+          100.8
+        ],
+        "focus": [
+          -1168.2,
+          31.6,
+          245.0
+        ]
+      }
+    }
+  },
+  "waterConfig": {
+    "depthScaleM": 24.0,
+    "plungeZoneThree": {
+      "cx": -72.0,
+      "cz": -84.0,
+      "rx": 48.0,
+      "rz": 42.0
+    },
+    "tailraceZoneThree": {
+      "cx": -1223.9,
+      "cz": 100.7,
+      "rx": 36.0,
+      "rz": 36.0
+    },
+    "shallowColor": [
+      0.1,
+      0.34,
+      0.26
+    ],
+    "deepColor": [
+      0.036,
+      0.16,
+      0.142
+    ],
+    "riverBaseDark": [
+      0.072,
+      0.27,
+      0.22
+    ],
+    "riverBaseLight": [
+      0.16,
+      0.41,
+      0.31
+    ],
+    "wetRimAlwaysOnShore": true
+  },
+  "terrainVisual": {
+    "rockScale": [
+      1.55,
+      1.45,
+      1.32
+    ],
+    "rockBias": [
+      0.1,
+      0.085,
+      0.07
+    ],
+    "grassScale": [
+      1.08,
+      1.54,
+      0.88
+    ],
+    "grassBias": [
+      0.026,
+      0.066,
+      0.016
+    ],
+    "screeScale": [
+      1.5,
+      1.4,
+      1.24
+    ],
+    "screeBias": [
+      0.12,
+      0.105,
+      0.085
+    ],
+    "s2BlendNear": 0.64,
+    "s2BlendFar": 0.3
+  },
+  "collisionEnvelopes": [
+    {
+      "minX": -160.0,
+      "maxX": 164.0,
+      "minZ": -34.0,
+      "maxZ": 20.0,
+      "floorY": 46.0
+    },
+    {
+      "minX": -146.0,
+      "maxX": -102.0,
+      "minZ": 10.0,
+      "maxZ": 78.0,
+      "floorY": 46.0
+    },
+    {
+      "minX": -1240.2,
+      "maxX": -1136.2,
+      "minZ": 70.9,
+      "maxZ": 174.9,
+      "floorY": 31.4
+    }
+  ],
+  "gates": [
+    {
+      "index": 0,
+      "id": "gate-1",
+      "nodeName": "Gate__1",
+      "name": "1 号泄洪冲沙闸门",
+      "kind": "spillway-chute",
+      "portalBlender": [
+        -97.0,
+        6.4,
+        9.3
+      ],
+      "chuteEndBlender": [
+        -97.0,
+        56.0,
+        0.2
+      ],
+      "jetDirBlender": [
+        0.0,
+        0.94,
+        -0.34
+      ],
+      "jetSpeedMps": 19.5,
+      "openingWidthM": 11.4,
+      "openingHeightM": 11.2,
+      "maxLiftM": 5.5
+    },
+    {
+      "index": 1,
+      "id": "gate-2",
+      "nodeName": "Gate__2",
+      "name": "2 号泄洪冲沙闸门",
+      "kind": "spillway-chute",
+      "portalBlender": [
+        -82.0,
+        6.4,
+        9.3
+      ],
+      "chuteEndBlender": [
+        -82.0,
+        56.0,
+        0.2
+      ],
+      "jetDirBlender": [
+        0.0,
+        0.94,
+        -0.34
+      ],
+      "jetSpeedMps": 19.5,
+      "openingWidthM": 11.4,
+      "openingHeightM": 11.2,
+      "maxLiftM": 5.5
+    },
+    {
+      "index": 2,
+      "id": "gate-3",
+      "nodeName": "Gate__3",
+      "name": "3 号泄洪冲沙闸门",
+      "kind": "spillway-chute",
+      "portalBlender": [
+        -67.0,
+        6.4,
+        9.3
+      ],
+      "chuteEndBlender": [
+        -67.0,
+        56.0,
+        0.2
+      ],
+      "jetDirBlender": [
+        0.0,
+        0.94,
+        -0.34
+      ],
+      "jetSpeedMps": 19.5,
+      "openingWidthM": 11.4,
+      "openingHeightM": 11.2,
+      "maxLiftM": 5.5
+    },
+    {
+      "index": 3,
+      "id": "gate-4",
+      "nodeName": "Gate__4",
+      "name": "4 号溢流表孔闸门",
+      "kind": "spillway-chute",
+      "portalBlender": [
+        -50.05,
+        4.2,
+        16.8
+      ],
+      "chuteEndBlender": [
+        -50.05,
+        44.0,
+        0.2
+      ],
+      "jetDirBlender": [
+        0.0,
+        0.94,
+        -0.34
+      ],
+      "jetSpeedMps": 18.0,
+      "openingWidthM": 9.4,
+      "openingHeightM": 9.2,
+      "maxLiftM": 4.8
+    },
+    {
+      "index": 4,
+      "id": "gate-5",
+      "nodeName": "Gate__5",
+      "name": "5 号溢流表孔闸门",
+      "kind": "spillway-chute",
+      "portalBlender": [
+        -37.75,
+        4.2,
+        16.8
+      ],
+      "chuteEndBlender": [
+        -37.75,
+        44.0,
+        0.2
+      ],
+      "jetDirBlender": [
+        0.0,
+        0.94,
+        -0.34
+      ],
+      "jetSpeedMps": 18.0,
+      "openingWidthM": 9.4,
+      "openingHeightM": 9.2,
+      "maxLiftM": 4.8
+    }
+  ],
+  "damParts": [
+    {
+      "id": "gravity-dam",
+      "nodeName": "Part__gravity-dam",
+      "name": "碾压混凝土非溢流坝段",
+      "category": "挡水枢纽",
+      "description": "海甸峡闸坝结合枢纽的右岸碾压混凝土（RCC）非溢流重力坝段与左岸挡水坝段（坝顶总长 316 m、最大坝高 46 m、坝顶高程 2004.0 m），右端衔接西南盘山进场路，下游坝脚茂林环绕。"
+    },
+    {
+      "id": "dam-crest",
+      "nodeName": "Part__dam-crest",
+      "name": "坝顶交通桥与防浪墙",
+      "category": "巡检交通",
+      "description": "贯通 316 m 坝顶的 2004.0 m 高程交通平台、上游防浪墙、照明路灯及门式启闭机轨道。"
+    },
+    {
+      "id": "sluice-spillway",
+      "nodeName": "Part__sluice-spillway",
+      "name": "3 孔泄洪冲沙闸与朱红门机",
+      "category": "泄洪设施",
+      "description": "紧邻左岸引水进水口布置的 3 孔低底孔泄洪冲沙闸（1–3 号闸门，正面引水、侧向排沙），配宽大平顶检修平台、胸墙窗带及标志性朱红橙色坝顶门式启闭机。"
+    },
+    {
+      "id": "overflow-spillway",
+      "nodeName": "Part__overflow-spillway",
+      "name": "2 孔溢流表孔坝段",
+      "category": "泄洪设施",
+      "description": "布置于中隔墙右侧（西南侧）的 2 孔表孔溢流坝（4–5 号闸门），顶设双联深灰启闭室，经光滑实用堰泄入西南短槽消力池。"
+    },
+    {
+      "id": "stilling-basin",
+      "nodeName": "Part__stilling-basin",
+      "name": "L 形错台双槽消力池与消力墩",
+      "category": "消能结构",
+      "description": "由长中隔墙分隔的非对称错台双槽消力池：东北冲沙池更长更深并设 4 座 T 形尾槛齿墩，西南溢流池短约 26 m；两池下游均布 3 排交错防冲消力墩及左岸斜向护岸路。"
+    },
+    {
+      "id": "diversion-intake",
+      "nodeName": "Part__diversion-intake",
+      "name": "左岸发电引水进水口",
+      "category": "取水设施",
+      "description": "垂直坝轴沿上游左岸布置的引水隧洞进水口，设多墩拦污栅、金橙色进水口门式启闭机、3 层白色启闭机楼、方格树池庭院及值守控制小屋。"
+    },
+    {
+      "id": "surge-shaft",
+      "nodeName": "Part__surge-shaft",
+      "name": "石家山引水调压井",
+      "category": "引水系统",
+      "description": "位于石家山山脊的直径 28 m 圆形钢筋混凝土调压井（红褐圆顶），用于平衡长引水隧洞水击压力波动。"
+    },
+    {
+      "id": "powerhouse",
+      "nodeName": "Part__powerhouse",
+      "name": "锁林 60 MW 发电厂房",
+      "category": "发电设施",
+      "description": "位于大坝东北约 1.19 km 锁林河湾的地面发电厂房（3×20 MW），含 72 m 钴蓝坡顶主厂房、西侧紧贴平顶副厂房、短阔 3 机喇叭尾水湾与 215 m 连续弯月形混凝土大护坡。"
+    },
+    {
+      "id": "switchyard",
+      "nodeName": "Part__switchyard",
+      "name": "110 kV 室外升压站",
+      "category": "变电设施",
+      "description": "紧邻副厂房西南侧下台地的 110 kV 室外升压站，含 3 台主变压器、3 排门型出线构架与西坡高压输电铁塔。"
+    },
+    {
+      "id": "service-house",
+      "nodeName": "Part__service-house",
+      "name": "锁林厂区管理调度楼",
+      "category": "附属建筑",
+      "description": "矗立于厂后大护坡上台地的正东西向四层白色运行管理楼及北侧蓝色室外运动场。"
+    },
+    {
+      "id": "gate-1",
+      "nodeName": "Gate__1",
+      "name": "1 号泄洪冲沙闸门",
+      "category": "启闭设备",
+      "description": "东北左孔 1 号泄洪冲沙钢闸门，紧邻左岸引水口侧向排沙，支持独立启闭演示。",
+      "gateIndex": 0
+    },
+    {
+      "id": "gate-2",
+      "nodeName": "Gate__2",
+      "name": "2 号泄洪冲沙闸门",
+      "category": "启闭设备",
+      "description": "中左孔 2 号泄洪冲沙钢闸门，开启后经冲沙底孔泄入东北长槽消力池。",
+      "gateIndex": 1
+    },
+    {
+      "id": "gate-3",
+      "nodeName": "Gate__3",
+      "name": "3 号泄洪冲沙闸门",
+      "category": "启闭设备",
+      "description": "中孔 3 号泄洪冲沙钢闸门，开启后经冲沙底孔泄入东北长槽消力池。",
+      "gateIndex": 2
+    },
+    {
+      "id": "gate-4",
+      "nodeName": "Gate__4",
+      "name": "4 号溢流表孔闸门",
+      "category": "启闭设备",
+      "description": "中右孔 4 号溢流表孔钢闸门，开启后沿实用堰泄入西南短槽消力池。",
+      "gateIndex": 3
+    },
+    {
+      "id": "gate-5",
+      "nodeName": "Gate__5",
+      "name": "5 号溢流表孔闸门",
+      "category": "启闭设备",
+      "description": "右孔 5 号溢流表孔钢闸门，开启后沿实用堰泄入西南短槽消力池。",
+      "gateIndex": 4
+    }
+  ],
+  "sources": [
+    "FABDEM v1-2 Bare-Earth DTM (University of Bristol, N35E103) + 4m procedural valley micro-geomorphology",
+    "Copernicus GLO-30 DSM (EU/ESA/DLR/Airbus, N35_00_E103_00)",
+    "Copernicus Sentinel-2 L2A 10m (S2A_48SUD_20260813_0_L2A, cloud 0.0025%; cross-checked with 2026-10-30 local reference pack)",
+    "Poly Haven CC0 1.0 PBR texture sets (rock_face, rocky_terrain, aerial_grass_rock)",
+    "Photogrammetric cross-calibration against public engineering specs (316 m crest, 46 m max height, 3-bay sluice + 2-bay overflow + RCC dam, 60 MW Suolin powerhouse)"
+  ]
+}

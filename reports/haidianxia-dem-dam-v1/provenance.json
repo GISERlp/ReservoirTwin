@@ -1,0 +1,143 @@
+{
+  "site_id": "haidianxia",
+  "name": "海甸峡水电站",
+  "utm_crs": "EPSG:32648",
+  "utm_bounds": [
+    384770.0,
+    3882430.0,
+    389570.0,
+    3887230.0
+  ],
+  "utm_center": [
+    387170.0,
+    3884830.0
+  ],
+  "sources": {
+    "copernicus_glo30": {
+      "file": "haidianxia_copernicus_glo30.tif",
+      "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N35_00_E103_00_DEM/Copernicus_DSM_COG_10_N35_00_E103_00_DEM.tif",
+      "crs": "EPSG:4326",
+      "shape": [
+        1,
+        213,
+        247
+      ],
+      "res": [
+        0.0002777777777777778,
+        0.0002777777777777778
+      ],
+      "sha256": "c7cace3d38f4b700ccf4503798533c481d3982dd4b61a580cb4fa13d7a87202d",
+      "license": "Copernicus WorldDEM-30 (EU / ESA / DLR / Airbus)",
+      "vertical_datum": "EGM2008"
+    },
+    "fabdem_v12": {
+      "file": "haidianxia_fabdem_v12.tif",
+      "url": "https://huggingface.co/buckets/links-ads/fabdem/resolve/tiles/N30E100-N40E110_FABDEM_V1-2/N35E103_FABDEM_V1-2.tif",
+      "crs": "EPSG:4326",
+      "shape": [
+        1,
+        213,
+        247
+      ],
+      "res": [
+        0.0002777777777777778,
+        0.0002777777777777778
+      ],
+      "sha256": "7d72465be3ed689628fdafc897bc7d72c86ee6683ea9b83daf194fe39e190651",
+      "license": "CC BY-NC-SA 4.0 / University of Bristol FABDEM V1-2 (research/non-commercial local evaluation)",
+      "vertical_datum": "EGM2008"
+    },
+    "sentinel2_l2a": {
+      "id": "S2A_48SUD_20260813_0_L2A",
+      "datetime": "2026-08-13T03:58:53.985000Z",
+      "cloud_cover": 0.002465,
+      "license": "Copernicus Sentinel-2 L2A Open Data (EU / ESA)",
+      "assets": {
+        "visual": {
+          "file": "haidianxia_s2_visual.tif",
+          "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/S/UD/2026/8/S2A_48SUD_20260813_0_L2A/TCI.tif",
+          "crs": "EPSG:32648",
+          "shape": [
+            3,
+            480,
+            480
+          ],
+          "res": [
+            10.0,
+            10.0
+          ],
+          "sha256": "7ea1cb60324998b4d73e4e1ac3ce0590ddeeccdc2e90f3e0853bb66a478c4a86"
+        },
+        "red": {
+          "file": "haidianxia_s2_red.tif",
+          "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/S/UD/2026/8/S2A_48SUD_20260813_0_L2A/B04.tif",
+          "crs": "EPSG:32648",
+          "shape": [
+            1,
+            480,
+            480
+          ],
+          "res": [
+            10.0,
+            10.0
+          ],
+          "sha256": "58994e36acdb9039f2c8a741e738a4049cba4940c92f13812ff1f9f80549a3fa"
+        },
+        "green": {
+          "file": "haidianxia_s2_green.tif",
+          "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/S/UD/2026/8/S2A_48SUD_20260813_0_L2A/B03.tif",
+          "crs": "EPSG:32648",
+          "shape": [
+            1,
+            480,
+            480
+          ],
+          "res": [
+            10.0,
+            10.0
+          ],
+          "sha256": "5970af0ab0be9992f08adf54ff2a5648912213d4902b20c13f8dd5530da7c600"
+        },
+        "blue": {
+          "file": "haidianxia_s2_blue.tif",
+          "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/S/UD/2026/8/S2A_48SUD_20260813_0_L2A/B02.tif",
+          "crs": "EPSG:32648",
+          "shape": [
+            1,
+            480,
+            480
+          ],
+          "res": [
+            10.0,
+            10.0
+          ],
+          "sha256": "0c89a7a8a42f278a51641a908c33b74f45b4b51e9e74b529aeeb592ffb6582ec"
+        },
+        "nir": {
+          "file": "haidianxia_s2_nir.tif",
+          "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/48/S/UD/2026/8/S2A_48SUD_20260813_0_L2A/B08.tif",
+          "crs": "EPSG:32648",
+          "shape": [
+            1,
+            480,
+            480
+          ],
+          "res": [
+            10.0,
+            10.0
+          ],
+          "sha256": "0c015f9044832a57c1cb50eedb24613940a1265e856a8132a621b5e5169a5603"
+        }
+      }
+    },
+    "osm": {
+      "status": "UNAVAILABLE"
+    }
+  },
+  "local_reference_pack": {
+    "s2_oct_2026": "data/dam-refs/haidianxia_ref/02_遥感与地形/Haidianxia_S2C_20261030_RGB_10m.tif",
+    "glo30_dsm": "data/dam-refs/haidianxia_ref/02_遥感与地形/HD_Copernicus_GLO30_DSM.tif",
+    "meta_extracted": "data/haidianxia/meta/",
+    "zip_dedup_note": "除 03_来源与元数据 下 3 个文件外，压缩包内其余 20 个现场照/卫星截图/TIF 与 data/dam-refs/haidianxia_ref/ SHA-256 完全一致。"
+  }
+}

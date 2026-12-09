@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { resolveAssetHref } from '@/config/assetBase'
 
 export function mountJiudianxia(host: HTMLElement, onLost: () => void) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
@@ -75,7 +76,7 @@ export function mountJiudianxia(host: HTMLElement, onLost: () => void) {
     }
   }
   const ready = (async () => {
-    const url = new URL(import.meta.env.BASE_URL + 'models/jiudianxia-current.glb', location.href)
+    const url = new URL(resolveAssetHref('models/jiudianxia-current.glb'))
     const response = await fetch(url, { signal: controller.signal })
     if (!response.ok) throw new Error('GLB request failed')
     const { scene: loaded } = await new GLTFLoader().parseAsync(await response.arrayBuffer(), new URL('.', url).href)

@@ -1,0 +1,66 @@
+{
+  "version": 2,
+  "site_id": "haidianxia",
+  "name": "海甸峡水电站",
+  "crs": "EPSG:32648",
+  "vertical_datum": "EGM2008",
+  "origin_utm": {
+    "easting": 387006.5,
+    "northing": 3884514.0,
+    "datum_z_egm2008_m": 1977.0
+  },
+  "origin_wgs84": {
+    "lon": 103.760304,
+    "lat": 35.097099
+  },
+  "downstream_azimuth_deg": 132.1,
+  "dam_length_m": 316.0,
+  "dam_visible_crest_m": 293.8,
+  "max_dam_height_m": 46.0,
+  "domain_half_extent_m": 1460.0,
+  "grid_step_m": 4.0,
+  "foliage_count": 12000,
+  "elevations_egm2008_m": {
+    "wave_wall_top": 2005.2,
+    "dam_crest": 2004.0,
+    "normal_storage_level_engineering": 2002.0,
+    "display_pool_level": 1998.5,
+    "downstream_tailwater": 1977.0,
+    "suolin_tailwater": 1972.0
+  },
+  "elevations_local_m": {
+    "wave_wall_top": 28.2,
+    "dam_crest": 27.0,
+    "display_pool_level": 21.5,
+    "downstream_tailwater": 0.0,
+    "suolin_tailwater": -5.0
+  },
+  "suolin_powerhouse_local": {
+    "powerhouse": [
+      -1188.2,
+      -122.9,
+      1.4
+    ],
+    "switchyard": [
+      -1125.5,
+      -143.1,
+      1.9
+    ],
+    "office": [
+      -1168.2,
+      -245.0,
+      23.6
+    ],
+    "surge_shaft": [
+      -969.8,
+      -240.9
+    ]
+  },
+  "sources": [
+    "FABDEM v1-2 Bare-Earth DTM (University of Bristol, N35E103) + 4m procedural valley micro-geomorphology",
+    "Copernicus GLO-30 DSM (EU/ESA/DLR/Airbus, N35_00_E103_00)",
+    "Copernicus Sentinel-2 L2A 10m (S2A_48SUD_20260813_0_L2A, cloud 0.0025%; cross-checked with 2026-10-30 local reference pack)",
+    "Poly Haven CC0 1.0 PBR texture sets (rock_face, rocky_terrain, aerial_grass_rock)",
+    "Photogrammetric cross-calibration against public engineering specs (316 m crest, 46 m max height, 3-bay sluice + 2-bay overflow + RCC dam, 60 MW Suolin powerhouse)"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "version": 2,
+  "siteId": "haidianxia",
+  "glbPath": "src\\app\\frontend\\public\\scenes\\haidianxia\\model.glb",
+  "metaPath": "src\\app\\frontend\\public\\scenes\\haidianxia\\scene.meta.json",
+  "glbBytes": 6272552,
+  "meshCount": 44,
+  "terrainVertices": 80434,
+  "terrainPolygons": 79866,
+  "riverbankRocks": 37,
+  "foliageCount": 12000,
+  "gateCount": 5,
+  "damLengthM": 316.0,
+  "renders": [
+    "01_v1_downstream_dam_hero.png",
+    "02_v1_upstream_intake_cranes.png",
+    "03_v1_suolin_powerhouse_bend.png",
+    "04_v1_wide_meander_overview.png"
+  ]
+}
