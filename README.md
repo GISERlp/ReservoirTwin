@@ -15,28 +15,33 @@
 
 ## 核心业务路由与独立开发者中心（双进程彻底拆分）
 
-- **正式业务端（默认 `:5173`，`npm run dev` / `npm run dev:app`）**：仅挂载两条正式业务主路由，严格锁定 `Industrial HUD` 深色系列（`H-11 telemetry-circuit` 顶栏、`full` 光效、`symmetric` 脉冲），不包含 Studio 路由，并自动清理或屏蔽旧版 `localStorage` 中的浅色主题污染：
-  - `/overview`：黄河上游 OpenLayers 工作台，含卫星底图、工程名录和天气。`/overview?map=taohe` 打开洮河 Cesium 地图，`/overview?demo=1` 打开 P2/P3 基线总览。
-  - `/reservoir/:reservoirId`：单体水库数字孪生，支持 `mode=monitor|video|simulation` 和 `scene=reservoir|engineering`。从流域工作台进入 `scene=virtual` 时加载 Three.js 虚拟枢纽，可切换视角、独立开关闸和查看构件档案。
-- **组件资源中心（独立进程 `:5174`，`npm run dev:studio`）**：仅运行 `/dev/twin-ui` **TwinUI Studio** 双系列开发者中心（网站壳层与交互控件固定纯白风格、全局搜索 `Ctrl+K`、Vue SFC 源码同步、单图案例与独立主题工坊），与业务端进程彻底分离，生产构建 100% 自动剔除。
+- **正式业务端（默认 `:5180`，`npm run dev` / `npm run dev:app`）**：仅挂载两条正式业务主路由，严格锁定 `Industrial HUD` 深色系列（`H-11 telemetry-circuit` 顶栏、`full` 光效、`symmetric` 脉冲），不包含 Studio 路由，并自动清理或屏蔽旧版 `localStorage` 中的浅色主题污染：
+  - `/overview`：黄河上游流域总览工作台（OpenLayers 2D ↔ Cesium 3D World Terrain，支持 4 套底图切换、无限制缩放、工程名录与天气）。`/overview?map=taohe` 打开洮河 Cesium 地图，`/overview?demo=1` 打开 P2/P3 基线总览。
+  - `/reservoir/:reservoirId`：单体水库数字孪生，支持 `mode=monitor|video|simulation` 平级切换（中央 3D 场景不卸载），按设施自动分流至 1:1 实景 DEM 大坝（当前为九甸峡 v3）或通用虚拟枢纽。
+- **组件资源中心（独立进程 `:5181`，`npm run dev:studio`）**：仅运行 `/dev/twin-ui` **TwinUI Studio** 双系列开发者中心（网站壳层与交互控件固定纯白风格、全局搜索 `Ctrl+K`、Vue SFC 源码同步、单图案例与独立主题工坊），与业务端进程彻底分离，生产构建 100% 自动剔除。
 
 ## 目录结构
 
 ```text
 ReservoirTwin/
-├── .nvmrc                          # 锁定 Node.js 版本（NVM 自动识别）
-├── AGENTS.md                       # 工程代理开发与合规约束
+├── .agent/                         # Agent 长期背景 (context.md)、当前交接 (handoff.md) 与知识切片索引
+├── .nvmrc                          # 锁定 Node.js 版本（22.23.5，NVM 自动识别）
+├── AGENTS.md                       # 工程代理开发、目录边界与合规约束（Antigravity / Codex 共用）
 ├── README.md
-├── docs/                           # 后续后端架构、真实数据融合与 Codex 交付指南
+├── data/                           # 仅跟踪 data/README.md 登记台账；本地原始建模包与站点参考资料 gitignored
+├── docs/                           # 正式文档（后续后端架构、真实数据融合与 Codex 交付指南）
+├── src/workflow/                   # （按需新建）后续新站点建模与数据预处理流水线
 ├── ReservoirTwin_Handoff_20261130/ # 原始需求与设计交接资料（只读基准）
-├── reports/                        # 分阶段验收报告、许可证审计与实拍截图证据（p0..p3、流域与模型试点）
-└── frontend/                       # Vue 3 + TypeScript + Vite 前端工程
+├── reports/                        # 分阶段 Gate 验收报告、许可证审计与实拍截图证据（仅放验收证据）
+├── runtime/                        # 本地过程产物（runs / tmp / backup / 待删暂存，Git 忽略）
+└── frontend/                       # Vue 3 + TypeScript + Vite 前端工程（保留既有路径）
     ├── src/
     │   ├── app/router/             # 两条正式业务主路由 + dev-only Studio 路由
     │   ├── twin-ui/                # 独立公共组件库（禁止导入业务层与 3D 引擎）
     │   ├── playground/             # TwinUI Studio 双系列开发者中心（生产构建排除）
-    │   ├── components/             # 业务层测试场景适配器等通用业务组件
-    │   ├── views/                  # BasinOverviewView (L01) / ReservoirTwinView (L02)
+    │   ├── components/             # UnifiedSceneHost、VirtualDamPreview 等业务组件
+    │   ├── engines/                # OpenLayers 2D、Cesium 3D、Three.js 1:1 实景/虚拟大坝适配器与底图配置
+    │   ├── views/                  # 流域总览 (L01) / 单体水库三态工作台 (L04)
     │   ├── stores/                 # Pinia 壳层与业务导航/联动状态
     │   └── types/                  # 领域与场景契约
     └── tests/                      # Vitest 单元测试 + Playwright 全链路浏览器验收
@@ -44,13 +49,13 @@ ReservoirTwin/
 
 ## 快速开始与验收命令
 
-环境要求：Node.js `22.x`（推荐使用 NVM 读取 `.nvmrc`）+ `npm`。
+环境要求：Node.js `22.23.5`（推荐使用 NVM 读取 `.nvmrc`）+ `npm`。
 
 ```bash
 cd frontend
 npm ci
-npm run dev                  # 独立启动 ReservoirTwin 正式业务端 (:5173，不含 Studio)
-npm run dev:studio           # 独立启动 TwinUI Studio 组件资源中心 (:5174)
+npm run dev                  # 独立启动 ReservoirTwin 正式业务端 (:5180，不含 Studio)
+npm run dev:studio           # 独立启动 TwinUI Studio 组件资源中心 (:5181)
 npm run typecheck            # vue-tsc 类型检查
 npm run test                 # Vitest 单元测试与组件运行时验证
 npm run build                # 生产构建（自动排除 /dev/twin-ui Studio）
@@ -62,6 +67,7 @@ npm run test:smoke:scientific# P1.2A Scientific Pro 回归
 npm run test:smoke:p1.3      # P1.3 Studio 双系列架构与隔离回归
 npm run test:smoke:p2        # P2 双层正式业务全链路交互与录像验收
 npm run test:smoke:p3        # P3 动效、切换、性能与录像验收（先运行 build，需 Chrome 和 FFmpeg）
+npm run test:smoke:route-a   # Route A 统一 2D/3D/实景大坝与单库三态全链路验收
 ```
 
 新克隆请先在仓库根目录按[流域数据来源与重建说明](reports/upper-yellow-river/data-sources.md)生成本地 GeoJSON、工程名录和 SQLite，再构建或启动黄河上游工作台。只验收 P2/P3 基线时可访问 `/overview?demo=1`。洮河地图中的九甸峡 Blender 模型可按[模型接入说明](reports/jiudianxia-white-model-20261202/THREE_INTEGRATION.md)从本地资产导出，黄河上游的虚拟枢纽由前端生成。[虚拟枢纽验收](reports/upper-yellow-river/virtual-inspection/README.md)

@@ -52,3 +52,13 @@ frontend/blob-report/
 *.mp4
 *.mov
 *.mkv
+
+# Agent template v1.1 runtime, scratch, local data & temp/backup guards
+/runtime/
+.agy_scratch/
+/data/*
+!/data/README.md
+vpn.yml
+*.bak
+*.tmp
+*.swp

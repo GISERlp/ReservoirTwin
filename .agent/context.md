@@ -1,0 +1,54 @@
+# 项目背景
+
+> 只写长期有效的信息，保持精简；超过约 15 KB 时按主题拆到 `.agent/knowledge/`，这里只留索引。不写任何凭据。
+
+## 目标与范围
+- 项目目标与交付：黄河上游智慧水库数字孪生平台（ReservoirTwin）与独立公共组件库（TwinUI）。提供两条正式业务主路由 `/overview`（A01 `L01` 流域总览，OpenLayers 2D ↔ Cesium 3D World Terrain）与 `/reservoir/:reservoirId`（A02 `L04` 单库三态工作台 `monitor` / `video` / `simulation`，按 `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景 DEM 大坝或通用虚拟枢纽），并按批次建设多座水库（九甸峡 v3 已验收，下一批为海甸峡）1:1 实景三维模型。
+- 范围与不做的事：当前处于前端框架与三维场景建设阶段；不实现后端服务、水动力计算、真实设备控制、虚假监测/告警或生产视频流，不加入 AI/PTZ 越权控件；`/dev/twin-ui`（TwinUI Studio）禁止进入生产构建；正式业务端锁定深色 Industrial HUD 体系，禁止渗入浅色或 Scientific Pro 主题。
+
+## 运行环境与入口
+- 本地 Windows：
+  - 仓库根目录：`D:\a_lp\ReservoirTwin`（保留 `frontend/` 与 `reports/` 既有路径；新建模/数据流水线统一放 `src/workflow/<站点>/`）
+  - Node / npm：`v22.23.5`（`.nvmrc` 锁定；PowerShell 需确保 `D:\Program Files\nvm\.shim` 与 `%LOCALAPPDATA%\Author Software\nvm` 在 `PATH`）
+  - Python / Blender：`D:\ProgramData\anaconda3\python.exe`、`D:\ProgramData\anaconda3\envs\py_tools\python.exe`、`D:\Program Files\Blender Foundation\Blender 5.1\blender.exe`
+  - 常用入口（在 `frontend/` 下执行）：`npm run dev`（业务端 `:5180`）、`npm run dev:studio`（Studio `:5181`）、`npm run build`、`npm test`、`npm run test:smoke:route-a`、`npm run test:smoke:p2`
+- 服务器 node06：本项目暂不涉及 node06，如后续接入按全局规则仅写 `/data/user/longp/`。
+
+## 端口与数据库登记
+| 位置 | 端口 | 用途 | 归属 | 本项目可写 |
+|---|---|---|---|---|
+| 本机 `127.0.0.1` | `5180` | ReservoirTwin 前端业务端（`dev` / `dev:app`） | ReservoirTwin | 是 |
+| 本机 `127.0.0.1` | `5181` | TwinUI Studio 独立开发进程（`dev:studio`） | ReservoirTwin | 是 |
+| 本机 `127.0.0.1` | `4173` | `vite preview` 生产构建预览 | ReservoirTwin | 是 |
+| 本机 `127.0.0.1` | `5173` / `8081–8083` | AnyBasin 前端与服务 | AnyBasin | 否（严禁抢占） |
+| 本机 `127.0.0.1` | `5179` / `8087–8088` / `5432` | EcoTwin Wetland 前端、服务与 PostgreSQL 16 | EcoTwin | 否（严禁抢占） |
+| 本机 `127.0.0.1` | `80` / `8080` | 原有 FS 平台 Nginx 与后端 | FS 平台 | 否（严禁抢占） |
+
+## 数据与资产边界
+- 输入数据（详见 `data/README.md`）：
+  - `data/02_海甸峡｜第二批建模-20261209T033257Z-1-001.zip`（海甸峡第二批建模资料，11.39 MB）
+  - `data/dam-refs/`（6 处设施参考资料与 `dam-reference-manifest-20261206.json`，合计 65 文件 / 22.91 MB）
+  - `reports/jiudianxia-dem-dam-v1/data_local/jiudianxia_aligned_10m.npz`（被九甸峡 v3 构建脚本直接读取，不可移删）
+- 只读资产：`ReservoirTwin_Handoff_20261130/`（需求与 `A01`/`A02`/`H01–H05` 视觉基准）、`frontend/package-lock.json`（未经确认不随意升级依赖）、Poly Haven CC0 贴图原件、版权未明现场参考照片（仅私有目视参考，严禁纳入公开发布资产）。
+- 正式成果位置：前端源码 `frontend/src/`；运行时三维/地形/流域资产 `frontend/public/{models,basin-data,reservoir-terrain,textures/virtual-terrain}/`；阶段验收报告与截图 `reports/`。
+
+## 关键决定及理由
+- 保留 `frontend/` 与 `reports/` 位于仓库根目录，不强行迁入 `src/app/frontend/`：避免破坏 13 个 Playwright 烟测脚本、Python 构建脚本与既有架构文档路径。
+- 新的建模/数据流水线放 `src/workflow/<站点>/`，中间数据放 `data/`，`reports/` 只放验收证据。
+- `frontend/src/twin-ui/` 保持 100% 独立公共层，禁止导入业务 store/API/OpenLayers/Cesium/Three.js。
+- 统一 `UnifiedSceneHost` 管理 `ol-2d` / `cesium-3d` / `three-dam` 单一活跃 WebGL 上下文；单库三态切换不卸载中央 3D 场景（`mountCount = 1`）。
+- 单库三维入口收敛为单一“进入三维场景”按钮，由 `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景模型（当前为 `jiudianxia`）或通用虚拟枢纽；移除手动 DSM 切换、历史回放与公开资料来源面板。
+- `/overview` 支持 4 套在线底图（Esri 卫星 / EOxCloudless 哨兵 / Esri 地形 / Esri 暗色）与无限制缩放；Cesium 3D 采用椭球首帧秒开 + 异步挂载 `createWorldTerrainAsync` 流式世界地形，并隔离 `creditContainer`。
+- 本地开发端口由 `5173/5174` 迁至 `5180/5181`，避让 AnyBasin 强占的 `5173` 与 EcoTwin 的 `5179`。
+
+## 踩坑与废弃方案（禁止重踩）
+- Cesium 3D 启动时若直接把未解析的 `Terrain.fromWorldTerrain(...)` 传入 `new Viewer(...)`，会导致首屏黑屏 3–5 秒且延迟离线 `NaturalEarthII` 渲染；必须先在椭球启动，再异步 `createWorldTerrainAsync`。
+- Cesium 3D 启动时全量加载 4,802 条 `rivers.geojson` 的 `clampToGround` 线会打满 Worker 导致假死；必须勾选图层时懒加载且过滤主干/高级别支流。
+- `TwinTable` 内部 `.twin-table` 是 `<table>` 元素，禁止对其设 `display: flex`（会导致表格横向坍缩裁切）；应使用 `compact` + `width: 100%; table-layout: fixed;`。
+- CartoDB Dark Matter 瓦片在国内网络易超时，暗色底图改用 Esri Dark Gray Canvas。
+- 禁止使用 OpenFloodLab AGPL-3.0-only vendor 代码或任何未审查专有素材；禁止在 UI 中出现开发/占位元文案（如“坐标基准待核”“点击联动三维视角”“切换模式不卸载”等，已纳入 `run-smoke-route-a.mjs` 黑名单）。
+
+## 知识切片索引（`.agent/knowledge/`）
+| 文件 | 内容 | 何时读 |
+|---|---|---|
+| *(暂未拆分，待海甸峡或后端阶段按需新增 `00_环境与端口.md`、`01_三维建模流水线.md`)* | — | — |
