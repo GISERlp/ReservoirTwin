@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 const frontend = fileURLToPath(new URL('../..', import.meta.url))
-const report = new URL('../../../reports/taohe-linked-workspace/', import.meta.url)
+const report = new URL('../../../../../reports/taohe-linked-workspace/', import.meta.url)
 await fs.mkdir(report, { recursive: true })
 const server = await preview({ root: frontend, preview: { host: '127.0.0.1', port: 0 } })
 let browser

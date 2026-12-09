@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 import requests
 
-OUT_DIR = Path(r"D:\a_lp\ReservoirTwin\frontend\public\textures\virtual-terrain")
+OUT_DIR = Path(r"D:\a_lp\ReservoirTwin\src\app\frontend\public\textures\virtual-terrain")
 REPORT_DIR = Path(r"D:\a_lp\ReservoirTwin\reports\jiudianxia-dem-dam-v3")
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
 

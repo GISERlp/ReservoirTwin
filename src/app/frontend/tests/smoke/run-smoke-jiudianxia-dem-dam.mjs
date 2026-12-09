@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
-const output = new URL('../../../reports/jiudianxia-dem-dam-v3/', import.meta.url)
+const output = new URL('../../../../../reports/jiudianxia-dem-dam-v3/', import.meta.url)
 const targetPath = '/reservoir/jiudianxia?scene=virtual&terrain=real-dem'
 const viewport = { width: 1600, height: 960 }
 await mkdir(output, { recursive: true })

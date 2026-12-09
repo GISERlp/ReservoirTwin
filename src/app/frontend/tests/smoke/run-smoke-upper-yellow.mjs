@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 const frontend = fileURLToPath(new URL('../..', import.meta.url))
-const output = new URL('../../../reports/upper-yellow-river/twinui-reservoir-layout/', import.meta.url)
+const output = new URL('../../../../../reports/upper-yellow-river/twinui-reservoir-layout/', import.meta.url)
 await fs.mkdir(output, { recursive: true })
 const catalog = JSON.parse(await fs.readFile(new URL('../../public/basin-data/catalog.json', import.meta.url), 'utf8'))
 const site = catalog.facilities.find((item) => item.id === 'jiudianxia') ?? catalog.facilities[0]

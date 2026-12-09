@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 const frontend = fileURLToPath(new URL('../..', import.meta.url))
-const output = path.resolve(process.env.TAOHE_REPORT_DIR ?? path.join(frontend, '../reports/taohe-cesium'))
+const output = path.resolve(process.env.TAOHE_REPORT_DIR ?? path.join(frontend, '../../../reports/taohe-cesium'))
 const errors = []
 const localTiles = new Set()
 const externalRequests = new Set()

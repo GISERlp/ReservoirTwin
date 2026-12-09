@@ -10,15 +10,15 @@
 截至当前分支 `feature/p2-business-layout`，前端框架与组件基线已经完成并锁死，**Codex 后续实施项目逻辑时不得推倒重做前端样式或破坏以下架构边界**：
 
 1. **双进程与构建边界（不可回退）**
-   - 正式业务端：`npm run dev`（`vite --mode app --port 5173`），仅挂载 `/overview` 与 `/reservoir/:reservoirId`，严禁重新挂接 Studio 路由或顶栏 Studio 入口。
-   - 组件资源中心：`npm run dev:studio`（`vite --mode studio --port 5174`），独立进程与浏览器源运行。
-   - 生产构建：`npm run build` 自动 Tree-shake 剔除全部 `frontend/src/playground/` 与 `/dev/twin-ui`。
+   - 正式业务端：`npm run dev`（`vite --mode app --port 5180`），仅挂载 `/overview` 与 `/reservoir/:reservoirId`，严禁重新挂接 Studio 路由或顶栏 Studio 入口。
+   - 组件资源中心：`npm run dev:studio`（`vite --mode studio --port 5181`），独立进程与浏览器源运行。
+   - 生产构建：`npm run build` 自动 Tree-shake 剔除全部 `src/app/frontend/src/playground/` 与 `/dev/twin-ui`。
 2. **视觉与布局冻结基线**
-   - 主题：正式业务端经 [main.ts](file:///D:/a_lp/ReservoirTwin/frontend/src/main.ts)、[router/index.ts](file:///D:/a_lp/ReservoirTwin/frontend/src/app/router/index.ts) 与 `<TwinStyleScope>` 三重锁死为深色 `industrial-hud`，禁止回渗浅色或 `Scientific Pro` 主题。
+   - 主题：正式业务端经 [main.ts](file:///D:/a_lp/ReservoirTwin/src/app/frontend/src/main.ts)、[router/index.ts](file:///D:/a_lp/ReservoirTwin/src/app/frontend/src/app/router/index.ts) 与 `<TwinStyleScope>` 三重锁死为深色 `industrial-hud`，禁止回渗浅色或 `Scientific Pro` 主题。
    - 顶栏：统一使用 `TwinHeader`（`variant="telemetry-circuit"` H-11、`fx="full"`、`pulse-mode="symmetric"`）。
-   - 布局：[BasinOverviewView.vue](file:///D:/a_lp/ReservoirTwin/frontend/src/views/BasinOverviewView.vue) 使用 `L01`；[ReservoirTwinView.vue](file:///D:/a_lp/ReservoirTwin/frontend/src/views/ReservoirTwinView.vue) 使用 `L04`（原生 `#video-float` 悬浮窗）；侧栏 `TwinPanel` 统一不启用上下折叠按钮（仅保留 `TwinLayout` 左右整栏收起）。
+   - 布局：[BasinOverviewView.vue](file:///D:/a_lp/ReservoirTwin/src/app/frontend/src/views/BasinOverviewView.vue) 使用 `L01`；[ReservoirTwinView.vue](file:///D:/a_lp/ReservoirTwin/src/app/frontend/src/views/ReservoirTwinView.vue) 使用 `L04`（原生 `#video-float` 悬浮窗）；侧栏 `TwinPanel` 统一不启用上下折叠按钮（仅保留 `TwinLayout` 左右整栏收起）。
 3. **代码与合规红线**
-   - `frontend/src/twin-ui/` **绝对禁止**导入业务 store、API service、水库业务类型、CesiumJS 或 Three.js。
+   - `src/app/frontend/src/twin-ui/` **绝对禁止**导入业务 store、API service、水库业务类型、CesiumJS 或 Three.js。
    - 严禁复制旧项目 `OpenFloodLab`（`AGPL-3.0-only`）或任何未核实许可的第三方代码与版权素材。
    - 真实数据原件、大体积瓦片/模型、数据库密码、API Token、`.env`、SSH 密钥**严禁提交到 Git 仓库**（须全部纳入 `.gitignore` 并通过环境变量注入）。
    - 诚实数据语义：缺测统一返回 `null` + `quality: "missing"`（严禁填 `0`）；缓存滞后标 `"stale"`；虚拟仿真严格物理/接口隔离于实测表，严禁向真实设备发送控制指令，未经水文校核不输出定量 `P=1%` 淹没云图、风险区划或安全评分。
@@ -96,9 +96,9 @@ flowchart LR
    - `sim_snapshot`：`snapshot_id (PK)`, `reservoir_id`, `created_at`, `base_observed_at`, `base_level_m`, `base_gate_openings_json`, `source DEFAULT 'simulated'`。
    - `sim_scenario_run`：`run_id (PK)`, `snapshot_id (FK)`, `virtual_level_m`, `virtual_gate_openings_json`, `duration_sec`, `visual_keyframes_json`（仅驱动前端 `BusinessSceneStage` / Three.js 闸门与水面高度视觉演示；除非引入经水文校核的 Z-V 曲线或泄流公式，否则绝不返回预测流量或下游风险等级）。
 
-### 2.3 前后端 API 契约映射（直接对接现有 `frontend/src/types/contracts.ts`）
+### 2.3 前后端 API 契约映射（直接对接现有 `src/app/frontend/src/types/contracts.ts`）
 
-在前端新增 `frontend/src/services/` 目录（含 `dataProvider.ts` 抽象接口、`demoProvider.ts` 保留现有离线 DEMO、`apiProvider.ts` 对接真实后端），通过环境变量 `VITE_DATA_SOURCE=demo|api` 与 `VITE_API_BASE_URL` 切换，**保持视图组件 Props 不变**：
+在前端新增 `src/app/frontend/src/services/` 目录（含 `dataProvider.ts` 抽象接口、`demoProvider.ts` 保留现有离线 DEMO、`apiProvider.ts` 对接真实后端），通过环境变量 `VITE_DATA_SOURCE=demo|api` 与 `VITE_API_BASE_URL` 切换，**保持视图组件 Props 不变**：
 
 | 方法与路径 | 前端消费者 | 核心响应结构（与 `contracts.ts` 字段一致） |
 | :--- | :--- | :--- |
@@ -153,35 +153,35 @@ flowchart LR
 ### 任务 T1：后端工程脚手架与 PostGIS/TimescaleDB 数据模型
 - **目标**：初始化 `backend/` 模块化单体与 `deploy/docker-compose.dev.yml`（PostgreSQL 16 + PostGIS + TimescaleDB + MinIO + MediaMTX），编写 Flyway/Alembic 初始迁移脚本建立 `catalog` / `obs` / `sim` 三大 Schema 与健康检查端点 `/api/v1/health`。
 - **允许修改**：`backend/`、`deploy/`、`.gitignore`（补充忽略 `datasets/raw/`、`datasets/processed/`、`.env`）。
-- **禁止触碰**：`frontend/src/twin-ui/`、`frontend/src/views/`、`frontend/src/playground/`。
+- **禁止触碰**：`src/app/frontend/src/twin-ui/`、`src/app/frontend/src/views/`、`src/app/frontend/src/playground/`。
 - **验收标准**：`docker compose up -d` 启动全部容器健康；迁移脚本幂等执行通过；后端单测与 OpenAPI 文档可访问。
 
 ### 任务 T2：公开真实 GIS 与卫星/气象数据预处理流水线
 - **目标**：搭建 `pipelines/`（Python + GDAL/GeoPandas）脚本，完成龙羊峡—刘家峡段公开 DEM、流域水系、水库基准档案及 SWOT/ERA5 真实公开时序样本的清洗、质检与 PostGIS/TimescaleDB 入库，并输出 `datasets/MANIFEST.json`。
 - **允许修改**：`pipelines/`、`datasets/MANIFEST.json`（仅元信息清单，不提交二进制原件）。
-- **禁止触碰**：`frontend/`。
+- **禁止触碰**：`src/app/frontend/`。
 - **验收标准**：PostGIS 中可查询到 4 座水库真实经纬度与库面多边形；TimescaleDB 含真实卫星水位/降雨序列且缺测保持 `NULL` 与 `quality='missing'`，无伪造实时读数。
 
 ### 任务 T3：后端业务 REST/SSE API 与前端 `services/` 适配器对接
-- **目标**：实现 2.3 节全部 REST + SSE 接口与 QC 状态判定；在前端新增 `frontend/src/services/`（支持 `VITE_DATA_SOURCE=demo|api` 切换），将 `BasinOverviewView.vue`、`ReservoirTwinView.vue` 与 `appShell.ts` 接入该抽象层（保持默认 `demo` 模式下全部 142 项单测与 6 套 Playwright 烟测继续通过，切换 `api` 模式即渲染真实数据库数据）。
-- **允许修改**：`backend/`、`frontend/src/services/`、`frontend/src/types/contracts.ts`（仅向后兼容扩展）、`frontend/src/stores/`、`frontend/src/views/`（仅数据绑定，不动布局与主题配置）。
-- **禁止触碰**：`frontend/src/twin-ui/`、`frontend/src/playground/`。
+- **目标**：实现 2.3 节全部 REST + SSE 接口与 QC 状态判定；在前端新增 `src/app/frontend/src/services/`（支持 `VITE_DATA_SOURCE=demo|api` 切换），将 `BasinOverviewView.vue`、`ReservoirTwinView.vue` 与 `appShell.ts` 接入该抽象层（保持默认 `demo` 模式下全部 142 项单测与 6 套 Playwright 烟测继续通过，切换 `api` 模式即渲染真实数据库数据）。
+- **允许修改**：`backend/`、`src/app/frontend/src/services/`、`src/app/frontend/src/types/contracts.ts`（仅向后兼容扩展）、`src/app/frontend/src/stores/`、`src/app/frontend/src/views/`（仅数据绑定，不动布局与主题配置）。
+- **禁止触碰**：`src/app/frontend/src/twin-ui/`、`src/app/frontend/src/playground/`。
 - **验收标准**：`demo` 模式全部前端既有 10 项测试 100% 通过；`api` 模式下联调 `/overview` 与 `/reservoir/:id`，验证 404 非法 ID 恢复、断线 `stale` 提示、仿真快照读写隔离（零写入 `obs` 表）。
 
 ### 任务 T4：P4 双引擎接入（CesiumJS 流域/库区 + Three.js 枢纽大坝 `SceneHost`）
-- **目标**：安装并审计兼容版本的 `cesium` 与 `three`（记录许可证），在 `frontend/src/core/scene/` 与 `frontend/src/engines/` 实现 `SceneHost`、`CesiumAdapter`（加载 T2 真实地形/影像/PostGIS 水系与水库点位）及 `ThreeAdapter`（加载大坝 `.glb` 并驱动 `Gate_*` / `WaterSurface` 视觉状态），平滑替换 `BusinessSceneStage.vue` 内部画布；外层 `TwinLayout (L01/L04)`、`TwinMapToolbar`、`TwinLayerControl` 与 `TwinSpatialMarker` 交互语义保持完全不变。
-- **允许修改**：`frontend/package.json`（仅经审批添加 `cesium`/`three` 并锁定 `package-lock.json`）、`frontend/src/core/`、`frontend/src/engines/`、`frontend/src/components/BusinessSceneStage.vue`、新增 P4 引擎测试。
-- **禁止触碰**：`frontend/src/twin-ui/`、`frontend/src/playground/`。
+- **目标**：安装并审计兼容版本的 `cesium` 与 `three`（记录许可证），在 `src/app/frontend/src/core/scene/` 与 `src/app/frontend/src/engines/` 实现 `SceneHost`、`CesiumAdapter`（加载 T2 真实地形/影像/PostGIS 水系与水库点位）及 `ThreeAdapter`（加载大坝 `.glb` 并驱动 `Gate_*` / `WaterSurface` 视觉状态），平滑替换 `BusinessSceneStage.vue` 内部画布；外层 `TwinLayout (L01/L04)`、`TwinMapToolbar`、`TwinLayerControl` 与 `TwinSpatialMarker` 交互语义保持完全不变。
+- **允许修改**：`src/app/frontend/package.json`（仅经审批添加 `cesium`/`three` 并锁定 `package-lock.json`）、`src/app/frontend/src/core/`、`src/app/frontend/src/engines/`、`src/app/frontend/src/components/BusinessSceneStage.vue`、新增 P4 引擎测试。
+- **禁止触碰**：`src/app/frontend/src/twin-ui/`、`src/app/frontend/src/playground/`。
 - **验收标准**：WebGL2 实测通过；`basin`/`reservoir` ↔ `engineering` 连续切换 ≥ 20 次无 WebGL 上下文泄漏、显式 `dispose()` 销毁旧场景资源、`npm run audit:licenses` 无传染许可。
 
 ### 任务 T5：视频只读网关与真实 WebRTC/HLS 播放器对接
-- **目标**：配置 MediaMTX 本地测试流推流脚本（合法 CC0 样片），在 `frontend/src/modules/video/` 封装只读播放器（`hls.js` / 原生 WebRTC），接入 `ReservoirTwinView.vue` 的 `L04 #video-float` 与 `2×2`/`3×2` 非破坏性叠层，保持默认暂停、切模式/切库立即销毁拉流连接、绝不含 AI/PTZ 控制。
-- **允许修改**：`deploy/mediamtx/`、`backend/`（流鉴权）、`frontend/src/modules/video/`、`frontend/src/views/ReservoirTwinView.vue`（仅替换视频占位槽内容）。
-- **禁止触碰**：`frontend/src/twin-ui/`。
+- **目标**：配置 MediaMTX 本地测试流推流脚本（合法 CC0 样片），在 `src/app/frontend/src/modules/video/` 封装只读播放器（`hls.js` / 原生 WebRTC），接入 `ReservoirTwinView.vue` 的 `L04 #video-float` 与 `2×2`/`3×2` 非破坏性叠层，保持默认暂停、切模式/切库立即销毁拉流连接、绝不含 AI/PTZ 控制。
+- **允许修改**：`deploy/mediamtx/`、`backend/`（流鉴权）、`src/app/frontend/src/modules/video/`、`src/app/frontend/src/views/ReservoirTwinView.vue`（仅替换视频占位槽内容）。
+- **禁止触碰**：`src/app/frontend/src/twin-ui/`。
 - **验收标准**：点击播放可流畅解码测试流，离开视频模式或切换水库后网络请求立即停止且无内存残留。
 
 ### 任务 T6：全栈联调、安全脱敏审计与生产部署交付
-- **目标**：编写 `deploy/docker-compose.prod.yml` 与 Nginx 配置（反代 `/api`、`/assets`、`/media` 与静态构建 `frontend/dist`）；完成权限与脱敏检查、甲方 P6 真实数据替换清单与全链路端到端 Playwright 回归验收。
+- **目标**：编写 `deploy/docker-compose.prod.yml` 与 Nginx 配置（反代 `/api`、`/assets`、`/media` 与静态构建 `src/app/frontend/dist`）；完成权限与脱敏检查、甲方 P6 真实数据替换清单与全链路端到端 Playwright 回归验收。
 
 ---
 
@@ -193,12 +193,12 @@ flowchart LR
 # 1. 只读让 Codex 审查交付文档并输出 T1 详细文件清单（不修改任何文件）
 Set-Location -LiteralPath 'D:\a_lp\ReservoirTwin'
 codex exec --skip-git-repo-check -m gpt-6.2-sol -c 'model_reasoning_effort="high"' --sandbox read-only `
-  "阅读 docs/CODEX_DELIVERY_AND_BACKEND_ARCHITECTURE.md 和 frontend/src/types/contracts.ts，只读检查项目现状并输出任务 T1（backend/ 脚手架与 PostGIS/TimescaleDB 迁移脚本）的详细实施计划、依赖版本清单和验证命令，禁止修改任何文件。"
+  "阅读 docs/CODEX_DELIVERY_AND_BACKEND_ARCHITECTURE.md 和 src/app/frontend/src/types/contracts.ts，只读检查项目现状并输出任务 T1（backend/ 脚手架与 PostGIS/TimescaleDB 迁移脚本）的详细实施计划、依赖版本清单和验证命令，禁止修改任何文件。"
 
 # 2. 人工确认方案后，授权 Codex 执行单个任务包（例如 T1）
 Set-Location -LiteralPath 'D:\a_lp\ReservoirTwin'
 codex exec --skip-git-repo-check -m gpt-6.2-sol -c 'model_reasoning_effort="high"' --sandbox workspace-write `
-  "严格按照 docs/CODEX_DELIVERY_AND_BACKEND_ARCHITECTURE.md 执行任务 T1：仅在 backend/、deploy/ 和 .gitignore 内操作，严禁修改 frontend/src/twin-ui/、frontend/src/views/ 与 frontend/src/playground/。完成后运行构建与测试并如实报告结果与未验证项。"
+  "严格按照 docs/CODEX_DELIVERY_AND_BACKEND_ARCHITECTURE.md 执行任务 T1：仅在 backend/、deploy/ 和 .gitignore 内操作，严禁修改 src/app/frontend/src/twin-ui/、src/app/frontend/src/views/ 与 src/app/frontend/src/playground/。完成后运行构建与测试并如实报告结果与未验证项。"
 ```
 
 ---

@@ -33,9 +33,9 @@ rubish/
 rubbish/
 
 # Test transient caches (keep curated stage evidence under reports/)
-frontend/test-results/
-frontend/playwright-report/
-frontend/blob-report/
+src/app/frontend/test-results/
+src/app/frontend/playwright-report/
+src/app/frontend/blob-report/
 
 # Large models, GIS raw tiles, raw videos (never commit raw proprietary assets)
 *.blend

@@ -5,7 +5,7 @@ import struct
 import bpy
 
 frontend = Path(__file__).resolve().parents[1]
-source = frontend.parent / 'reports/jiudianxia-white-model-20261202/material_refined/jiudianxia_material_refined.blend'
+source = frontend.parents[2] / 'reports/jiudianxia-white-model-20261202/material_refined/jiudianxia_material_refined.blend'
 target = frontend / 'public/models/jiudianxia-current.glb'
 bpy.ops.wm.open_mainfile(filepath=str(source))
 scene = bpy.context.scene

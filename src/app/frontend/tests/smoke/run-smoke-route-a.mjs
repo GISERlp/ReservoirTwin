@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
-const output = new URL('../../../reports/route-a-unified-scene/', import.meta.url)
+const output = new URL('../../../../../reports/route-a-unified-scene/', import.meta.url)
 await mkdir(output, { recursive: true })
 
 const server = await preview({ root, preview: { host: '127.0.0.1', port: 0 } })

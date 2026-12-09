@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
-const output = new URL('../../../reports/upper-yellow-river/jiudianxia-dsm-pilot/', import.meta.url)
+const output = new URL('../../../../../reports/upper-yellow-river/jiudianxia-dsm-pilot/', import.meta.url)
 const terrainPath = '/reservoir-terrain/jiudianxia.json'
 const reservoirPath = '/reservoir/jiudianxia?scene=virtual'
 const viewport = { width: 1600, height: 960 }

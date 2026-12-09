@@ -20,7 +20,7 @@ REPO_ROOT = Path(r"D:\a_lp\ReservoirTwin")
 V1_DATA = REPO_ROOT / "reports/jiudianxia-dem-dam-v1/data_local"
 OUT_DIR = REPO_ROOT / "reports/jiudianxia-dem-dam-v3"
 DATA_DIR = OUT_DIR / "data_local"
-PUBLIC_TERRAIN = REPO_ROOT / "frontend/public/reservoir-terrain"
+PUBLIC_TERRAIN = REPO_ROOT / "src/app/frontend/public/reservoir-terrain"
 
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)

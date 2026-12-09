@@ -30,21 +30,22 @@ ReservoirTwin/
 ├── README.md
 ├── data/                           # 仅跟踪 data/README.md 登记台账；本地原始建模包与站点参考资料 gitignored
 ├── docs/                           # 正式文档（后续后端架构、真实数据融合与 Codex 交付指南）
-├── src/workflow/                   # （按需新建）后续新站点建模与数据预处理流水线
+├── src/
+│   ├── app/frontend/               # Vue 3 + TypeScript + Vite 前端工程（与模板 src/app/ 对齐）
+│   │   ├── src/
+│   │   │   ├── app/router/         # 两条正式业务主路由 + dev-only Studio 路由
+│   │   │   ├── twin-ui/            # 独立公共组件库（禁止导入业务层与 3D 引擎）
+│   │   │   ├── playground/         # TwinUI Studio 双系列开发者中心（生产构建排除）
+│   │   │   ├── components/         # UnifiedSceneHost、VirtualDamPreview 等业务组件
+│   │   │   ├── engines/            # OpenLayers 2D、Cesium 3D、Three.js 1:1 实景/虚拟大坝适配器与底图配置
+│   │   │   ├── views/              # 流域总览 (L01) / 单体水库三态工作台 (L04)
+│   │   │   ├── stores/             # Pinia 壳层与业务导航/联动状态
+│   │   │   └── types/              # 领域与场景契约
+│   │   └── tests/                  # Vitest 单元测试 + Playwright 全链路浏览器验收
+│   └── workflow/                   # （按需新建）后续新站点建模与数据预处理流水线
 ├── ReservoirTwin_Handoff_20261130/ # 原始需求与设计交接资料（只读基准）
 ├── reports/                        # 分阶段 Gate 验收报告、许可证审计与实拍截图证据（仅放验收证据）
-├── runtime/                        # 本地过程产物（runs / tmp / backup / 待删暂存，Git 忽略）
-└── frontend/                       # Vue 3 + TypeScript + Vite 前端工程（保留既有路径）
-    ├── src/
-    │   ├── app/router/             # 两条正式业务主路由 + dev-only Studio 路由
-    │   ├── twin-ui/                # 独立公共组件库（禁止导入业务层与 3D 引擎）
-    │   ├── playground/             # TwinUI Studio 双系列开发者中心（生产构建排除）
-    │   ├── components/             # UnifiedSceneHost、VirtualDamPreview 等业务组件
-    │   ├── engines/                # OpenLayers 2D、Cesium 3D、Three.js 1:1 实景/虚拟大坝适配器与底图配置
-    │   ├── views/                  # 流域总览 (L01) / 单体水库三态工作台 (L04)
-    │   ├── stores/                 # Pinia 壳层与业务导航/联动状态
-    │   └── types/                  # 领域与场景契约
-    └── tests/                      # Vitest 单元测试 + Playwright 全链路浏览器验收
+└── runtime/                        # 本地过程产物（runs / tmp / backup / 待删暂存，Git 忽略）
 ```
 
 ## 快速开始与验收命令
@@ -52,7 +53,7 @@ ReservoirTwin/
 环境要求：Node.js `22.23.5`（推荐使用 NVM 读取 `.nvmrc`）+ `npm`。
 
 ```bash
-cd frontend
+cd src/app/frontend
 npm ci
 npm run dev                  # 独立启动 ReservoirTwin 正式业务端 (:5180，不含 Studio)
 npm run dev:studio           # 独立启动 TwinUI Studio 组件资源中心 (:5181)

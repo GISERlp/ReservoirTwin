@@ -19,8 +19,8 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 from shapely.validation import make_valid
 
-ROOT = Path(__file__).resolve().parents[2]
-WEB = ROOT / 'frontend/public/basin-data'
+ROOT = Path(__file__).resolve().parents[4]
+WEB = ROOT / 'src/app/frontend/public/basin-data'
 REPORT = ROOT / 'reports/upper-yellow-river'
 BBOX = (92, 30, 113, 44)
 BASIN_ID = 4080448990

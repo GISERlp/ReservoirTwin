@@ -26,8 +26,8 @@ from mathutils import Euler, Matrix, Vector
 REPO_ROOT = Path(r"D:\a_lp\ReservoirTwin")
 OUT_DIR = REPO_ROOT / "reports/jiudianxia-dem-dam-v3"
 DATA_DIR = OUT_DIR / "data_local"
-GLB_OUT = REPO_ROOT / "frontend/public/models/jiudianxia-dem-v3.glb"
-META_OUT = REPO_ROOT / "frontend/public/reservoir-terrain/jiudianxia-dem-v3-meta.json"
+GLB_OUT = REPO_ROOT / "src/app/frontend/public/models/jiudianxia-dem-v3.glb"
+META_OUT = REPO_ROOT / "src/app/frontend/public/reservoir-terrain/jiudianxia-dem-v3-meta.json"
 BLEND_OUT = DATA_DIR / "jiudianxia_dem_v3.blend"
 
 # Load 5m eroded terrain bundle

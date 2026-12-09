@@ -10,7 +10,7 @@ import { chromium } from 'playwright-core'
 import { createServer, preview } from 'vite'
 
 const frontend = fileURLToPath(new URL('../..', import.meta.url))
-const reports = path.resolve(process.env.P3_REPORT_DIR ?? path.join(frontend, '../reports/p3'))
+const reports = path.resolve(process.env.P3_REPORT_DIR ?? path.join(frontend, '../../../reports/p3'))
 const screenshots = path.join(reports, 'screenshots')
 const reservoirPath = '/reservoir/demo-longyangxia'
 const studioPath = '/dev/twin-ui/industrial-hud/motion/twin-motion'

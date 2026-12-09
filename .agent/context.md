@@ -8,10 +8,10 @@
 
 ## 运行环境与入口
 - 本地 Windows：
-  - 仓库根目录：`D:\a_lp\ReservoirTwin`（保留 `frontend/` 与 `reports/` 既有路径；新建模/数据流水线统一放 `src/workflow/<站点>/`）
+  - 仓库根目录：`D:\a_lp\ReservoirTwin`（前端已对齐模板迁入 `src/app/frontend/`；阶段验收证据保留在 `reports/`；新建模/数据流水线统一放 `src/workflow/<站点>/`）
   - Node / npm：`v22.23.5`（`.nvmrc` 锁定；PowerShell 需确保 `D:\Program Files\nvm\.shim` 与 `%LOCALAPPDATA%\Author Software\nvm` 在 `PATH`）
   - Python / Blender：`D:\ProgramData\anaconda3\python.exe`、`D:\ProgramData\anaconda3\envs\py_tools\python.exe`、`D:\Program Files\Blender Foundation\Blender 5.1\blender.exe`
-  - 常用入口（在 `frontend/` 下执行）：`npm run dev`（业务端 `:5180`）、`npm run dev:studio`（Studio `:5181`）、`npm run build`、`npm test`、`npm run test:smoke:route-a`、`npm run test:smoke:p2`
+  - 常用入口（在 `src/app/frontend/` 下执行）：`npm run dev`（业务端 `:5180`）、`npm run dev:studio`（Studio `:5181`）、`npm run build`、`npm test`、`npm run test:smoke:route-a`、`npm run test:smoke:p2`
 - 服务器 node06：本项目暂不涉及 node06，如后续接入按全局规则仅写 `/data/user/longp/`。
 
 ## 端口与数据库登记
@@ -29,13 +29,13 @@
   - `data/02_海甸峡｜第二批建模-20261209T033257Z-1-001.zip`（海甸峡第二批建模资料，11.39 MB）
   - `data/dam-refs/`（6 处设施参考资料与 `dam-reference-manifest-20261206.json`，合计 65 文件 / 22.91 MB）
   - `reports/jiudianxia-dem-dam-v1/data_local/jiudianxia_aligned_10m.npz`（被九甸峡 v3 构建脚本直接读取，不可移删）
-- 只读资产：`ReservoirTwin_Handoff_20261130/`（需求与 `A01`/`A02`/`H01–H05` 视觉基准）、`frontend/package-lock.json`（未经确认不随意升级依赖）、Poly Haven CC0 贴图原件、版权未明现场参考照片（仅私有目视参考，严禁纳入公开发布资产）。
-- 正式成果位置：前端源码 `frontend/src/`；运行时三维/地形/流域资产 `frontend/public/{models,basin-data,reservoir-terrain,textures/virtual-terrain}/`；阶段验收报告与截图 `reports/`。
+- 只读资产：`ReservoirTwin_Handoff_20261130/`（需求与 `A01`/`A02`/`H01–H05` 视觉基准）、`src/app/frontend/package-lock.json`（未经确认不随意升级依赖）、Poly Haven CC0 贴图原件、版权未明现场参考照片（仅私有目视参考，严禁纳入公开发布资产）。
+- 正式成果位置：前端源码 `src/app/frontend/src/`；运行时三维/地形/流域资产 `src/app/frontend/public/{models,basin-data,reservoir-terrain,textures/virtual-terrain}/`；阶段验收报告与截图 `reports/`。
 
 ## 关键决定及理由
-- 保留 `frontend/` 与 `reports/` 位于仓库根目录，不强行迁入 `src/app/frontend/`：避免破坏 13 个 Playwright 烟测脚本、Python 构建脚本与既有架构文档路径。
+- 前端工程迁入 `src/app/frontend/` 对齐 `Agent项目模板_v1.1`，并同步全部烟测、Python 构建脚本与现行文档路径；仅保留 `reports/` 位于仓库根目录作为分阶段 Gate 交付与验收证据目录。
 - 新的建模/数据流水线放 `src/workflow/<站点>/`，中间数据放 `data/`，`reports/` 只放验收证据。
-- `frontend/src/twin-ui/` 保持 100% 独立公共层，禁止导入业务 store/API/OpenLayers/Cesium/Three.js。
+- `src/app/frontend/src/twin-ui/` 保持 100% 独立公共层，禁止导入业务 store/API/OpenLayers/Cesium/Three.js。
 - 统一 `UnifiedSceneHost` 管理 `ol-2d` / `cesium-3d` / `three-dam` 单一活跃 WebGL 上下文；单库三态切换不卸载中央 3D 场景（`mountCount = 1`）。
 - 单库三维入口收敛为单一“进入三维场景”按钮，由 `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景模型（当前为 `jiudianxia`）或通用虚拟枢纽；移除手动 DSM 切换、历史回放与公开资料来源面板。
 - `/overview` 支持 4 套在线底图（Esri 卫星 / EOxCloudless 哨兵 / Esri 地形 / Esri 暗色）与无限制缩放；Cesium 3D 采用椭球首帧秒开 + 异步挂载 `createWorldTerrainAsync` 流式世界地形，并隔离 `creditContainer`。

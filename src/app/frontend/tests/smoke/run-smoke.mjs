@@ -20,7 +20,7 @@ function getFreePort() {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const frontendDir = path.resolve(__dirname, '../..')
-const repoRoot = path.resolve(frontendDir, '..')
+const repoRoot = path.resolve(frontendDir, '../../..')
 const reportDir = path.join(repoRoot, 'reports', 'p0')
 const screenshotDir = path.join(reportDir, 'screenshots')
 

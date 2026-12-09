@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const frontendDir = path.resolve(__dirname, '../..')
-const repoRoot = path.resolve(frontendDir, '..')
+const repoRoot = path.resolve(frontendDir, '../../..')
 const reportDir = path.join(repoRoot, 'reports', 'p1.1')
 const screenshotDir = path.join(reportDir, 'screenshots')
 

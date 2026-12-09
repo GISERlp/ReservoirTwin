@@ -17,14 +17,14 @@
 
 > `data/dam-refs/` 合计 65 文件 / 24,027,461 B（22.91 MB），于 2026-12-09 从原根目录 `rubish/` 整体迁入，与待删过程文件彻底隔离。
 
-## 2. 前端运行时生成资产（`frontend/public/`，原位保留）
+## 2. 前端运行时生成资产（`src/app/frontend/public/`，原位保留）
 
 | 名称 | 位置（本地路径） | 来源 / 重建入口 | 版本或日期 | 校验 / 大小 | 只读 / 可写 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 黄河上游流域 GeoJSON 与工程名录 | `D:\a_lp\ReservoirTwin\frontend\public\basin-data\` | `frontend/scripts/build_upper_yellow_data.py`（HydroBASINS v1c / HydroRIVERS v1.0 / GDW v1 Delta） | 2026-12-04 | 4 个生成文件（`basin.geojson`、`rivers.geojson`、`endorheic.geojson`、`catalog.json`）/ 0.99 MB | 脚本生成（Git 忽略） | 2D OpenLayers、3D Cesium 与单测直接读取，不可移动 |
-| 九甸峡 3D 大坝模型 | `D:\a_lp\ReservoirTwin\frontend\public\models\` | `jiudianxia-dem-v3.glb`（由 `reports/jiudianxia-dem-dam-v3/02_build_jiudianxia_dem_v3.py` 导出）；`jiudianxia-current.glb`（由 `frontend/scripts/export-jiudianxia.py` 导出） | 2026-12-06 | 2 文件 / 11.02 MB（v3 为 7,769,800 B；current 为 3,783,584 B） | 脚本生成（Git 忽略） | `jiudianxia-dem-v3.glb` 为现用 1:1 实景模型；`jiudianxia-current.glb` 仍被旧 `jiudianxiaScene.ts` 与 `run-smoke-jiudianxia.mjs` 引用 |
-| 九甸峡地形、水深、地质与植被辅助数据 | `D:\a_lp\ReservoirTwin\frontend\public\reservoir-terrain\` | `reports/jiudianxia-dem-dam-v3/01_prepare_v3_mountain.py`、`frontend/scripts/build_local_reservoir_terrain.py` | 2026-12-06 | 5 文件 / 0.40 MB（`jiudianxia-dem-v3-{meta.json,geo-splat.png,water-data.png,foliage.bin}`、`jiudianxia.json`） | Git 跟踪 | Three.js 运行时直接加载 |
-| 山体 PBR 贴图组 | `D:\a_lp\ReservoirTwin\frontend\public\textures\virtual-terrain\` | Poly Haven 官方 CC0 1.0（由 `reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py` 拉取并 MD5 校验） | 2026-12-06 | 含 `rock_face`、`rocky_terrain`、`aerial_grass_rock` Diffuse + Normal + ARH 打包图及 `ATTRIBUTION.md` | Git 跟踪 | 许可登记见 `reports/jiudianxia-dem-dam-v3/cc0_pbr_manifest.json` |
+| 黄河上游流域 GeoJSON 与工程名录 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\basin-data\` | `src/app/frontend/scripts/build_upper_yellow_data.py`（HydroBASINS v1c / HydroRIVERS v1.0 / GDW v1 Delta） | 2026-12-04 | 4 个生成文件（`basin.geojson`、`rivers.geojson`、`endorheic.geojson`、`catalog.json`）/ 0.99 MB | 脚本生成（Git 忽略） | 2D OpenLayers、3D Cesium 与单测直接读取，不可移动 |
+| 九甸峡 3D 大坝模型 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\models\` | `jiudianxia-dem-v3.glb`（由 `reports/jiudianxia-dem-dam-v3/02_build_jiudianxia_dem_v3.py` 导出）；`jiudianxia-current.glb`（由 `src/app/frontend/scripts/export-jiudianxia.py` 导出） | 2026-12-06 | 2 文件 / 11.02 MB（v3 为 7,769,800 B；current 为 3,783,584 B） | 脚本生成（Git 忽略） | `jiudianxia-dem-v3.glb` 为现用 1:1 实景模型；`jiudianxia-current.glb` 仍被旧 `jiudianxiaScene.ts` 与 `run-smoke-jiudianxia.mjs` 引用 |
+| 九甸峡地形、水深、地质与植被辅助数据 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\reservoir-terrain\` | `reports/jiudianxia-dem-dam-v3/01_prepare_v3_mountain.py`、`src/app/frontend/scripts/build_local_reservoir_terrain.py` | 2026-12-06 | 5 文件 / 0.40 MB（`jiudianxia-dem-v3-{meta.json,geo-splat.png,water-data.png,foliage.bin}`、`jiudianxia.json`） | Git 跟踪 | Three.js 运行时直接加载 |
+| 山体 PBR 贴图组 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\textures\virtual-terrain\` | Poly Haven 官方 CC0 1.0（由 `reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py` 拉取并 MD5 校验） | 2026-12-06 | 含 `rock_face`、`rocky_terrain`、`aerial_grass_rock` Diffuse + Normal + ARH 打包图及 `ATTRIBUTION.md` | Git 跟踪 | 许可登记见 `reports/jiudianxia-dem-dam-v3/cc0_pbr_manifest.json` |
 
 ## 3. 历史脚本本地缓存与离线库（`reports/**/data_local/`、`reports/**/data-local/`，原位保留）
 
@@ -33,7 +33,7 @@
 | 九甸峡 v1 对齐栅格与建模源 | `D:\a_lp\ReservoirTwin\reports\jiudianxia-dem-dam-v1\data_local\` | FABDEM v1-2 (CC-BY 4.0) + Copernicus GLO-30 + Sentinel-2 L2A (2026-08-13) | 2026-12-05 | 12 文件（含 `jiudianxia_aligned_10m.npz`、`jiudianxia_dem_v1.blend` 与原始 `.tif`） | **关键依赖 / 不可移删** | **重要依赖**：`reports/jiudianxia-dem-dam-v3/01_prepare_v3_mountain.py` 直接读取此目录下的 `jiudianxia_aligned_10m.npz` |
 | 九甸峡 v2 建模源缓存 | `D:\a_lp\ReservoirTwin\reports\jiudianxia-dem-dam-v2\data_local\` | v2 地形与 Blender 脚本产物 | 2026-12-06 | 5 文件（含 `jiudianxia_dem_v2.blend`、`jiudianxia_v2_mesh_inputs.npz`） | 只读归档（Git 忽略） | 已由 v3 取代；`.blend1` 自动备份已移入 `runtime/rubish/` |
 | 九甸峡 v3 建模源缓存 | `D:\a_lp\ReservoirTwin\reports\jiudianxia-dem-dam-v3\data_local\` | v3 4 m 侵蚀地形与 Blender 5.1 工程 | 2026-12-06 | 4 文件（含 `jiudianxia_dem_v3.blend`、`jiudianxia_v3_mesh_inputs.npz`、`jiudianxia_v3_terrain_2048.jpg`） | 可复现产物（Git 忽略） | 现用 v3 大坝源工程；`.blend1` 自动备份已移入 `runtime/rubish/` |
-| 黄河上游离线 SQLite 目录库 | `D:\a_lp\ReservoirTwin\reports\upper-yellow-river\data-local\upper-yellow-river.sqlite3` | `frontend/scripts/build_upper_yellow_data.py` | 2026-12-04 | 5.23 MB | 脚本生成（Git 忽略） | 本地离线流域数据库 |
-| 九甸峡白模精修 Blender 源 | `D:\a_lp\ReservoirTwin\reports\jiudianxia-white-model-20261202\material_refined\jiudianxia_material_refined.blend` | 早期白模精修阶段 | 2026-12-02 | — | 只读归档（Git 忽略） | 被 `frontend/scripts/export-jiudianxia.py` 直接引用 |
+| 黄河上游离线 SQLite 目录库 | `D:\a_lp\ReservoirTwin\reports\upper-yellow-river\data-local\upper-yellow-river.sqlite3` | `src/app/frontend/scripts/build_upper_yellow_data.py` | 2026-12-04 | 5.23 MB | 脚本生成（Git 忽略） | 本地离线流域数据库 |
+| 九甸峡白模精修 Blender 源 | `D:\a_lp\ReservoirTwin\reports\jiudianxia-white-model-20261202\material_refined\jiudianxia_material_refined.blend` | 早期白模精修阶段 | 2026-12-02 | — | 只读归档（Git 忽略） | 被 `src/app/frontend/scripts/export-jiudianxia.py` 直接引用 |
 
 > 后续新站点（如海甸峡）的建模与数据流水线代码统一放入 `src/workflow/<站点>/`，中间数据统一放入 `data/<站点>/` 并在此表登记，`reports/` 仅放验收报告与实拍截图证据。

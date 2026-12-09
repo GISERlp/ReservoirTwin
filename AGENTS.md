@@ -9,13 +9,13 @@
 - 先查真实环境、文件、进程和日志再下结论，不假设操作成功。
 
 ## 2. 目录边界：保持结构干净
+- **与模板对齐的主目录**：
+  - `src/app/frontend/`：Vue 3 + TypeScript + Vite 前端正式源码与测试（与模板 `src/app/` 对齐）；
+  - `src/workflow/<站点>/`：新的建模/数据流水线统一放入此处（Git 跟踪）；
+  - `docs/`：正式文档；`data/` 只跟踪 `data/README.md`，大数据、建模原包与站点参考资料留本地 `data/`（Git 忽略）并登记于 `data/README.md`。
 - **保留既有合理根目录（与模板差异说明）**：
-  - `frontend/`：沿用仓库根目录（而非模板 `src/app/frontend/`），以避免破坏 13 个 Playwright 烟测、Python 构建脚本及既有架构文档路径。
   - `reports/`：沿用仓库根目录，作为各 Gate 与专项验收的正式报告及截图/录像证据目录，**不再向 `reports/` 写入新的建模或数据处理脚本**。
   - `ReservoirTwin_Handoff_20261130/`：只读原始需求与设计交接基线，原位保留。
-- **新增代码的目录边界**：
-  - 新的建模/数据流水线统一放入 `src/workflow/<站点>/`（Git 跟踪）；
-  - 正式文档放 `docs/`；`data/` 只跟踪 `data/README.md`，大数据、建模原包与站点参考资料留本地 `data/`（Git 忽略）并登记于 `data/README.md`；`reports/` 只放验收证据。
 - 过程产物统一放 `runtime/`（Git 忽略，替代原根目录暂存区）：
   - `runtime/runs/<日期_任务>/`：一次性脚本、日志、试跑结果、调试截图；
   - `runtime/tmp/`：可随时清空的缓存、解压、测试浏览器 Profile、媒体中间帧；
@@ -59,7 +59,7 @@
 ## 9. ReservoirTwin 专项约束
 - **优先级与需求边界**：已确认的文字边界与两主页面布局 `A01`/`A02`，Industrial HUD 视觉 `H01`–`H05` 优先；旧图和外部图仅参考。不得以图内虚构数字或菜单扩充需求。
 - **组件可编辑性**：UI 组件必须可编辑、可交互、有 Props/Events/Slots；禁止把整页图嵌入页面代替实现。
-- **TwinUI 独立公共层红线**：`frontend/src/twin-ui/` 是独立公共层，禁止导入 `modules/`、业务 store、业务 API、OpenLayers、Cesium、Three.js；场景过渡视觉可共用，三维加载和相机由引擎适配器管理。
+- **TwinUI 独立公共层红线**：`src/app/frontend/src/twin-ui/` 是独立公共层，禁止导入 `modules/`、业务 store、业务 API、OpenLayers、Cesium、Three.js；场景过渡视觉可共用，三维加载和相机由引擎适配器管理。
 - **路由与运行态隔离**：两条正式业务主路由为 `/overview` 与 `/reservoir/:reservoirId`；单库业务模式平级切换（`monitor` / `video` / `simulation`），空间场景独立状态。开发预览路由 `/dev/twin-ui` 不进入生产构建。
 - **阶段功能边界**：UI 先行、后填内容；框架阶段（P0–P5）禁止实现后端、水动力模型、真实设备控制、虚假监测/告警或生产视频流，禁止加入 AI/PTZ 越权控件。
 - **许可与资产合规**：禁止复制外部专有素材或未审查源码（尤其既有项目 OpenFloodLab AGPL-3.0-only vendor 代码）；须记录依赖及资产许可，安全存放真实数据与密钥；版权未明现场照片与地图截图仅作本地私有目视参考，严禁嵌入发布资产。
