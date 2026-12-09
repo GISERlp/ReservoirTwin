@@ -29,7 +29,7 @@
   - `data/02_海甸峡｜第二批建模-20261209T033257Z-1-001.zip`（海甸峡第二批建模资料，11.39 MB）
   - `data/dam-refs/`（6 处设施参考资料与 `dam-reference-manifest-20261206.json`，合计 65 文件 / 22.91 MB）
   - `reports/jiudianxia-dem-dam-v1/data_local/jiudianxia_aligned_10m.npz`（被九甸峡 v3 构建脚本直接读取，不可移删）
-- 只读资产：`ReservoirTwin_Handoff_20261130/`（需求与 `A01`/`A02`/`H01–H05` 视觉基准）、`src/app/frontend/package-lock.json`（未经确认不随意升级依赖）、Poly Haven CC0 贴图原件、版权未明现场参考照片（仅私有目视参考，严禁纳入公开发布资产）。
+- 只读资产：`docs/handoff/ReservoirTwin_Handoff_20261130/` 与 `docs/handoff/TwinUI_Scientific_Pro_Handoff_20261201/`（历史需求与视觉基准归档）、`src/app/frontend/package-lock.json`（未经确认不随意升级依赖）、Poly Haven CC0 贴图原件、版权未明现场参考照片（仅私有目视参考，严禁纳入公开发布资产）。
 - 正式成果位置：前端源码 `src/app/frontend/src/`；运行时三维/地形/流域资产 `src/app/frontend/public/{models,basin-data,reservoir-terrain,textures/virtual-terrain}/`；阶段验收报告与截图 `reports/`。
 
 ## 关键决定及理由

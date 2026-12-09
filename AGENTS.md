@@ -1,6 +1,6 @@
 # 项目工作规则（ReservoirTwin）
 
-> Antigravity 与 Codex CLI 共用本文件。项目约定与全局规则冲突时以本文件为准；安全、凭据与越权限制取更严格者。本文件基于 `Agent项目模板_v1.1` 与 `ReservoirTwin_Handoff_20261130/AGENTS.md` 合并建立，适用于本仓库全部开发与验收阶段。
+> Antigravity 与 Codex CLI 共用本文件。项目约定与全局规则冲突时以本文件为准；安全、凭据与越权限制取更严格者。本文件基于 `Agent项目模板_v1.1` 与 `docs/handoff/ReservoirTwin_Handoff_20261130/AGENTS.md` 合并建立，适用于本仓库全部开发与验收阶段。
 
 ## 1. 开工与只读默认
 - 先读 `.agent/context.md`、`.agent/handoff.md`；`.agent/knowledge/` 只按 `context.md` 的索引读取与当前任务相关的切片。
@@ -12,10 +12,9 @@
 - **与模板对齐的主目录**：
   - `src/app/frontend/`：Vue 3 + TypeScript + Vite 前端正式源码与测试（与模板 `src/app/` 对齐）；
   - `src/workflow/<站点>/`：新的建模/数据流水线统一放入此处（Git 跟踪）；
-  - `docs/`：正式文档；`data/` 只跟踪 `data/README.md`，大数据、建模原包与站点参考资料留本地 `data/`（Git 忽略）并登记于 `data/README.md`。
+  - `docs/`：正式文档（含 `docs/handoff/` 下只读历史需求与设计交接基线）；`data/` 只跟踪 `data/README.md`，大数据、建模原包与站点参考资料留本地 `data/`（Git 忽略）并登记于 `data/README.md`。
 - **保留既有合理根目录（与模板差异说明）**：
   - `reports/`：沿用仓库根目录，作为各 Gate 与专项验收的正式报告及截图/录像证据目录，**不再向 `reports/` 写入新的建模或数据处理脚本**。
-  - `ReservoirTwin_Handoff_20261130/`：只读原始需求与设计交接基线，原位保留。
 - 过程产物统一放 `runtime/`（Git 忽略，替代原根目录暂存区）：
   - `runtime/runs/<日期_任务>/`：一次性脚本、日志、试跑结果、调试截图；
   - `runtime/tmp/`：可随时清空的缓存、解压、测试浏览器 Profile、媒体中间帧；

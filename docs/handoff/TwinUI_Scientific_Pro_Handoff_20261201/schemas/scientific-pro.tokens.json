@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "id": "scientific-pro-blue",
+    "family": "scientific-pro",
+    "mode": "light",
+    "version": "0.1-design-candidate",
+    "status": "Candidate",
+    "provenance": "D: original TwinUI proposal; not upstream measured tokens"
+  },
+  "colors": {
+    "canvas": "#F5F6F8",
+    "surface": "#FFFFFF",
+    "surfaceSubtle": "#F8F9FB",
+    "surfaceHover": "#F0F3F7",
+    "selected": "#E8F0FC",
+    "border": "#DDE2E8",
+    "borderInteractive": "#7B8798",
+    "text": "#182230",
+    "textSecondary": "#465469",
+    "textMuted": "#5E6B7B",
+    "accent": "#245DB5",
+    "accentHover": "#1E4D97",
+    "accentPressed": "#193E7C",
+    "onAccent": "#FFFFFF",
+    "focus": "#245DB5",
+    "success": "#16734A",
+    "warning": "#955B12",
+    "danger": "#B4232C",
+    "unknown": "#5E6B7B",
+    "successSurface": "#E8F5ED",
+    "warningSurface": "#FFF4DB",
+    "dangerSurface": "#FCEBED",
+    "unknownSurface": "#EFF2F5"
+  },
+  "chart": {
+    "palette": [
+      "#245DB5",
+      "#007F70",
+      "#A35411",
+      "#6953A0",
+      "#536B85",
+      "#B4232C"
+    ],
+    "defaultVisualTheme": "scientific-visualization",
+    "alternateVisualTheme": "professional-monitoring",
+    "showDecorativePulse": false,
+    "connectNulls": false,
+    "lineWidthPx": 1.8
+  },
+  "spacingPx": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40,
+    48
+  ],
+  "geometry": {
+    "cutCornerPx": 0,
+    "radiusPx": 4,
+    "floatingRadiusMaxPx": 6,
+    "borderPx": 1,
+    "panelOpacity": 1,
+    "mapFloatingOpacityDefault": 0.98,
+    "headerHeightPx": [
+      56,
+      60,
+      64
+    ],
+    "sidebarDesktopPx": [
+      280,
+      320
+    ],
+    "sidebarCompactPx": [
+      248,
+      272
+    ],
+    "toolbarSizePx": [
+      32,
+      36
+    ],
+    "timelineHeightPx": [
+      44,
+      48
+    ],
+    "gapPx": 12,
+    "paddingPx": [
+      12,
+      16
+    ],
+    "buttonHeightPx": [
+      28,
+      32,
+      36
+    ]
+  },
+  "typography": {
+    "fontSans": "system-ui, Noto Sans SC, Microsoft YaHei, PingFang SC, sans-serif",
+    "fontMono": "ui-monospace, Consolas, monospace",
+    "numericFeatures": "tabular-nums lining-nums",
+    "caption": {
+      "sizePx": 12,
+      "lineHeightPx": 18,
+      "weight": 400
+    },
+    "body": {
+      "sizePx": 14,
+      "lineHeightPx": 22,
+      "weight": 400
+    },
+    "panelTitle": {
+      "sizePx": 16,
+      "lineHeightPx": 24,
+      "weight": 600
+    },
+    "headerTitle": {
+      "sizePx": 22,
+      "lineHeightPx": 30,
+      "weight": 600
+    },
+    "metric": {
+      "sizePx": 30,
+      "lineHeightPx": 38,
+      "weight": 600
+    }
+  },
+  "shadows": {
+    "panel": "0 1px 2px rgba(24,34,48,.06)",
+    "mapFloating": "0 2px 8px rgba(24,34,48,.12)",
+    "popover": "0 6px 20px rgba(24,34,48,.14)"
+  },
+  "motion": {
+    "hoverMs": 120,
+    "focusMs": 0,
+    "panelMs": 200,
+    "popoverMs": 180,
+    "modeMs": 200,
+    "numberMs": 240,
+    "easing": "cubic-bezier(0.2,0,0,1)",
+    "decorativeLoops": false,
+    "respectReducedMotion": true,
+    "pauseWhenHidden": true
+  }
+}

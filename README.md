@@ -29,7 +29,7 @@ ReservoirTwin/
 ├── AGENTS.md                       # 工程代理开发、目录边界与合规约束（Antigravity / Codex 共用）
 ├── README.md
 ├── data/                           # 仅跟踪 data/README.md 登记台账；本地原始建模包与站点参考资料 gitignored
-├── docs/                           # 正式文档（后续后端架构、真实数据融合与 Codex 交付指南）
+├── docs/                           # 正式文档（架构指南及 docs/handoff/ 历史需求与设计交接归档）
 ├── src/
 │   ├── app/frontend/               # Vue 3 + TypeScript + Vite 前端工程（与模板 src/app/ 对齐）
 │   │   ├── src/
@@ -43,7 +43,6 @@ ReservoirTwin/
 │   │   │   └── types/              # 领域与场景契约
 │   │   └── tests/                  # Vitest 单元测试 + Playwright 全链路浏览器验收
 │   └── workflow/                   # （按需新建）后续新站点建模与数据预处理流水线
-├── ReservoirTwin_Handoff_20261130/ # 原始需求与设计交接资料（只读基准）
 ├── reports/                        # 分阶段 Gate 验收报告、许可证审计与实拍截图证据（仅放验收证据）
 └── runtime/                        # 本地过程产物（runs / tmp / backup / 待删暂存，Git 忽略）
 ```
