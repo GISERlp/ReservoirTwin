@@ -1,19 +1,19 @@
 {
   "version": 3,
   "siteId": "jiudianxia",
-  "modelUrl": "models/jiudianxia-dem-v3.glb",
-  "waterDataUrl": "reservoir-terrain/jiudianxia-dem-v3-water-data.png",
-  "geoSplatUrl": "reservoir-terrain/jiudianxia-dem-v3-geo-splat.png",
-  "foliageBinUrl": "reservoir-terrain/jiudianxia-dem-v3-foliage.bin",
+  "modelUrl": "scenes/jiudianxia/model.glb",
+  "waterDataUrl": "scenes/jiudianxia/water-data.png",
+  "geoSplatUrl": "scenes/jiudianxia/geo-splat.png",
+  "foliageBinUrl": "scenes/jiudianxia/foliage.bin",
   "foliageCount": 10000,
-  "domainHalfExtentM": 1800.0,
+  "domainHalfExtentM": 1800,
   "coordinateSystem": {
     "crs": "EPSG:32648",
     "verticalDatum": "EGM2008",
     "originUtm": {
-      "easting": 393385.0,
-      "northing": 3865242.0,
-      "datum_z_egm2008_m": 2110.0
+      "easting": 393385,
+      "northing": 3865242,
+      "datum_z_egm2008_m": 2110
     },
     "originWgs84": {
       "lon": 103.83275,
@@ -21,20 +21,20 @@
     },
     "downstreamAzimuthDeg": 0.61,
     "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
-    "scaleMetersPerUnit": 1.0
+    "scaleMetersPerUnit": 1
   },
   "elevationsLocalM": {
-    "wave_wall_top": 100.0,
+    "wave_wall_top": 100,
     "dam_crest": 96.5,
-    "display_pool_level": 84.0,
-    "downstream_tailwater": 0.0
+    "display_pool_level": 84,
+    "downstream_tailwater": 0
   },
   "elevationsEgm2008M": {
-    "wave_wall_top": 2210.0,
+    "wave_wall_top": 2210,
     "dam_crest": 2206.5,
-    "normal_storage_level_engineering": 2202.0,
-    "display_pool_level": 2194.0,
-    "downstream_tailwater": 2110.0
+    "normal_storage_level_engineering": 2202,
+    "display_pool_level": 2194,
+    "downstream_tailwater": 2110
   },
   "gates": [
     {
@@ -83,16 +83,16 @@
       "nodeName": "Gate__3",
       "name": "放空排沙底孔闸门",
       "portalBlender": [
-        -54.0,
-        163.0,
-        4.0
+        -54,
+        163,
+        4
       ],
       "jetDirBlender": [
         0.92,
         0.39,
         0.03
       ],
-      "jetSpeedMps": 23.0,
+      "jetSpeedMps": 23,
       "openingWidthM": 7.6,
       "openingHeightM": 7.8,
       "maxLiftM": 3.4
@@ -213,5 +213,11 @@
     "Copernicus GLO-30 DSM (EU/ESA/DLR/Airbus, N34_00_E103_00)",
     "Copernicus Sentinel-2 L2A 10m (S2A_48SUD_20260813_0_L2A, cloud 0.002%)",
     "Poly Haven CC0 1.0 PBR texture sets (rock_face, rocky_terrain, aerial_grass_rock: Diffuse + Normal GL + AO + Roughness + Height)"
-  ]
+  ],
+  "assetVersions": {
+    "model": "0f37abcd",
+    "waterData": "37a7bbab",
+    "geoSplat": "e0471944",
+    "foliage": "d1b7f0d2"
+  }
 }

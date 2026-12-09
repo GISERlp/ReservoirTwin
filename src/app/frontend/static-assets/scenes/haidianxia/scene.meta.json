@@ -8,14 +8,14 @@
   "geoSplatUrl": "scenes/haidianxia/geo-splat.png",
   "foliageBinUrl": "scenes/haidianxia/foliage.bin",
   "foliageCount": 12000,
-  "domainHalfExtentM": 1460.0,
+  "domainHalfExtentM": 1460,
   "coordinateSystem": {
     "crs": "EPSG:32648",
     "verticalDatum": "EGM2008",
     "originUtm": {
       "easting": 387006.5,
-      "northing": 3884514.0,
-      "datum_z_egm2008_m": 1977.0
+      "northing": 3884514,
+      "datum_z_egm2008_m": 1977
     },
     "originWgs84": {
       "lon": 103.760304,
@@ -23,22 +23,22 @@
     },
     "downstreamAzimuthDeg": 132.1,
     "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
-    "scaleMetersPerUnit": 1.0
+    "scaleMetersPerUnit": 1
   },
   "elevationsLocalM": {
     "wave_wall_top": 28.2,
-    "dam_crest": 27.0,
+    "dam_crest": 27,
     "display_pool_level": 21.5,
-    "downstream_tailwater": 0.0,
-    "suolin_tailwater": -5.0
+    "downstream_tailwater": 0,
+    "suolin_tailwater": -5
   },
   "elevationsEgm2008M": {
     "wave_wall_top": 2005.2,
-    "dam_crest": 2004.0,
-    "normal_storage_level_engineering": 2002.0,
+    "dam_crest": 2004,
+    "normal_storage_level_engineering": 2002,
     "display_pool_level": 1998.5,
-    "downstream_tailwater": 1977.0,
-    "suolin_tailwater": 1972.0
+    "downstream_tailwater": 1977,
+    "suolin_tailwater": 1972
   },
   "cameraConfig": {
     "maxTargetRadius": 1350,
@@ -47,26 +47,26 @@
     "presets": {
       "dam": {
         "position": [
-          -34.0,
-          108.0,
-          -290.0
+          -34,
+          108,
+          -290
         ],
         "focus": [
-          -32.0,
-          14.0,
-          -24.0
+          -32,
+          14,
+          -24
         ]
       },
       "reservoir": {
         "position": [
-          120.0,
-          112.0,
-          255.0
+          120,
+          112,
+          255
         ],
         "focus": [
-          -64.0,
-          22.0,
-          24.0
+          -64,
+          22,
+          24
         ]
       },
       "river": {
@@ -85,74 +85,74 @@
     "partViews": {
       "gravity-dam": {
         "position": [
-          75.0,
-          82.0,
-          -225.0
+          75,
+          82,
+          -225
         ],
         "focus": [
-          52.0,
-          15.0,
-          -4.0
+          52,
+          15,
+          -4
         ]
       },
       "dam-crest": {
         "position": [
-          18.0,
-          72.0,
-          -185.0
+          18,
+          72,
+          -185
         ],
         "focus": [
-          -20.0,
-          25.0,
-          -0.0
+          -20,
+          25,
+          0
         ]
       },
       "sluice-spillway": {
         "position": [
-          -84.0,
-          56.0,
-          -165.0
+          -84,
+          56,
+          -165
         ],
         "focus": [
-          -82.0,
-          16.0,
-          -18.0
+          -82,
+          16,
+          -18
         ]
       },
       "overflow-spillway": {
         "position": [
-          -36.0,
-          50.0,
-          -145.0
+          -36,
+          50,
+          -145
         ],
         "focus": [
-          -44.0,
-          16.0,
-          -14.0
+          -44,
+          16,
+          -14
         ]
       },
       "stilling-basin": {
         "position": [
-          -60.0,
-          54.0,
-          -195.0
+          -60,
+          54,
+          -195
         ],
         "focus": [
-          -70.0,
-          2.0,
-          -84.0
+          -70,
+          2,
+          -84
         ]
       },
       "diversion-intake": {
         "position": [
-          -16.0,
-          72.0,
-          165.0
+          -16,
+          72,
+          165
         ],
         "focus": [
-          -116.0,
-          28.0,
-          48.0
+          -116,
+          28,
+          48
         ]
       },
       "surge-shaft": {
@@ -200,24 +200,24 @@
         "focus": [
           -1168.2,
           31.6,
-          245.0
+          245
         ]
       }
     }
   },
   "waterConfig": {
-    "depthScaleM": 24.0,
+    "depthScaleM": 24,
     "plungeZoneThree": {
-      "cx": -72.0,
-      "cz": -84.0,
-      "rx": 48.0,
-      "rz": 42.0
+      "cx": -72,
+      "cz": -84,
+      "rx": 48,
+      "rz": 42
     },
     "tailraceZoneThree": {
       "cx": -1223.9,
       "cz": 100.7,
-      "rx": 36.0,
-      "rz": 36.0
+      "rx": 36,
+      "rz": 36
     },
     "shallowColor": [
       0.1,
@@ -277,18 +277,18 @@
   },
   "collisionEnvelopes": [
     {
-      "minX": -160.0,
-      "maxX": 164.0,
-      "minZ": -34.0,
-      "maxZ": 20.0,
-      "floorY": 46.0
+      "minX": -160,
+      "maxX": 164,
+      "minZ": -34,
+      "maxZ": 20,
+      "floorY": 46
     },
     {
-      "minX": -146.0,
-      "maxX": -102.0,
-      "minZ": 10.0,
-      "maxZ": 78.0,
-      "floorY": 46.0
+      "minX": -146,
+      "maxX": -102,
+      "minZ": 10,
+      "maxZ": 78,
+      "floorY": 46
     },
     {
       "minX": -1240.2,
@@ -306,17 +306,17 @@
       "name": "1 号泄洪冲沙闸门",
       "kind": "spillway-chute",
       "portalBlender": [
-        -97.0,
+        -97,
         6.4,
         9.3
       ],
       "chuteEndBlender": [
-        -97.0,
-        56.0,
+        -97,
+        56,
         0.2
       ],
       "jetDirBlender": [
-        0.0,
+        0,
         0.94,
         -0.34
       ],
@@ -332,17 +332,17 @@
       "name": "2 号泄洪冲沙闸门",
       "kind": "spillway-chute",
       "portalBlender": [
-        -82.0,
+        -82,
         6.4,
         9.3
       ],
       "chuteEndBlender": [
-        -82.0,
-        56.0,
+        -82,
+        56,
         0.2
       ],
       "jetDirBlender": [
-        0.0,
+        0,
         0.94,
         -0.34
       ],
@@ -358,17 +358,17 @@
       "name": "3 号泄洪冲沙闸门",
       "kind": "spillway-chute",
       "portalBlender": [
-        -67.0,
+        -67,
         6.4,
         9.3
       ],
       "chuteEndBlender": [
-        -67.0,
-        56.0,
+        -67,
+        56,
         0.2
       ],
       "jetDirBlender": [
-        0.0,
+        0,
         0.94,
         -0.34
       ],
@@ -390,15 +390,15 @@
       ],
       "chuteEndBlender": [
         -50.05,
-        44.0,
+        44,
         0.2
       ],
       "jetDirBlender": [
-        0.0,
+        0,
         0.94,
         -0.34
       ],
-      "jetSpeedMps": 18.0,
+      "jetSpeedMps": 18,
       "openingWidthM": 9.4,
       "openingHeightM": 9.2,
       "maxLiftM": 4.8
@@ -416,15 +416,15 @@
       ],
       "chuteEndBlender": [
         -37.75,
-        44.0,
+        44,
         0.2
       ],
       "jetDirBlender": [
-        0.0,
+        0,
         0.94,
         -0.34
       ],
-      "jetSpeedMps": 18.0,
+      "jetSpeedMps": 18,
       "openingWidthM": 9.4,
       "openingHeightM": 9.2,
       "maxLiftM": 4.8
@@ -548,5 +548,11 @@
     "Copernicus Sentinel-2 L2A 10m (S2A_48SUD_20260813_0_L2A, cloud 0.0025%; cross-checked with 2026-10-30 local reference pack)",
     "Poly Haven CC0 1.0 PBR texture sets (rock_face, rocky_terrain, aerial_grass_rock)",
     "Photogrammetric cross-calibration against public engineering specs (316 m crest, 46 m max height, 3-bay sluice + 2-bay overflow + RCC dam, 60 MW Suolin powerhouse)"
-  ]
+  ],
+  "assetVersions": {
+    "model": "1970b0b0",
+    "waterData": "76e4c732",
+    "geoSplat": "928b1e2d",
+    "foliage": "6635e209"
+  }
 }

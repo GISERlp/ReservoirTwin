@@ -13,13 +13,13 @@ const rainLayer = 1
 
 /** Draw the precipitation in one depth-tested pass for the main camera. */
 function makeRain(clock: { value: number }) {
-  const drops = 2300
+  const drops = 6500
   const coordinates = new Float32Array(drops * 6)
   const strokes = new Float32Array(drops * 4)
   for (let drop = 0; drop < drops; drop++) {
-    const x = Math.random() * 226
-    const y = Math.random() * 150
-    const z = Math.random() * 226
+    const x = Math.random() * 150
+    const y = Math.random() * 110
+    const z = Math.random() * 150
     const seed = Math.random()
     coordinates.set([x, y, z, x, y, z], drop * 6)
     strokes.set([0, seed, 1, seed], drop * 4)
@@ -37,23 +37,23 @@ function makeRain(clock: { value: number }) {
       varying float coverage;
 
       void main() {
-        vec3 area = vec3(226.,150.,226.);
-        vec3 fall = vec3(7.+stroke.y*3.,-28.-stroke.y*15.,3.);
+        vec3 area = vec3(150.,110.,150.);
+        vec3 fall = vec3(10.+stroke.y*5.,-54.-stroke.y*26.,4.);
         vec3 wrapped = mod(position + fall*time - cameraPosition + area*.5, area) - area*.5;
-        vec3 world = cameraPosition + wrapped - normalize(fall)*stroke.x*(.9+stroke.y*2.3);
+        vec3 world = cameraPosition + wrapped - normalize(fall)*stroke.x*(2.1+stroke.y*3.4);
         vec4 view = viewMatrix * vec4(world,1.);
         float dist = length(wrapped);
-        float nearFade = smoothstep(3.5,12.,-view.z);
-        float farFade = 1. - smoothstep(55.,107.,dist);
-        float volumeEdge = 1. - smoothstep(65.,74.,abs(wrapped.y));
-        coverage = nearFade*farFade*volumeEdge*(.2+.8*stroke.y)*(1. - stroke.x*.74);
+        float nearFade = smoothstep(2.5,9.,-view.z);
+        float farFade = 1. - smoothstep(42.,86.,dist);
+        float volumeEdge = 1. - smoothstep(46.,54.,abs(wrapped.y));
+        coverage = nearFade*farFade*volumeEdge*(.32+.68*stroke.y)*(1. - stroke.x*.62);
         gl_Position = projectionMatrix * view;
       }
     `,
     fragmentShader: `
       varying float coverage;
       void main() {
-        gl_FragColor = vec4(.69,.79,.86,coverage*.58);
+        gl_FragColor = vec4(.83,.90,.96,coverage*.76);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

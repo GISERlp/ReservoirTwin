@@ -22,8 +22,10 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const twinUiRoot = path.resolve(__dirname, '../../src/twin-ui')
-const catalogPath = path.resolve(__dirname, '../../public/basin-data/catalog.json')
-const scenesManifestPath = path.resolve(__dirname, '../../public/scenes/manifest.json')
+const publicRoot = path.resolve(__dirname, '../../public')
+const staticAssetsRoot = path.resolve(__dirname, '../../static-assets')
+const catalogPath = path.resolve(staticAssetsRoot, 'basin-data/catalog.json')
+const scenesManifestPath = path.resolve(staticAssetsRoot, 'scenes/manifest.json')
 
 function walkFiles(dir: string): string[] {
   const result: string[] = []
@@ -69,20 +71,32 @@ describe('Route A Unified SceneHost Contracts', () => {
     expect(getRealSceneDescriptor('haidianxia')?.gateCount).toBe(5)
   })
 
-  it('keeps REAL_SCENE_REGISTRY synchronized with public/scenes/manifest.json and resolves static asset URLs cleanly', () => {
+  it('keeps REAL_SCENE_REGISTRY synchronized with static-assets/scenes/manifest.json and enforces Phase 2 spatial asset separation', () => {
     const manifest = JSON.parse(fs.readFileSync(scenesManifestPath, 'utf8')) as {
-      scenes: { siteId: string; metaUrl: string; gateCount: number }[]
+      schemaVersion: string
+      scenes: { siteId: string; bundleLayout: string; metaUrl: string; gateCount: number; dracoCompressed?: boolean; contentVersion?: string }[]
     }
+    expect(manifest.schemaVersion).toBe('reservoir-scenes-manifest/v2')
     const manifestIds = new Set(manifest.scenes.map((s) => s.siteId))
     expect(manifestIds).toEqual(new Set(Object.keys(REAL_SCENE_REGISTRY)))
     for (const entry of manifest.scenes) {
       const reg = getRealSceneDescriptor(entry.siteId)
+      expect(entry.bundleLayout).toBe('self-contained')
+      expect(entry.dracoCompressed).toBe(true)
+      expect(entry.contentVersion).toMatch(/^[a-f0-9]{8}$/)
       expect(reg?.metaUrl).toBe(entry.metaUrl)
       expect(reg?.gateCount).toBe(entry.gateCount)
     }
-    expect(resolveAssetUrl('scenes/haidianxia/scene.meta.json')).toMatch(/\/scenes\/haidianxia\/scene\.meta\.json$/)
-    expect(resolveAssetUrl('/basin-data/catalog.json')).toMatch(/\/basin-data\/catalog\.json$/)
+    expect(resolveAssetUrl('scenes/haidianxia/scene.meta.json')).toMatch(/\/spatial-assets\/scenes\/haidianxia\/scene\.meta\.json$/)
+    expect(resolveAssetUrl('scenes/haidianxia/model.glb', 'a1b2c3d4')).toMatch(/\/spatial-assets\/scenes\/haidianxia\/model\.glb\?v=a1b2c3d4$/)
+    expect(resolveAssetUrl('/basin-data/catalog.json')).toMatch(/\/spatial-assets\/basin-data\/catalog\.json$/)
     expect(resolveAssetUrl('https://cdn.example.com/model.glb')).toBe('https://cdn.example.com/model.glb')
+
+    // Offline Draco decoder must exist in static-assets/draco/, and public/ must stay clean of heavy spatial dirs
+    expect(fs.existsSync(path.join(staticAssetsRoot, 'draco/draco_decoder.wasm'))).toBe(true)
+    for (const forbiddenDir of ['models', 'scenes', 'reservoir-terrain', 'basin-data', 'textures']) {
+      expect(fs.existsSync(path.join(publicRoot, forbiddenDir)), `public/${forbiddenDir} must remain decoupled`).toBe(false)
+    }
   })
 
   it('maps overview and single-reservoir states to the exact UnifiedSceneHost engine', () => {

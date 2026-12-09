@@ -1,6 +1,31 @@
 import type { DamCamera } from '@/engines/three/virtualDam'
 import type { DamPart } from '@/engines/three/virtualDamParts'
 import type { RealCameraPoint, RealMonitorChannel } from '@/data/basinCatalog'
+import { resolveAssetUrl } from '@/config/assetBase'
+
+export interface SceneManifestEntry {
+  readonly siteId: string
+  readonly name: string
+  readonly bundleLayout: 'self-contained'
+  readonly version: number
+  readonly contentVersion?: string
+  readonly metaUrl: string
+  readonly modelUrl: string
+  readonly dracoCompressed?: boolean
+  readonly gateCount: number
+  readonly status: string
+}
+
+export interface ScenesManifestDocument {
+  readonly schemaVersion: string
+  readonly updatedAt: string
+  readonly sharedAssets: {
+    readonly terrainPbrRoot: string
+    readonly basinDataRoot: string
+    readonly dracoDecoderRoot?: string
+  }
+  readonly scenes: readonly SceneManifestEntry[]
+}
 
 export interface RealSceneSiteDescriptor {
   readonly siteId: string
@@ -60,7 +85,7 @@ export const REAL_SCENE_REGISTRY: Readonly<Record<string, RealSceneSiteDescripto
     siteId: 'jiudianxia',
     displayName: '九甸峡水库',
     shortBadge: '1:1 实景',
-    metaUrl: 'reservoir-terrain/jiudianxia-dem-v3-meta.json',
+    metaUrl: 'scenes/jiudianxia/scene.meta.json',
     loadingLabel: '正在加载九甸峡 1:1 实景 DEM 枢纽',
     terrainNoticeSummary: 'FABDEM v1-2 + Sentinel-2 10 m · 面板堆石坝 · 左岸泄洪洞 · 引洮取水塔与 300 MW 厂房',
     gateCount: 3,
@@ -223,4 +248,22 @@ export function getRealSceneDescriptor(siteId: string): RealSceneSiteDescriptor 
 
 export function getRealSceneSiteIds(): string[] {
   return Object.keys(REAL_SCENE_REGISTRY)
+}
+
+/**
+ * Loads the runtime spatial scenes manifest (or a future backend catalog endpoint
+ * returning the same schema) without coupling views or Three.js engines to storage.
+ */
+export async function loadScenesManifest(
+  signal?: AbortSignal,
+  endpointUrl?: string,
+): Promise<ScenesManifestDocument | null> {
+  try {
+    const url = endpointUrl ?? resolveAssetUrl('scenes/manifest.json')
+    const res = await fetch(url, { signal })
+    if (!res.ok) return null
+    return (await res.json()) as ScenesManifestDocument
+  } catch {
+    return null
+  }
 }

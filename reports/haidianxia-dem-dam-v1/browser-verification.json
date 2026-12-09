@@ -8,7 +8,7 @@
     "height": 960
   },
   "route": "/reservoir/haidianxia?mode=simulation",
-  "glbBytes": 6272552,
+  "glbBytes": 1262856,
   "metaLoaded": true,
   "waterDataLoaded": true,
   "geoSplatLoaded": true,
@@ -20,7 +20,7 @@
   "frameSample": {
     "frames": 20,
     "medianMs": 6.9,
-    "p95Ms": 7,
+    "p95Ms": 7.1,
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
   },
   "errors": []

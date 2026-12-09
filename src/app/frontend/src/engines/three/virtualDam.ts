@@ -824,7 +824,6 @@ export function mountVirtualDam(
   let sized = false
   let visible = true
   let activeCamera: DamCamera = 'dam'
-  const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const lookAt = new THREE.Vector3()
   function updateCamera() {
     controls.update()
@@ -875,19 +874,22 @@ export function mountVirtualDam(
   }
   const observer = new ResizeObserver(resize)
   observer.observe(host)
-  const visibility = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
+  const visibility = new IntersectionObserver((entries) => {
+    const latest = entries[entries.length - 1]
+    if (latest) visible = latest.isIntersecting || latest.intersectionRatio > 0
+  })
   visibility.observe(canvas)
   resize()
   function update(timestamp: number) {
     const dt = last === undefined ? 0 : Math.min((timestamp - last) / 1000, 0.05)
     last = timestamp
     if (!document.hidden && visible && sized && !renderer.getContext().isContextLost()) {
-      if (!motion.matches) clock.value += dt
+      clock.value += dt
       updateCamera()
       for (const state of gates) {
         // Each mesh owns a single gate's actuator state, easing for readability.
         const { gate, spill, spray } = state
-        const next = motion.matches || Math.abs(state.value - state.target) < 0.002
+        const next = Math.abs(state.value - state.target) < 0.002
           ? state.target : THREE.MathUtils.damp(state.value, state.target, 5, dt)
         if (next !== state.value) {
           renderer.shadowMap.needsUpdate = true

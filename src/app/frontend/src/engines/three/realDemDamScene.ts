@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { resolveAssetHref, resolveAssetUrl } from '@/config/assetBase'
 import { getRealSceneDescriptor } from '@/data/realSceneRegistry'
+import { createDracoGltfLoader } from './gltfLoader'
 import { mountDamPartPicking, type DamPartAnchor } from './damPartPicking'
 import { mountDamWeather, type DamWeather } from './virtualDamWeather'
 import { configureReflections } from './reflectiveWater'
@@ -69,6 +69,12 @@ export interface RealDemMeta {
   readonly waterDataUrl: string
   readonly geoSplatUrl: string
   readonly foliageBinUrl?: string
+  readonly assetVersions?: {
+    readonly model?: string
+    readonly waterData?: string
+    readonly geoSplat?: string
+    readonly foliage?: string
+  }
   readonly foliageCount?: number
   readonly domainHalfExtentM: number
   readonly elevationsLocalM: {
@@ -303,6 +309,7 @@ interface TerrainPbrPack {
 
 function loadTerrainPbrPack(onReady: () => void): TerrainPbrPack {
   const loader = new THREE.TextureLoader()
+  loader.setCrossOrigin('anonymous')
   const root = resolveAssetUrl('textures/virtual-terrain/')
   const ready = { value: 0 }
   const all: THREE.Texture[] = []
@@ -780,14 +787,14 @@ function makeAlpineReservoirWater(
           float canyonSun = mix(0.32, 1.0, wData.b);
           float edgeDist = shoreDist;
 
-          float t = time * 0.48;
+          float t = time * 0.92;
           vec2 wp = vWorld.xz;
-          vec3 n1 = texture2D(uWaveNormal, wp * 0.017 + vec2(t * 0.042, -t * 0.028)).xyz * 2.0 - 1.0;
-          vec3 n2 = texture2D(uWaveNormal, wp * 0.046 + vec2(-t * 0.068, t * 0.052)).xyz * 2.0 - 1.0;
-          vec3 n3 = texture2D(uWaveNormal, wp * 0.135 + vec2(t * 0.095, t * 0.082)).xyz * 2.0 - 1.0;
+          vec3 n1 = texture2D(uWaveNormal, wp * 0.017 + vec2(t * 0.055, -t * 0.038)).xyz * 2.0 - 1.0;
+          vec3 n2 = texture2D(uWaveNormal, wp * 0.046 + vec2(-t * 0.088, t * 0.068)).xyz * 2.0 - 1.0;
+          vec3 n3 = texture2D(uWaveNormal, wp * 0.135 + vec2(t * 0.125, t * 0.105)).xyz * 2.0 - 1.0;
           float fineFade = 1.0 - smoothstep(140.0, 720.0, dist);
           float midFade = 1.0 - smoothstep(420.0, 1500.0, dist);
-          vec2 slopeXZ = n1.xy * 0.24 + n2.xy * (0.20 * midFade) + n3.xy * (0.14 * fineFade);
+          vec2 slopeXZ = n1.xy * 0.28 + n2.xy * (0.24 * midFade) + n3.xy * (0.16 * fineFade);
           vec3 N = normalize(vec3(slopeXZ.x, 1.0, slopeXZ.y));
 
           float optDepth = max(0.3, waterDepth);
@@ -838,7 +845,12 @@ function makeAlpineReservoirWater(
   })
   plane.rotation.x = -Math.PI / 2
   plane.position.y = height
-  ;(plane.material as THREE.ShaderMaterial).fog = true
+  // Three.js Reflector deep-clones shader.uniforms internally; rebind live clock & weather uniforms by reference.
+  const waterMat = plane.material as THREE.ShaderMaterial
+  waterMat.fog = true
+  waterMat.uniforms.time = clock
+  waterMat.uniforms.uSunIntensity = sunIntensityUniform
+  waterMat.uniforms.uSkyColor = skyColorUniform
   return plane
 }
 
@@ -900,10 +912,10 @@ function makeDownstreamRiverMaterial(
 
       void main() {
         vec3 V = normalize(cameraPosition - vWorld);
-        float flowT = time * (0.95 + 0.65 * uDischarge);
-        vec3 n1 = texture2D(uWaveNormal, vec2(vWorld.x * 0.032, vWorld.z * 0.028 + flowT * 0.16)).xyz * 2.0 - 1.0;
-        vec3 n2 = texture2D(uWaveNormal, vec2(vWorld.x * 0.078 - 0.1, vWorld.z * 0.068 + flowT * 0.28)).xyz * 2.0 - 1.0;
-        vec3 N = normalize(vec3((n1.x + n2.x) * 0.24, 1.0, (n1.y + n2.y) * 0.28));
+        float flowT = time * (1.85 + 1.45 * uDischarge);
+        vec3 n1 = texture2D(uWaveNormal, vec2(vWorld.x * 0.032, vWorld.z * 0.028 + flowT * 0.28)).xyz * 2.0 - 1.0;
+        vec3 n2 = texture2D(uWaveNormal, vec2(vWorld.x * 0.078 - 0.1, vWorld.z * 0.068 + flowT * 0.46)).xyz * 2.0 - 1.0;
+        vec3 N = normalize(vec3((n1.x + n2.x) * 0.28, 1.0, (n1.y + n2.y) * 0.34));
 
         float NdotV = max(0.001, dot(N, V));
         float fresnel = 0.04 + 0.90 * pow(1.0 - NdotV, 4.0);
@@ -911,21 +923,24 @@ function makeDownstreamRiverMaterial(
         vec3 skyRefl = mix(uSkyColor * 0.72, uSkyColor * 1.04, 1.0 - NdotV);
 
         vec3 H = normalize(uSunDir + V);
-        float spec = pow(max(0.0, dot(N, H)), 110.0) * 0.48 * smoothstep(0.4, 2.0, uSunIntensity);
+        float spec = pow(max(0.0, dot(N, H)), 96.0) * 0.56 * smoothstep(0.4, 2.0, uSunIntensity);
 
         vec2 dp = (vWorld.xz - uPlunge.xy) / max(uPlunge.zw, vec2(1.0));
         float jetZone = exp(-dot(dp, dp));
-        float wakeNoise = turb(vec2(vWorld.x * 0.13, vWorld.z * 0.09 + time * 2.2));
-        float baseBaffleFoam = smoothstep(0.46, 0.80, wakeNoise + jetZone * 0.24) * jetZone * 0.34;
-        float dischargeFoam = smoothstep(0.30, 0.72, wakeNoise + jetZone * 0.58) * jetZone * uDischarge * 0.88;
-        float wakeFoam = clamp(baseBaffleFoam + dischargeFoam, 0.0, 0.92);
+        float wakeFlow = time * (3.6 + 2.8 * uDischarge);
+        float wakeNoise = turb(vec2(vWorld.x * 0.14 + n1.x * 0.45, vWorld.z * 0.095 + wakeFlow));
+        float wakeStreaks = turb(vec2(vWorld.x * 0.28 - n2.y * 0.35, vWorld.z * 0.065 + wakeFlow * 1.35));
+        float boilBand = sin(vWorld.z * 0.36 + wakeFlow * 2.2 + wakeNoise * 4.0) * 0.5 + 0.5;
+        float baseBaffleFoam = smoothstep(0.48, 0.80, wakeNoise + jetZone * 0.22) * jetZone * 0.32;
+        float dischargeFoam = smoothstep(0.38, 0.76, wakeNoise * 0.48 + wakeStreaks * 0.34 + boilBand * 0.28 + jetZone * 0.34) * jetZone * uDischarge * 0.92;
+        float wakeFoam = clamp(baseBaffleFoam + dischargeFoam, 0.0, 0.90);
 
         vec2 dt = (vWorld.xz - uTailrace.xy) / max(uTailrace.zw, vec2(1.0));
         float tailZone = exp(-dot(dt, dt));
         float tailFoam = smoothstep(0.48, 0.82, wakeNoise) * tailZone * 0.36;
 
         vec3 col = mix(riverBase, skyRefl, clamp(0.16 + fresnel * 0.64, 0.0, 0.84)) + vec3(0.96, 0.98, 0.95) * spec;
-        col = mix(col, vec3(0.88, 0.95, 0.94), clamp(wakeFoam + tailFoam, 0.0, 0.90));
+        col = mix(col, vec3(0.90, 0.96, 0.96), clamp(wakeFoam + tailFoam, 0.0, 0.88));
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -950,8 +965,10 @@ function makeDischargeMaterial(clock: { value: number }) {
       void main() {
         vUv = uv;
         vec3 pos = position;
-        float flutter = turb(vec2(uv.x * 4.5, uv.y * 14.0 - time * 6.8));
-        pos.y += (flutter - 0.45) * 1.45 * openness * smoothstep(0.05, 0.45, uv.y);
+        float wave1 = turb(vec2(uv.x * 4.2, uv.y * 12.0 - time * 8.2));
+        float wave2 = sin(uv.y * 28.0 - time * 14.0 + uv.x * 6.0) * 0.5 + 0.5;
+        float surge = ((wave1 - 0.48) * 1.9 + (wave2 - 0.5) * 0.75) * openness * smoothstep(0.03, 0.35, uv.y);
+        pos.y += surge;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
       }
     `,
@@ -961,15 +978,31 @@ function makeDischargeMaterial(clock: { value: number }) {
       varying vec2 vUv;
       ${turbulenceGLSL}
       void main() {
-        float t = time * 6.2;
-        vec2 p = vec2(vUv.x * 4.5, vUv.y * 18.0 - t);
-        float n1 = turb(p);
-        float n2 = turb(p * 2.2 + vec2(1.9, -t * 0.7));
-        float aeration = clamp(n1 * 0.58 + n2 * 0.42 + vUv.y * 0.34, 0.0, 1.0);
-        vec3 col = mix(vec3(0.28, 0.58, 0.56), vec3(0.95, 0.98, 0.99), smoothstep(0.22, 0.70, aeration));
-        float edge = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));
-        float tail = 1.0 - smoothstep(0.76, 1.0, vUv.y);
-        float alpha = (0.74 + 0.24 * aeration) * edge * tail * smoothstep(0.02, 0.28, openness);
+        float t = time * 8.6;
+        vec2 pFlow = vec2(vUv.x * 5.0, vUv.y * 11.0 - t * 0.64);
+        vec2 warp = vec2(
+          turb(pFlow * 0.75 + vec2(1.7, -t * 0.24)),
+          patchNoise(pFlow * 0.92 - vec2(0.0, t * 0.34))
+        );
+        float streaks = turb(vec2(vUv.x * 9.5 + (warp.x - 0.5) * 2.2, vUv.y * 6.2 - t * 0.86));
+        float crests = patchNoise(vec2(vUv.x * 4.4 + (warp.y - 0.5) * 1.4, vUv.y * 17.5 - t * 1.18));
+        float rollWave = sin(vUv.y * 24.0 - t * 1.85 + streaks * 4.6) * 0.5 + 0.5;
+
+        float accel = smoothstep(0.10, 0.72, vUv.y);
+        float plunge = smoothstep(0.60, 0.78, vUv.y) * (1.0 - smoothstep(0.84, 0.98, vUv.y));
+        float foamRibbon = smoothstep(0.46, 0.76, streaks * 0.62 + crests * 0.38 + accel * 0.14);
+        float waveCrest = smoothstep(0.56, 0.88, rollWave * 0.64 + streaks * 0.36) * (0.38 + 0.62 * accel);
+        float air = clamp(foamRibbon * 0.68 + waveCrest * 0.44 + plunge * (0.42 + 0.36 * crests), 0.0, 1.0);
+
+        vec3 coreDark = vec3(0.055, 0.245, 0.285);
+        vec3 coreMid = vec3(0.16, 0.46, 0.48);
+        vec3 foamWhite = vec3(0.93, 0.98, 0.99);
+        vec3 waterBody = mix(coreDark, coreMid, clamp(0.24 + streaks * 0.56 + accel * 0.20, 0.0, 1.0));
+        vec3 col = mix(waterBody, foamWhite, smoothstep(0.22, 0.86, air));
+
+        float edge = smoothstep(0.0, 0.12, vUv.x) * (1.0 - smoothstep(0.88, 1.0, vUv.x));
+        float tail = 1.0 - smoothstep(0.78, 1.0, vUv.y);
+        float alpha = (0.78 + 0.20 * air) * edge * tail * smoothstep(0.02, 0.24, openness);
         if (alpha < 0.015) discard;
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
@@ -1109,7 +1142,7 @@ function makeSpillwayChuteFlow(gate: RealDemGateSpec, clock: { value: number }) 
 }
 
 function makePlungeSpray(impactPoint: THREE.Vector3, horizFwd: THREE.Vector3) {
-  const count = 110
+  const count = 135
   const positions = new Float32Array(count * 3)
   const attr = new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage)
   const geo = new THREE.BufferGeometry()
@@ -1125,7 +1158,7 @@ function makePlungeSpray(impactPoint: THREE.Vector3, horizFwd: THREE.Vector3) {
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, 32, 32)
   const map = new THREE.CanvasTexture(bitmap)
-  const material = new THREE.PointsMaterial({ color: '#eefcfa', map, size: 7.2, transparent: true, opacity: 0.72, depthWrite: false })
+  const material = new THREE.PointsMaterial({ color: '#eefcfa', map, size: 8.4, transparent: true, opacity: 0.74, depthWrite: false })
   const points = new THREE.Points(geo, material)
   points.frustumCulled = false
   points.renderOrder = 9
@@ -1142,16 +1175,16 @@ function makePlungeSpray(impactPoint: THREE.Vector3, horizFwd: THREE.Vector3) {
       points.visible = amount > 0.10
       if (!points.visible) return
       const energy = THREE.MathUtils.smoothstep(amount, 0.10, 0.85)
-      material.opacity = energy * 0.76
+      material.opacity = energy * 0.74
       seeds.forEach(([s0, s1, s2], i) => {
-        const t = (s0 + time * (0.58 + s2 * 0.42)) % 1
+        const t = (s0 + time * (0.95 + s2 * 0.72)) % 1
         const burst = 4 * t * (1 - t)
-        const forward = t * (16 + s2 * 24)
-        const lateral = (s1 - 0.5) * (12 + 24 * t)
+        const forward = t * (20 + s2 * 28)
+        const lateral = (s1 - 0.5) * (12 + 26 * t)
         attr.setXYZ(
           i,
           impactPoint.x + horizFwd.x * forward + rightVec.x * lateral,
-          impactPoint.y + 0.5 + burst * (5.5 + s2 * 12.5),
+          impactPoint.y + 0.5 + burst * (6.2 + s2 * 13.5),
           impactPoint.z + horizFwd.z * forward + rightVec.z * lateral,
         )
       })
@@ -1433,7 +1466,6 @@ export function mountRealDemScene(
   const pendingGates = new Array<boolean>(Math.max(descriptor.gateCount, 6)).fill(false)
   let pendingSelectedPart: string | null = null
   const controller = new AbortController()
-  const motion = matchMedia('(prefers-reduced-motion: reduce)')
   let terrainSampler: TerrainHeightSampler | undefined
   let domainHalfExtentM = 1480
   let elevations = {
@@ -1558,13 +1590,18 @@ export function mountRealDemScene(
   }
   const resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(host)
-  const visObserver = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting })
+  const visObserver = new IntersectionObserver((entries) => {
+    const latest = entries[entries.length - 1]
+    if (latest) visible = latest.isIntersecting || latest.intersectionRatio > 0
+  })
   visObserver.observe(canvas)
   resize()
 
   const loadDataTex = (url: string, fallbackBytes: [number, number, number, number]) =>
     new Promise<THREE.Texture>((resolve) => {
-      new THREE.TextureLoader().load(
+      const loader = new THREE.TextureLoader()
+      loader.setCrossOrigin('anonymous')
+      loader.load(
         url,
         (t) => {
           t.colorSpace = THREE.NoColorSpace
@@ -1583,6 +1620,8 @@ export function mountRealDemScene(
         },
       )
     })
+
+  const dracoGltf = createDracoGltfLoader()
 
   const ready = (async () => {
     const metaHref = resolveAssetHref(descriptor.metaUrl)
@@ -1615,11 +1654,12 @@ export function mountRealDemScene(
       customEnvelopes = meta.collisionEnvelopes
     }
 
-    const glbHref = resolveAssetHref(meta.modelUrl)
-    const waterDataHref = resolveAssetHref(meta.waterDataUrl)
-    const geoSplatHref = resolveAssetHref(meta.geoSplatUrl)
+    const av = meta.assetVersions
+    const glbHref = resolveAssetHref(meta.modelUrl, av?.model)
+    const waterDataHref = resolveAssetHref(meta.waterDataUrl, av?.waterData)
+    const geoSplatHref = resolveAssetHref(meta.geoSplatUrl, av?.geoSplat)
     const folPromise = meta.foliageBinUrl
-      ? fetch(resolveAssetHref(meta.foliageBinUrl), { signal: controller.signal })
+      ? fetch(resolveAssetHref(meta.foliageBinUrl, av?.foliage), { signal: controller.signal })
       : Promise.resolve(null)
 
     const [glbRes, folRes, waterDataTex, geoSplatTex] = await Promise.all([
@@ -1630,7 +1670,7 @@ export function mountRealDemScene(
     ])
     extraDisposableTextures.push(waterDataTex, geoSplatTex)
     if (!glbRes.ok) throw new Error(`Real-DEM GLB unavailable for ${siteId}`)
-    const { scene: gltfScene } = await new GLTFLoader().parseAsync(await glbRes.arrayBuffer(), new URL('.', glbHref).href)
+    const { scene: gltfScene } = await dracoGltf.loader.parseAsync(await glbRes.arrayBuffer(), new URL('.', glbHref).href)
     if (disposed) return meta
 
     const partByNode = new Map(meta.damParts.map((p) => [p.nodeName, p]))
@@ -1777,14 +1817,14 @@ export function mountRealDemScene(
     const dt = last === undefined ? 0 : Math.min((timestamp - last) / 1000, 0.05)
     last = timestamp
     if (!disposed && !document.hidden && visible && sized && !renderer.getContext().isContextLost()) {
-      if (!motion.matches) clock.value += dt
+      clock.value += dt
       updateCamera()
       sunIntensityUniform.value = sun.intensity
       if (scene.background instanceof THREE.Color) skyColorUniform.value.copy(scene.background)
 
       let totalOpen = 0
       for (const gs of gateStates) {
-        const next = motion.matches || Math.abs(gs.value - gs.target) < 0.002
+        const next = Math.abs(gs.value - gs.target) < 0.002
           ? gs.target
           : THREE.MathUtils.damp(gs.value, gs.target, 5, dt)
         if (next !== gs.value) {
@@ -1822,6 +1862,7 @@ export function mountRealDemScene(
     dispose() {
       disposed = true
       controller.abort()
+      dracoGltf.dispose()
       cancelAnimationFrame(frame)
       picker?.dispose()
       weather.dispose()

@@ -20,7 +20,8 @@
 | 本机 `127.0.0.1` | `5180` | ReservoirTwin 前端业务端（`dev` / `dev:app`） | ReservoirTwin | 是 |
 | 本机 `127.0.0.1` | `5181` | TwinUI Studio 独立开发进程（`dev:studio`） | ReservoirTwin | 是 |
 | 本机 `127.0.0.1` | `4173` | `vite preview` 生产构建预览 | ReservoirTwin | 是 |
-| 本机 `127.0.0.1` | `5173` / `8081–8083` | AnyBasin 前端与服务 | AnyBasin | 否（严禁抢占） |
+| 本机 `127.0.0.1` | `8089` | ReservoirTwin 独立空间与三维静态资产 Nginx 服务（`/spatial-assets/`、`/health`） | ReservoirTwin | 是 |
+| 本机 `127.0.0.1` | `5173` / `8081–8084` | AnyBasin 前端与服务 | AnyBasin | 否（严禁抢占） |
 | 本机 `127.0.0.1` | `5179` / `8087–8088` / `5432` | EcoTwin Wetland 前端、服务与 PostgreSQL 16 | EcoTwin | 否（严禁抢占） |
 | 本机 `127.0.0.1` | `80` / `8080` | 原有 FS 平台 Nginx 与后端 | FS 平台 | 否（严禁抢占） |
 
@@ -30,14 +31,14 @@
   - `data/dam-refs/`（6 处设施参考资料与 `dam-reference-manifest-20261206.json`，合计 65 文件 / 22.91 MB）
   - `reports/jiudianxia-dem-dam-v1/data_local/jiudianxia_aligned_10m.npz`（被九甸峡 v3 构建脚本直接读取，不可移删）
 - 只读资产：`docs/handoff/ReservoirTwin_Handoff_20261130/` 与 `docs/handoff/TwinUI_Scientific_Pro_Handoff_20261201/`（历史需求与视觉基准归档）、`src/app/frontend/package-lock.json`（未经确认不随意升级依赖）、Poly Haven CC0 贴图原件、版权未明现场参考照片（仅私有目视参考，严禁纳入公开发布资产）。
-- 正式成果位置：前端源码 `src/app/frontend/src/`；运行时三维/地形/流域资产 `src/app/frontend/public/{scenes,models,basin-data,reservoir-terrain,textures/virtual-terrain}/`（均经 `src/config/assetBase.ts` 支持 `VITE_ASSET_BASE_URL` 统一解析）；阶段验收报告与截图 `reports/`；静态资产架构评估见 `docs/STATIC_ASSET_ARCHITECTURE_REVIEW.md`。
+- 正式成果位置：前端源码 `src/app/frontend/src/`；独立空间静态资产根目录 `src/app/frontend/static-assets/{scenes,basin-data,textures/virtual-terrain,draco}/`（脱离 `public/`，不打入 `dist/`，由 Nginx `:8089` 与 Vite 中间件直出 `/spatial-assets/`，经 `src/config/assetBase.ts` 支持 `VITE_ASSET_BASE_URL` 与 `?v=<hash8>` 版本破缓存，`npm run verify:assets` 校验 26 文件 SHA-256）；阶段验收报告与截图 `reports/`；静态资产架构评估与落地报告见 `docs/STATIC_ASSET_ARCHITECTURE_REVIEW.md`（Nginx 模板见 `docs/nginx-spatial-assets.conf.example`）。
 
 ## 关键决定及理由
 - 前端工程迁入 `src/app/frontend/` 对齐 `Agent项目模板_v1.1`，并同步全部烟测、Python 构建脚本与现行文档路径；仅保留 `reports/` 位于仓库根目录作为分阶段 Gate 交付与验收证据目录。
 - 新的建模/数据流水线放 `src/workflow/<站点>/`，中间数据放 `data/`，`reports/` 只放验收证据。
 - `src/app/frontend/src/twin-ui/` 保持 100% 独立公共层，禁止导入业务 store/API/OpenLayers/Cesium/Three.js。
 - 统一 `UnifiedSceneHost` 管理 `ol-2d` / `cesium-3d` / `three-dam` 单一活跃 WebGL 上下文；单库三态切换不卸载中央 3D 场景（`mountCount = 1`）。
-- 单库三维入口收敛为单一“进入三维场景”按钮，由 `src/data/realSceneRegistry.ts`（自动同步 `REAL_3D_MODEL_SITES`）驱动通用实景引擎 `realDemDamScene.ts` 自动分流至 1:1 实景模型（当前含 `jiudianxia` 与 `haidianxia`）或通用虚拟枢纽；新站点统一采用自包含资产包目录 `public/scenes/<siteId>/` 并在 `public/scenes/manifest.json` 登记。
+- 单库三维入口收敛为单一“进入三维场景”按钮，由 `src/data/realSceneRegistry.ts`（自动同步 `REAL_3D_MODEL_SITES`，含 `loadScenesManifest()` 后端异步预留钩子）驱动通用实景引擎 `realDemDamScene.ts`（内置离线 `DRACOLoader` WASM）自动分流至 1:1 实景模型（当前含 `jiudianxia` 与 `haidianxia`，均已统一至 `static-assets/scenes/<siteId>/` 并启用 16-bit Draco 压缩与 SHA-256 版本校验）或通用虚拟枢纽。
 - `/overview` 支持 4 套在线底图（Esri 卫星 / EOxCloudless 哨兵 / Esri 地形 / Esri 暗色）与无限制缩放；Cesium 3D 采用椭球首帧秒开 + 异步挂载 `createWorldTerrainAsync` 流式世界地形，并隔离 `creditContainer`。
 - 本地开发端口由 `5173/5174` 迁至 `5180/5181`，避让 AnyBasin 强占的 `5173` 与 EcoTwin 的 `5179`。
 
@@ -47,6 +48,7 @@
 - `TwinTable` 内部 `.twin-table` 是 `<table>` 元素，禁止对其设 `display: flex`（会导致表格横向坍缩裁切）；应使用 `compact` + `width: 100%; table-layout: fixed;`。
 - CartoDB Dark Matter 瓦片在国内网络易超时，暗色底图改用 Esri Dark Gray Canvas。
 - 禁止使用 OpenFloodLab AGPL-3.0-only vendor 代码或任何未审查专有素材；禁止在 UI 中出现开发/占位元文案（如“坐标基准待核”“点击联动三维视角”“切换模式不卸载”等，已纳入 `run-smoke-route-a.mjs` 黑名单）。
+- Three.js `Reflector` 构造函数内部会 `UniformsUtils.clone(shader.uniforms)` 深拷贝 uniform，凡通过 `Reflector` 创建的水面（如 `realDemDamScene.ts` 上游库水）必须在 `new Reflector(...)` 之后按引用重绑 `time` / `uSunIntensity` / `uSkyColor`，否则水面波纹与天气光照会永久定格在 `t = 0`；同时三维水力/降水仿真时钟禁止在 `prefers-reduced-motion: reduce` 下冻结为 0（无障碍减动效仅作用于 TwinUI CSS 过渡）。
 
 ## 知识切片索引（`.agent/knowledge/`）
 | 文件 | 内容 | 何时读 |

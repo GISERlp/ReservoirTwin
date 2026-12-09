@@ -20,7 +20,7 @@ from shapely.prepared import prep
 from shapely.validation import make_valid
 
 ROOT = Path(__file__).resolve().parents[4]
-WEB = ROOT / 'src/app/frontend/public/basin-data'
+WEB = ROOT / 'src/app/frontend/static-assets/basin-data'
 REPORT = ROOT / 'reports/upper-yellow-river'
 BBOX = (92, 30, 113, 44)
 BASIN_ID = 4080448990

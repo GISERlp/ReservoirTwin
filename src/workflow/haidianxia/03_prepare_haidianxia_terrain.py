@@ -27,7 +27,7 @@ from scipy.sparse.csgraph import dijkstra
 REPO_ROOT = Path(r"D:\a_lp\ReservoirTwin")
 DATA_DIR = REPO_ROOT / "data/haidianxia"
 REPORT_DIR = REPO_ROOT / "reports/haidianxia-dem-dam-v1"
-SCENE_BUNDLE_DIR = REPO_ROOT / "src/app/frontend/public/scenes/haidianxia"
+SCENE_BUNDLE_DIR = REPO_ROOT / "src/app/frontend/static-assets/scenes/haidianxia"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
 SCENE_BUNDLE_DIR.mkdir(parents=True, exist_ok=True)

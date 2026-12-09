@@ -33,7 +33,7 @@ from mathutils import Euler, Matrix, Vector
 REPO_ROOT = Path(r"D:\a_lp\ReservoirTwin")
 DATA_DIR = REPO_ROOT / "data/haidianxia"
 REPORT_DIR = REPO_ROOT / "reports/haidianxia-dem-dam-v1"
-SCENE_BUNDLE_DIR = REPO_ROOT / "src/app/frontend/public/scenes/haidianxia"
+SCENE_BUNDLE_DIR = REPO_ROOT / "src/app/frontend/static-assets/scenes/haidianxia"
 GLB_OUT = SCENE_BUNDLE_DIR / "model.glb"
 META_OUT = SCENE_BUNDLE_DIR / "scene.meta.json"
 BLEND_OUT = DATA_DIR / "haidianxia_dem_v1.blend"
@@ -1153,6 +1153,11 @@ bpy.ops.export_scene.gltf(
     export_materials="EXPORT",
     export_image_format="JPEG",
     export_jpeg_quality=88,
+    export_draco_mesh_compression_enable=True,
+    export_draco_mesh_compression_level=6,
+    export_draco_position_quantization=16,
+    export_draco_normal_quantization=10,
+    export_draco_texcoord_quantization=12,
 )
 tmp_glb.replace(GLB_OUT)
 glb_bytes = GLB_OUT.stat().st_size

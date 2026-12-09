@@ -20,7 +20,7 @@ REPO_ROOT = Path(r"D:\a_lp\ReservoirTwin")
 V1_DATA = REPO_ROOT / "reports/jiudianxia-dem-dam-v1/data_local"
 OUT_DIR = REPO_ROOT / "reports/jiudianxia-dem-dam-v3"
 DATA_DIR = OUT_DIR / "data_local"
-PUBLIC_TERRAIN = REPO_ROOT / "src/app/frontend/public/reservoir-terrain"
+PUBLIC_TERRAIN = REPO_ROOT / "src/app/frontend/static-assets/scenes/jiudianxia"
 
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -356,7 +356,7 @@ geo_rgba = np.stack([
     drawdown_shoal5[::-1, :],
 ], axis=-1)
 geo_splat_img = Image.fromarray((geo_rgba * 255.0).clip(0, 255).astype(np.uint8), mode="RGBA").resize((1024, 1024), Image.Resampling.BILINEAR)
-geo_splat_path = PUBLIC_TERRAIN / "jiudianxia-dem-v3-geo-splat.png"
+geo_splat_path = PUBLIC_TERRAIN / "geo-splat.png"
 geo_splat_img.save(geo_splat_path, optimize=True)
 print(f"Saved 1024x1024 RGBA Geological Splat/Curvature/AO map: {geo_splat_path} ({geo_splat_path.stat().st_size / 1024:.1f} KB)")
 
@@ -446,7 +446,7 @@ water_rgb = np.stack([
     np.clip(dist_shore_dam5[::-1, :] / 55.0, 0.0, 1.0),
     np.clip(sun_vis5[::-1, :], 0.0, 1.0),
 ], axis=-1)
-water_data_path = PUBLIC_TERRAIN / "jiudianxia-dem-v3-water-data.png"
+water_data_path = PUBLIC_TERRAIN / "water-data.png"
 Image.fromarray((water_rgb * 255.0).clip(0, 255).astype(np.uint8)).resize((512, 512), Image.Resampling.BILINEAR).save(water_data_path, optimize=True)
 print(f"Saved v3 512x512 water-data map: {water_data_path} ({water_data_path.stat().st_size / 1024:.1f} KB)")
 
@@ -511,7 +511,7 @@ fol_packed[:, 4] = np.round(col_r * 255.0).astype(np.int16)
 fol_packed[:, 5] = np.round(col_g * 255.0).astype(np.int16)
 fol_packed[:, 6] = np.round(col_b * 255.0).astype(np.int16)
 
-fol_bin_path = PUBLIC_TERRAIN / "jiudianxia-dem-v3-foliage.bin"
+fol_bin_path = PUBLIC_TERRAIN / "foliage.bin"
 fol_packed.tofile(fol_bin_path)
 print(f"Saved {N_TREES} Sentinel-2-tinted alpine foliage instances: {fol_bin_path} ({fol_bin_path.stat().st_size / 1024:.1f} KB)")
 

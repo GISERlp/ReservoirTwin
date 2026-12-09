@@ -41,24 +41,31 @@ try {
   const page = await browser.newPage({ viewport })
   const errors = []
   let glbBytes = 0
+  let glbVersioned = false
   let metaOk = false
   let waterDataOk = false
   let geoSplatOk = false
   let foliageBinOk = false
+  let dracoWasmOk = false
 
   page.on('pageerror', (err) => errors.push(err.message))
   page.on('console', (msg) => {
-    if (msg.type() === 'error' && /THREE|Shader Error|WebGL|haidianxia|Uncaught/i.test(msg.text())) {
+    if (msg.type() === 'error' && /THREE|Shader Error|WebGL|haidianxia|draco|Uncaught/i.test(msg.text())) {
       errors.push(msg.text())
     }
   })
   page.on('response', async (res) => {
-    const pathname = new URL(res.url()).pathname
-    if (pathname.endsWith('/scenes/haidianxia/model.glb') && res.ok()) glbBytes = (await res.body()).length
+    const parsed = new URL(res.url())
+    const pathname = parsed.pathname
+    if (pathname.endsWith('/scenes/haidianxia/model.glb') && res.ok()) {
+      glbBytes = (await res.body()).length
+      glbVersioned = parsed.searchParams.has('v')
+    }
     if (pathname.endsWith('/scenes/haidianxia/scene.meta.json') && res.ok()) metaOk = true
     if (pathname.endsWith('/scenes/haidianxia/water-data.png') && res.ok()) waterDataOk = true
     if (pathname.endsWith('/scenes/haidianxia/geo-splat.png') && res.ok()) geoSplatOk = true
     if (pathname.endsWith('/scenes/haidianxia/foliage.bin') && res.ok()) foliageBinOk = true
+    if (pathname.endsWith('/draco/draco_decoder.wasm') && res.ok()) dracoWasmOk = true
   })
   await page.route('https://api.open-meteo.com/**', (route) => route.fulfill({
     json: { current: { time: '2026-12-09T13:30', temperature_2m: 8.1, precipitation: 0, wind_speed_10m: 3.4 } },
@@ -73,7 +80,9 @@ try {
   assert.ok(waterDataOk, 'Haidianxia water-data.png must load cleanly')
   assert.ok(geoSplatOk, 'Haidianxia geo-splat.png must load cleanly')
   assert.ok(foliageBinOk, 'Haidianxia foliage.bin must load cleanly')
-  assert.ok(glbBytes > 2_000_000, `Haidianxia model.glb must load cleanly, got ${glbBytes} bytes`)
+  assert.ok(dracoWasmOk, 'Offline local Draco WASM decoder must load cleanly')
+  assert.ok(glbVersioned, 'Haidianxia model.glb request must carry ?v=<hash> version query')
+  assert.ok(glbBytes > 500_000, `Haidianxia Draco model.glb must load cleanly, got ${glbBytes} bytes`)
 
   // Verify 5 spillway/sluice gates are rendered in simulation panel
   const gatePanel = page.getByTestId('single-sim-gate-panel')

@@ -7,7 +7,7 @@ import { preview } from 'vite'
 const frontend = fileURLToPath(new URL('../..', import.meta.url))
 const output = new URL('../../../../../reports/upper-yellow-river/twinui-reservoir-layout/', import.meta.url)
 await fs.mkdir(output, { recursive: true })
-const catalog = JSON.parse(await fs.readFile(new URL('../../public/basin-data/catalog.json', import.meta.url), 'utf8'))
+const catalog = JSON.parse(await fs.readFile(new URL('../../static-assets/basin-data/catalog.json', import.meta.url), 'utf8'))
 const site = catalog.facilities.find((item) => item.id === 'jiudianxia') ?? catalog.facilities[0]
 assert.ok(site)
 
@@ -69,7 +69,10 @@ try {
   await page.waitForFunction(() => document.querySelector('[data-testid=upper-yellow-map]')?.getAttribute('data-map-state') === 'ready')
   await page.waitForFunction(() => document.querySelector('[data-testid=upper-yellow-map]')?.getAttribute('data-imagery-state') === 'ready', null, { timeout: 30000 })
   assert.ok([...loaded].some((path) => path.includes('s2cloudless-2025_3857') && path.endsWith('.jpg')))
-  assert.ok(loaded.has('/basin-data/basin.geojson') && loaded.has('/basin-data/rivers.geojson'))
+  assert.ok(
+    [...loaded].some((p) => p.endsWith('/basin-data/basin.geojson'))
+    && [...loaded].some((p) => p.endsWith('/basin-data/rivers.geojson')),
+  )
   assert.equal(await page.getByTestId('virtual-dam-view').count(), 0)
   assert.ok(![...loaded].some((path) => /VirtualDamPreview|taoheMap-/.test(path)))
   await page.getByText('天气暂不可用').waitFor()

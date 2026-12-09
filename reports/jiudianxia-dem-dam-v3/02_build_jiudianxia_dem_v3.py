@@ -26,8 +26,9 @@ from mathutils import Euler, Matrix, Vector
 REPO_ROOT = Path(r"D:\a_lp\ReservoirTwin")
 OUT_DIR = REPO_ROOT / "reports/jiudianxia-dem-dam-v3"
 DATA_DIR = OUT_DIR / "data_local"
-GLB_OUT = REPO_ROOT / "src/app/frontend/public/models/jiudianxia-dem-v3.glb"
-META_OUT = REPO_ROOT / "src/app/frontend/public/reservoir-terrain/jiudianxia-dem-v3-meta.json"
+SCENE_BUNDLE_DIR = REPO_ROOT / "src/app/frontend/static-assets/scenes/jiudianxia"
+GLB_OUT = SCENE_BUNDLE_DIR / "model.glb"
+META_OUT = SCENE_BUNDLE_DIR / "scene.meta.json"
 BLEND_OUT = DATA_DIR / "jiudianxia_dem_v3.blend"
 
 # Load 5m eroded terrain bundle
@@ -872,7 +873,7 @@ export_objs = [o for o in scene.objects if o.type == "MESH"]
 for o in export_objs:
     o.select_set(True)
 
-tmp_glb = GLB_OUT.with_name("jiudianxia-dem-v3.staging.glb")
+tmp_glb = GLB_OUT.with_name("model.staging.glb")
 bpy.ops.export_scene.gltf(
     filepath=str(tmp_glb),
     export_format="GLB",
@@ -885,10 +886,15 @@ bpy.ops.export_scene.gltf(
     export_materials="EXPORT",
     export_image_format="JPEG",
     export_jpeg_quality=88,
+    export_draco_mesh_compression_enable=True,
+    export_draco_mesh_compression_level=6,
+    export_draco_position_quantization=16,
+    export_draco_normal_quantization=10,
+    export_draco_texcoord_quantization=12,
 )
 tmp_glb.replace(GLB_OUT)
 glb_bytes = GLB_OUT.stat().st_size
-print(f"Exported semantic v3 GLB: {GLB_OUT} ({glb_bytes / 1024 / 1024:.2f} MB, {len(export_objs)} meshes)")
+print(f"Exported semantic v3 GLB (Draco): {GLB_OUT} ({glb_bytes / 1024 / 1024:.2f} MB, {len(export_objs)} meshes)")
 
 with GLB_OUT.open("rb") as f:
     assert f.read(4) == b"glTF"
@@ -901,10 +907,10 @@ node_names = [n.get("name", "") for n in gltf_doc.get("nodes", [])]
 runtime_meta = {
     "version": 3,
     "siteId": "jiudianxia",
-    "modelUrl": "models/jiudianxia-dem-v3.glb",
-    "waterDataUrl": "reservoir-terrain/jiudianxia-dem-v3-water-data.png",
-    "geoSplatUrl": "reservoir-terrain/jiudianxia-dem-v3-geo-splat.png",
-    "foliageBinUrl": "reservoir-terrain/jiudianxia-dem-v3-foliage.bin",
+    "modelUrl": "scenes/jiudianxia/model.glb",
+    "waterDataUrl": "scenes/jiudianxia/water-data.png",
+    "geoSplatUrl": "scenes/jiudianxia/geo-splat.png",
+    "foliageBinUrl": "scenes/jiudianxia/foliage.bin",
     "foliageCount": spec["foliage_count"],
     "domainHalfExtentM": HALF_M,
     "coordinateSystem": {

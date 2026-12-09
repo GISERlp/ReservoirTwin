@@ -7,7 +7,7 @@
     "height": 960
   },
   "route": "/reservoir/jiudianxia?scene=virtual&terrain=real-dem",
-  "glbBytes": 7769800,
+  "glbBytes": 1828092,
   "metaLoaded": true,
   "waterDataLoaded": true,
   "geoSplatLoaded": true,
@@ -17,7 +17,7 @@
   "weatherAndCameraPresets": true,
   "frameSample": {
     "frames": 20,
-    "medianMs": 6.9,
+    "medianMs": 7,
     "p95Ms": 7.1,
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
   },

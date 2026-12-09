@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { resolveAssetHref } from '@/config/assetBase'
+import { createDracoGltfLoader } from './gltfLoader'
 
 export function mountJiudianxia(host: HTMLElement, onLost: () => void) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
@@ -75,11 +75,12 @@ export function mountJiudianxia(host: HTMLElement, onLost: () => void) {
       texture.dispose()
     }
   }
+  const gltfLoader = createDracoGltfLoader()
   const ready = (async () => {
-    const url = new URL(resolveAssetHref('models/jiudianxia-current.glb'))
+    const url = new URL(resolveAssetHref('scenes/jiudianxia/model.glb'))
     const response = await fetch(url, { signal: controller.signal })
     if (!response.ok) throw new Error('GLB request failed')
-    const { scene: loaded } = await new GLTFLoader().parseAsync(await response.arrayBuffer(), new URL('.', url).href)
+    const { scene: loaded } = await gltfLoader.loader.parseAsync(await response.arrayBuffer(), new URL('.', url).href)
     if (disposed) { release(loaded); return }
     model = loaded
     const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3())
@@ -90,6 +91,7 @@ export function mountJiudianxia(host: HTMLElement, onLost: () => void) {
   return { ready, preset, dispose() {
     disposed = true
     controller.abort()
+    gltfLoader.dispose()
     resize.disconnect()
     cancelAnimationFrame(frame)
     controls.dispose()

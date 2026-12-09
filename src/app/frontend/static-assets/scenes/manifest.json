@@ -1,0 +1,166 @@
+{
+  "schemaVersion": "reservoir-scenes-manifest/v2",
+  "updatedAt": "2026-12-09",
+  "mountPrefix": "/spatial-assets/",
+  "sharedAssets": {
+    "terrainPbrRoot": "textures/virtual-terrain/",
+    "basinDataRoot": "basin-data/",
+    "dracoDecoderRoot": "draco/"
+  },
+  "scenes": [
+    {
+      "siteId": "jiudianxia",
+      "name": "九甸峡水库",
+      "bundleLayout": "self-contained",
+      "version": 3,
+      "contentVersion": "b3e118d3",
+      "dracoCompressed": true,
+      "metaUrl": "scenes/jiudianxia/scene.meta.json",
+      "modelUrl": "scenes/jiudianxia/model.glb",
+      "gateCount": 3,
+      "status": "verified",
+      "rebuildHint": "Blender 5.1 运行 reports/jiudianxia-dem-dam-v3/02_build_jiudianxia_dem_v3.py",
+      "note": "已统一迁入自包含目录 scenes/jiudianxia/ 并启用 16-bit Draco 几何压缩与 SHA-256 版本防缓存",
+      "files": {
+        "scenes/jiudianxia/model.glb": {
+          "bytes": 1828092,
+          "sha256": "0f37abcd9e8ab2e661936d13c5b2216ebbe925ddfecf7afcd5814afdaa7a7c9e"
+        },
+        "scenes/jiudianxia/scene.meta.json": {
+          "bytes": 7110,
+          "sha256": "adb7251894ba71e4827c70c921cf3c719da765ee02b4d6df5a85f942f29b74ea"
+        },
+        "scenes/jiudianxia/water-data.png": {
+          "bytes": 70273,
+          "sha256": "37a7bbabf251df98ccf47f353c082c7184b70c8b14f6289ed7e071853de19260"
+        },
+        "scenes/jiudianxia/geo-splat.png": {
+          "bytes": 75171,
+          "sha256": "e0471944fc8a54b403dd5515837d1aadd49d9999a787e1f2c2dd47c3947055c0"
+        },
+        "scenes/jiudianxia/foliage.bin": {
+          "bytes": 140000,
+          "sha256": "d1b7f0d2f86449bf6cb31819fa741af73ceddaf0669495f5cbe2d39d3f6f6330"
+        }
+      }
+    },
+    {
+      "siteId": "haidianxia",
+      "name": "海甸峡水电站",
+      "bundleLayout": "self-contained",
+      "version": 2,
+      "contentVersion": "c7f1e78c",
+      "dracoCompressed": true,
+      "metaUrl": "scenes/haidianxia/scene.meta.json",
+      "modelUrl": "scenes/haidianxia/model.glb",
+      "gateCount": 5,
+      "status": "verified",
+      "rebuildHint": "Blender 5.1 运行 src/workflow/haidianxia/04_build_haidianxia_dem_v1.py",
+      "note": "摄影测量精校 1:1 实景 DEM 枢纽（316 m RCC 闸坝、左3冲沙/右2溢流、错台双槽与锁林 60 MW 厂区），启用 16-bit Draco 压缩",
+      "files": {
+        "scenes/haidianxia/model.glb": {
+          "bytes": 1262856,
+          "sha256": "1970b0b0b7d6c2196d97d2b5d87290389476a29ffa066b493333dfa2adc0cb6f"
+        },
+        "scenes/haidianxia/scene.meta.json": {
+          "bytes": 13249,
+          "sha256": "2c355f50ba355c47cbb54c2160a9349c225ad784b083cfb5cff14d576b9ac615"
+        },
+        "scenes/haidianxia/water-data.png": {
+          "bytes": 28525,
+          "sha256": "76e4c7320adec39693aee2ce9647607d2e044cbbf5c2e1e33a1839ea29538133"
+        },
+        "scenes/haidianxia/geo-splat.png": {
+          "bytes": 80238,
+          "sha256": "928b1e2dc62aaf9bb48bfccddaea4378a6405deb1142ed5c23ba41d96d2d9713"
+        },
+        "scenes/haidianxia/foliage.bin": {
+          "bytes": 168000,
+          "sha256": "6635e209d753786fcf958a59f4a44ea616bc08e1f42c4ed98e67e3380a075294"
+        }
+      }
+    }
+  ],
+  "sharedIntegrity": {
+    "draco/draco_decoder.wasm": {
+      "bytes": 192420,
+      "sha256": "a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac",
+      "hint": "从 node_modules/three/examples/jsm/libs/draco/gltf/ 拷贝"
+    },
+    "draco/draco_wasm_wrapper.js": {
+      "bytes": 58456,
+      "sha256": "8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6",
+      "hint": "从 node_modules/three/examples/jsm/libs/draco/gltf/ 拷贝"
+    },
+    "draco/draco_decoder.js": {
+      "bytes": 512465,
+      "sha256": "8625489da79a805f4f2a7d511c3e52d8b4085608a9d2a4d5f4f9de5db0aea04f",
+      "hint": "从 node_modules/three/examples/jsm/libs/draco/gltf/ 拷贝"
+    },
+    "textures/virtual-terrain/rock_face.jpg": {
+      "bytes": 732721,
+      "sha256": "cce4b50517161264bdef196f5e247e328ca3739083cd6044ad3cc54d88cb82e2",
+      "hint": "运行 reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py"
+    },
+    "textures/virtual-terrain/rock_face_nor.jpg": {
+      "bytes": 525848,
+      "sha256": "8733ddaf7e3daf41a5f993ea71e36c1a737c514164a9d187908d6d765b44a18c",
+      "hint": "运行 reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py"
+    },
+    "textures/virtual-terrain/rock_face_arh.jpg": {
+      "bytes": 128337,
+      "sha256": "476ca71e7164772e3254cedf8fed4cac8efe9be33f5d2988372f1f8e8a497ba7",
+      "hint": "运行 reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py"
+    },
+    "textures/virtual-terrain/rocky_terrain.jpg": {
+      "bytes": 905179,
+      "sha256": "429315865fd89c150272592f6d93def174c6f69804a565ff08e53627a885579b",
+      "hint": "运行 reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py"
+    },
+    "textures/virtual-terrain/rocky_terrain_nor.jpg": {
+      "bytes": 471401,
+      "sha256": "29fb434d63ed860dae134ccdafe6b536ac9aa87571b60a174583cee0abd674af",
+      "hint": "运行 reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py"
+    },
+    "textures/virtual-terrain/rocky_terrain_arh.jpg": {
+      "bytes": 181045,
+      "sha256": "e2384c8672e1c168e513af94629c14697734d5720d402f882654ff0124f535a7",
+      "hint": "运行 reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py"
+    },
+    "textures/virtual-terrain/aerial_grass_rock.jpg": {
+      "bytes": 283257,
+      "sha256": "4f877b9769bf5a07745a1fc9a768fd4a3da67e36343304563f9dbd859f988c88",
+      "hint": "运行 reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py"
+    },
+    "textures/virtual-terrain/aerial_grass_rock_nor.jpg": {
+      "bytes": 465738,
+      "sha256": "557e84b8d09133424de301591a29b4cf42a524a94060a843135f3e6f37097cbe",
+      "hint": "运行 reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py"
+    },
+    "textures/virtual-terrain/aerial_grass_rock_arh.jpg": {
+      "bytes": 250114,
+      "sha256": "3cca5a88d3704c46b57448ddc1aa185b08a5c1304aca1276b1e50d047d8971f3",
+      "hint": "运行 reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py"
+    },
+    "basin-data/catalog.json": {
+      "bytes": 9307,
+      "sha256": "067a4e7569c175c6404dade8e677a9e7bf2b5217bb2b958c4c94a33d33b85f23",
+      "hint": "运行 python src/app/frontend/scripts/build_upper_yellow_data.py"
+    },
+    "basin-data/basin.geojson": {
+      "bytes": 28010,
+      "sha256": "78410fd259a69587e6ed5c4664e2232fbeff2e835f373566894dcbbaff897522",
+      "hint": "运行 python src/app/frontend/scripts/build_upper_yellow_data.py"
+    },
+    "basin-data/rivers.geojson": {
+      "bytes": 995739,
+      "sha256": "f13083f86a56c4c60966802d7cf0ce1a301269ea945059b961a8a83fb0121468",
+      "hint": "运行 python src/app/frontend/scripts/build_upper_yellow_data.py"
+    },
+    "basin-data/endorheic.geojson": {
+      "bytes": 8039,
+      "sha256": "2f40b2b7374287680fc3665b38aa66702a9a85248f045729476b4b143581de5c",
+      "hint": "运行 python src/app/frontend/scripts/build_upper_yellow_data.py"
+    }
+  }
+}

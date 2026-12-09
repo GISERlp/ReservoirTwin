@@ -45,19 +45,21 @@ try {
   let waterDataOk = false
   let geoSplatOk = false
   let foliageBinOk = false
+  let dracoWasmOk = false
   page.on('pageerror', (err) => errors.push(err.message))
   page.on('console', (msg) => {
-    if (msg.type() === 'error' && /THREE|Shader Error|WebGL|jiudianxia/i.test(msg.text())) {
+    if (msg.type() === 'error' && /THREE|Shader Error|WebGL|jiudianxia|draco/i.test(msg.text())) {
       errors.push(msg.text())
     }
   })
   page.on('response', async (res) => {
     const pathname = new URL(res.url()).pathname
-    if (pathname.endsWith('/models/jiudianxia-dem-v3.glb') && res.ok()) glbBytes = (await res.body()).length
-    if (pathname.endsWith('/reservoir-terrain/jiudianxia-dem-v3-meta.json') && res.ok()) metaOk = true
-    if (pathname.endsWith('/reservoir-terrain/jiudianxia-dem-v3-water-data.png') && res.ok()) waterDataOk = true
-    if (pathname.endsWith('/reservoir-terrain/jiudianxia-dem-v3-geo-splat.png') && res.ok()) geoSplatOk = true
-    if (pathname.endsWith('/reservoir-terrain/jiudianxia-dem-v3-foliage.bin') && res.ok()) foliageBinOk = true
+    if (pathname.endsWith('/scenes/jiudianxia/model.glb') && res.ok()) glbBytes = (await res.body()).length
+    if (pathname.endsWith('/scenes/jiudianxia/scene.meta.json') && res.ok()) metaOk = true
+    if (pathname.endsWith('/scenes/jiudianxia/water-data.png') && res.ok()) waterDataOk = true
+    if (pathname.endsWith('/scenes/jiudianxia/geo-splat.png') && res.ok()) geoSplatOk = true
+    if (pathname.endsWith('/scenes/jiudianxia/foliage.bin') && res.ok()) foliageBinOk = true
+    if (pathname.endsWith('/draco/draco_decoder.wasm') && res.ok()) dracoWasmOk = true
   })
   await page.route('https://api.open-meteo.com/**', (route) => route.fulfill({
     json: { current: { time: '2026-12-06T13:30', temperature_2m: 7.4, precipitation: 0, wind_speed_10m: 4.2 } },
@@ -71,7 +73,8 @@ try {
   assert.ok(waterDataOk, 'v3 water-depth/shoreline/shadow map must load cleanly')
   assert.ok(geoSplatOk, 'v3 1024px RGBA geo-splat/curvature/AO map must load cleanly')
   assert.ok(foliageBinOk, 'v3 10k alpine foliage binary must load cleanly')
-  assert.ok(glbBytes > 2_000_000, `v3 GLB must load cleanly, got ${glbBytes} bytes`)
+  assert.ok(dracoWasmOk, 'Offline local Draco WASM decoder must load cleanly')
+  assert.ok(glbBytes > 500_000, `v3 Draco GLB must load cleanly, got ${glbBytes} bytes`)
 
   const gatePanel = page.getByTestId('virtual-gate-panel')
   assert.equal(await gatePanel.getByRole('button', { name: /^[1-3] 号闸门$/ }).count(), 3)

@@ -18,15 +18,16 @@
 
 > `data/dam-refs/` 合计 65 文件 / 24,027,461 B（22.91 MB），于 2026-12-09 从原根目录 `rubish/` 整体迁入，与待删过程文件彻底隔离。
 
-## 2. 前端运行时生成资产（`src/app/frontend/public/`，原位保留）
+## 2. 前端独立空间静态资产目录（`src/app/frontend/static-assets/`，由 Nginx `:8089` 与 Vite 中间件直出 `/spatial-assets/`，不打包进 `dist/`）
 
 | 名称 | 位置（本地路径） | 来源 / 重建入口 | 版本或日期 | 校验 / 大小 | 只读 / 可写 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 黄河上游流域 GeoJSON 与工程名录 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\basin-data\` | `src/app/frontend/scripts/build_upper_yellow_data.py`（HydroBASINS v1c / HydroRIVERS v1.0 / GDW v1 Delta） | 2026-12-04 | 4 个生成文件（`basin.geojson`、`rivers.geojson`、`endorheic.geojson`、`catalog.json`）/ 0.99 MB | 脚本生成（Git 忽略） | 2D OpenLayers、3D Cesium 与单测直接读取，不可移动 |
-| 九甸峡 3D 大坝模型 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\models\` | `jiudianxia-dem-v3.glb`（由 `reports/jiudianxia-dem-dam-v3/02_build_jiudianxia_dem_v3.py` 导出）；`jiudianxia-current.glb`（由 `src/app/frontend/scripts/export-jiudianxia.py` 导出） | 2026-12-06 | 2 文件 / 11.02 MB（v3 为 7,769,800 B；current 为 3,783,584 B） | 脚本生成（Git 忽略） | `jiudianxia-dem-v3.glb` 为现用 1:1 实景模型；`jiudianxia-current.glb` 仍被旧 `jiudianxiaScene.ts` 与 `run-smoke-jiudianxia.mjs` 引用 |
-| 九甸峡地形、水深、地质与植被辅助数据 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\reservoir-terrain\` | `reports/jiudianxia-dem-dam-v3/01_prepare_v3_mountain.py`、`src/app/frontend/scripts/build_local_reservoir_terrain.py` | 2026-12-06 | 5 文件 / 0.40 MB（`jiudianxia-dem-v3-{meta.json,geo-splat.png,water-data.png,foliage.bin}`、`jiudianxia.json`） | Git 跟踪 | Three.js 运行时直接加载 |
-| 山体 PBR 贴图组 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\textures\virtual-terrain\` | Poly Haven 官方 CC0 1.0（由 `reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py` 拉取并 MD5 校验） | 2026-12-06 | 含 `rock_face`、`rocky_terrain`、`aerial_grass_rock` Diffuse + Normal + ARH 打包图及 `ATTRIBUTION.md` | Git 跟踪 | 许可登记见 `reports/jiudianxia-dem-dam-v3/cc0_pbr_manifest.json` |
-| 海甸峡 1:1 自包含实景资产包与总索引 | `D:\a_lp\ReservoirTwin\src\app\frontend\public\scenes\` | `src/workflow/haidianxia/03–04` 脚本生成 | 2026-12-09 | `manifest.json` + `scenes/haidianxia/{model.glb (5.98 MB, 44 meshes, 忽略), scene.meta.json, geo-splat.png, water-data.png, foliage.bin}` | 混合（`.glb` 忽略，其余 Git 跟踪） | 首个按自包含目录规范落地的站点实景包（摄影测量精校 316 m 闸坝与锁林 60 MW 厂区），经 `assetBase.ts` 统一解析 |
+| 黄河上游流域 GeoJSON 与工程名录 | `D:\a_lp\ReservoirTwin\src\app\frontend\static-assets\basin-data\` | `src/app/frontend/scripts/build_upper_yellow_data.py`（HydroBASINS v1c / HydroRIVERS v1.0 / GDW v1 Delta） | 2026-12-09 | 4 个生成文件（`basin.geojson`、`rivers.geojson`、`endorheic.geojson`、`catalog.json`）/ 0.99 MB | 脚本生成（Git 忽略） | 2D OpenLayers、3D Cesium 与单测经 `/spatial-assets/basin-data/` 读取 |
+| 离线 Draco glTF WASM 解码器 | `D:\a_lp\ReservoirTwin\src\app\frontend\static-assets\draco\` | Three.js `0.180.0` 官方 Apache-2.0 解码器（`node_modules/three/examples/jsm/libs/draco/gltf/`） | 2026-12-09 | `draco_decoder.wasm` (187.9 KB) + `draco_wasm_wrapper.js` (57.1 KB) + `draco_decoder.js` (500.5 KB) | Git 跟踪 | 100% 本地离线解码 16-bit Draco 压缩 GLB，零外网 CDN 依赖 |
+| 山体 PBR 贴图组 | `D:\a_lp\ReservoirTwin\src\app\frontend\static-assets\textures\virtual-terrain\` | Poly Haven 官方 CC0 1.0（由 `reports/jiudianxia-dem-dam-v3/00_fetch_cc0_pbr_maps.py` 拉取并 MD5 校验） | 2026-12-06 | 9 张 Diffuse/Normal/ARH 贴图（~3.85 MB）及 `ATTRIBUTION.md` | Git 跟踪 | 跨站点共享，全库仅存一份 |
+| 九甸峡 1:1 自包含实景资产包（Draco） | `D:\a_lp\ReservoirTwin\src\app\frontend\static-assets\scenes\jiudianxia\` | `reports/jiudianxia-dem-dam-v3/01–02` 脚本生成（已由原 `models/`+`reservoir-terrain/` 统一迁入） | 2026-12-09 | `model.glb`（**1.74 MB**，16-bit Draco `-76.5%`，忽略）+ `scene.meta.json` / `geo-splat.png` / `water-data.png` / `foliage.bin` | 混合（`.glb` 忽略，其余 Git 跟踪） | 历史旧白模 `jiudianxia-current.glb` 与旧 `jiudianxia.json` 已移入 `runtime/rubish/` |
+| 海甸峡 1:1 自包含实景资产包（Draco） | `D:\a_lp\ReservoirTwin\src\app\frontend\static-assets\scenes\haidianxia\` | `src/workflow/haidianxia/03–04` 脚本生成 | 2026-12-09 | `model.glb`（**1.20 MB**，16-bit Draco `-79.9%`，忽略）+ `scene.meta.json` / `geo-splat.png` / `water-data.png` / `foliage.bin` | 混合（`.glb` 忽略，其余 Git 跟踪） | 摄影测量精校 316 m 闸坝与锁林 60 MW 厂区 |
+| 全局实景资产清单与 SHA-256 校验 | `D:\a_lp\ReservoirTwin\src\app\frontend\static-assets\scenes\manifest.json` | `npm run sync:assets-manifest` / `npm run verify:assets` | 2026-12-09 | `reservoir-scenes-manifest/v2`（校验 26 文件 / 合计 8.99 MB） | Git 跟踪 | 记录全部站点与共享资产 SHA-256、字节数、Draco 状态与重建命令 |
 
 ## 3. 历史脚本本地缓存与离线库（`reports/**/data_local/`、`reports/**/data-local/`，原位保留）
 
