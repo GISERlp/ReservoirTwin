@@ -25,6 +25,7 @@
     "test:smoke:route-a": "node tests/smoke/run-smoke-route-a.mjs",
     "test:smoke:haidianxia": "node tests/smoke/run-smoke-haidianxia-dem-dam.mjs",
     "test:smoke:jiudianxia-dem": "node tests/smoke/run-smoke-jiudianxia-dem-dam.mjs",
+    "test:smoke:all-scenes": "node tests/smoke/run-smoke-all-real-scenes.mjs",
     "test:smoke:nginx-assets": "node tests/smoke/run-smoke-nginx-assets.mjs",
     "sync:assets-manifest": "node scripts/sync-and-verify-assets.mjs --sync",
     "verify:assets": "node scripts/sync-and-verify-assets.mjs",

@@ -59,16 +59,25 @@ describe('Route A Unified SceneHost Contracts', () => {
   })
 
   it('automatically maps facilities with real models to 1:1 real-dem and all others to procedural virtual scenes', () => {
-    expect(hasRealDamModel('jiudianxia')).toBe(true)
-    expect(hasRealDamModel('haidianxia')).toBe(true)
-    expect(hasRealDamModel('longyangxia')).toBe(false)
+    const expectedRealSites: ReadonlyArray<readonly [string, number]> = [
+      ['jiudianxia', 3],
+      ['haidianxia', 5],
+      ['longyangxia', 5],
+      ['laxiwa', 5],
+      ['liujiaxia', 5],
+      ['gongboxia', 2],
+      ['lijiaxia', 4],
+      ['shitouxia', 3],
+      ['maerdang', 3],
+    ]
+    for (const [siteId, gates] of expectedRealSites) {
+      expect(hasRealDamModel(siteId), `${siteId} should have real model`).toBe(true)
+      expect(resolveSingleTerrain(siteId), `${siteId} should use real-dem`).toBe('real-dem')
+      expect(getRealSceneDescriptor(siteId)?.gateCount, `${siteId} gateCount`).toBe(gates)
+    }
 
-    expect(resolveSingleTerrain('jiudianxia')).toBe('real-dem')
-    expect(resolveSingleTerrain('haidianxia')).toBe('real-dem')
-    expect(resolveSingleTerrain('longyangxia')).toBe('procedural')
-
-    expect(getRealSceneDescriptor('jiudianxia')?.gateCount).toBe(3)
-    expect(getRealSceneDescriptor('haidianxia')?.gateCount).toBe(5)
+    expect(hasRealDamModel('jishixia')).toBe(false)
+    expect(resolveSingleTerrain('jishixia')).toBe('procedural')
   })
 
   it('keeps REAL_SCENE_REGISTRY synchronized with static-assets/scenes/manifest.json and enforces Phase 2 spatial asset separation', () => {
@@ -118,25 +127,38 @@ describe('Route A Unified SceneHost Contracts', () => {
   })
 
   it('enforces honest read-only video placeholders and missing-data monitoring channels (zero fake values or AI/PTZ)', () => {
-    const jiudianxia: BasinFacility = {
-      id: 'jiudianxia',
-      name: '九甸峡水库',
-      longitude: 103.83389,
-      latitude: 34.92444,
-    }
-    const cams = getRealReservoirCameras(jiudianxia)
-    expect(cams.length).toBeGreaterThanOrEqual(4)
-    for (const cam of cams) {
-      expect(`${cam.name} ${cam.note} ${cam.statusLabel}`).not.toMatch(/PTZ控制|云台操作|智能识别算法/)
-      expect(cam.resolutionLabel).toContain('待接入')
-    }
+    for (const siteId of Object.keys(REAL_SCENE_REGISTRY)) {
+      const desc = REAL_SCENE_REGISTRY[siteId]
+      const site: BasinFacility = {
+        id: siteId,
+        name: desc.displayName,
+        longitude: 102.0,
+        latitude: 36.0,
+      }
+      const cams = getRealReservoirCameras(site)
+      expect(cams.length, `${siteId} cameras`).toBeGreaterThanOrEqual(4)
+      for (const cam of cams) {
+        expect(`${cam.name} ${cam.note} ${cam.statusLabel}`).not.toMatch(/PTZ控制|云台操作|智能识别算法/)
+        expect(cam.resolutionLabel).toContain('待接入')
+      }
 
-    const channels = getRealReservoirMonitoringChannels(jiudianxia)
-    expect(channels.length).toBeGreaterThanOrEqual(4)
-    for (const ch of channels) {
-      expect(ch.readingLabel).toBe('—')
-      expect(['待接入', '未连接']).toContain(ch.statusLabel)
-      expect(['unknown', 'offline']).toContain(ch.status)
+      const channels = getRealReservoirMonitoringChannels(site)
+      expect(channels.length, `${siteId} channels`).toBeGreaterThanOrEqual(4)
+      for (const ch of channels) {
+        expect(ch.readingLabel).toBe('—')
+        expect(['待接入', '未连接']).toContain(ch.statusLabel)
+        expect(['unknown', 'offline']).toContain(ch.status)
+      }
+
+      // Ensure every damPart ID in scene.meta.json is backed by fallbackParts for popover display
+      const meta = JSON.parse(
+        fs.readFileSync(path.join(staticAssetsRoot, desc.metaUrl), 'utf8'),
+      ) as { damParts: { id: string }[]; gates: unknown[] }
+      expect(meta.gates.length, `${siteId} meta gates`).toBe(desc.gateCount)
+      const fallbackIds = new Set(desc.fallbackParts.map((p) => p.id))
+      for (const part of meta.damParts) {
+        expect(fallbackIds.has(part.id), `${siteId} fallbackParts missing ${part.id}`).toBe(true)
+      }
     }
   })
 

@@ -18,7 +18,7 @@
   "frameSample": {
     "frames": 20,
     "medianMs": 7,
-    "p95Ms": 7.1,
+    "p95Ms": 7,
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
   },
   "errors": []

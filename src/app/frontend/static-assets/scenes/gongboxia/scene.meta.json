@@ -1,0 +1,322 @@
+{
+  "version": 4,
+  "schemaVersion": "real-dem-scene/v2",
+  "siteId": "gongboxia",
+  "siteName": "公伯峡水电站",
+  "modelUrl": "scenes/gongboxia/model.glb",
+  "waterDataUrl": "scenes/gongboxia/water-data.png",
+  "domainHalfExtentM": 2200,
+  "elevationsLocalM": {
+    "wave_wall_top": 115,
+    "dam_crest": 110,
+    "display_pool_level": 105,
+    "downstream_tailwater": 5.5
+  },
+  "elevationsEgm2008M": {
+    "dam_crest": 2010,
+    "display_pool_level": 2005,
+    "downstream_tailwater": 1905.5
+  },
+  "terrainConfig": {
+    "nodeNames": [
+      "Terrain_Canyon"
+    ],
+    "shaderMode": "triplanar-gongboxia",
+    "wetPoolY": 105,
+    "wetTailY": 5.8,
+    "alphaCutoutNodes": [
+      "Vegetation_Poplar_Crowns"
+    ],
+    "nodeNormalScale": {
+      "Dam_CFRD_DownstreamFace": 1.65,
+      "Polyhedral_Boulders": 1.85
+    }
+  },
+  "waterConfig": {
+    "upstreamNodeName": "Water_Reservoir_Upstream",
+    "downstreamNodeName": "Water_River_Downstream",
+    "depthScaleM": 36,
+    "plungeZoneThree": {
+      "cx": 74,
+      "cz": -494,
+      "rx": 82,
+      "rz": 92
+    },
+    "tailraceZoneThree": {
+      "cx": 175,
+      "cz": -305,
+      "rx": 58,
+      "rz": 46
+    },
+    "shallowColor": [
+      0.12,
+      0.43,
+      0.41
+    ],
+    "deepColor": [
+      0.04,
+      0.22,
+      0.23
+    ],
+    "riverBaseDark": [
+      0.055,
+      0.25,
+      0.25
+    ],
+    "riverBaseLight": [
+      0.14,
+      0.46,
+      0.43
+    ],
+    "wetRimAlwaysOnShore": true
+  },
+  "cameraConfig": {
+    "maxTargetRadius": 1750,
+    "minDistance": 55,
+    "maxDistance": 1850,
+    "presets": {
+      "dam": {
+        "position": [
+          115,
+          165,
+          -560
+        ],
+        "focus": [
+          -5,
+          58,
+          -95
+        ]
+      },
+      "reservoir": {
+        "position": [
+          -180,
+          265,
+          520
+        ],
+        "focus": [
+          10,
+          96,
+          40
+        ]
+      },
+      "river": {
+        "position": [
+          -175,
+          158,
+          -700
+        ],
+        "focus": [
+          40,
+          44,
+          -295
+        ]
+      }
+    },
+    "partViews": {
+      "powerhouse": {
+        "position": [
+          335,
+          138,
+          -585
+        ],
+        "focus": [
+          175,
+          32,
+          -255
+        ]
+      },
+      "spillway-chute": {
+        "position": [
+          -165,
+          155,
+          -620
+        ],
+        "focus": [
+          -95,
+          52,
+          -210
+        ]
+      },
+      "intake-tower": {
+        "position": [
+          110,
+          175,
+          220
+        ],
+        "focus": [
+          225,
+          102,
+          -45
+        ]
+      }
+    }
+  },
+  "collisionEnvelopes": [
+    {
+      "minX": -240,
+      "maxX": 250,
+      "minZ": -175,
+      "maxZ": 30,
+      "floorY": 118
+    },
+    {
+      "minX": -270,
+      "maxX": 35,
+      "minZ": -420,
+      "maxZ": 5,
+      "floorY": 118
+    },
+    {
+      "minX": 112,
+      "maxX": 265,
+      "minZ": -380,
+      "maxZ": -205,
+      "floorY": 44
+    }
+  ],
+  "gates": [
+    {
+      "index": 0,
+      "id": "gate-1",
+      "nodeName": "Spillway_Gate_1",
+      "chuteMeshNodeName": "Spillway_ChuteWater_1",
+      "name": "左岸 1 号溢洪道表孔闸门",
+      "kind": "tunnel-jet",
+      "portalBlender": [
+        15.5,
+        395,
+        23
+      ],
+      "jetDirBlender": [
+        0.566,
+        0.824,
+        0.34
+      ],
+      "jetSpeedMps": 33,
+      "landingY": 5.5,
+      "openingWidthM": 10,
+      "openingHeightM": 10.5,
+      "maxLiftM": 10.5
+    },
+    {
+      "index": 1,
+      "id": "gate-2",
+      "nodeName": "Spillway_Gate_2",
+      "chuteMeshNodeName": "Spillway_ChuteWater_2",
+      "name": "左岸 2 号溢洪道表孔闸门",
+      "kind": "tunnel-jet",
+      "portalBlender": [
+        3,
+        403.5,
+        23
+      ],
+      "jetDirBlender": [
+        0.566,
+        0.824,
+        0.34
+      ],
+      "jetSpeedMps": 33,
+      "landingY": 5.5,
+      "openingWidthM": 10,
+      "openingHeightM": 10.5,
+      "maxLiftM": 10.5
+    }
+  ],
+  "damParts": [
+    {
+      "id": "rockfill-slope",
+      "nodeName": "Dam_CFRD_DownstreamFace",
+      "name": "132.2 m 混凝土面板堆石坝体",
+      "category": "挡水枢纽",
+      "description": "公伯峡混凝土面板堆石坝下游堆石坝壳（最大坝高 132.2 m、坝顶长 429 m，菱形混凝土格构护坡）。"
+    },
+    {
+      "id": "upstream-face",
+      "nodeName": "Dam_CFRD_UpstreamFace",
+      "name": "上游混凝土防渗面板",
+      "category": "防渗结构",
+      "description": "面向 2005 m 正常蓄水位库区的钢筋混凝土分缝防渗面板。"
+    },
+    {
+      "id": "dam-crest",
+      "nodeName": "Dam_Crest_Road",
+      "name": "2010 m 坝顶沥青公路与防浪墙",
+      "category": "巡检交通",
+      "description": "贯通两岸坝肩的 2010.0 m 高程坝顶交通公路及防浪墙。"
+    },
+    {
+      "id": "spillway-chute",
+      "nodeName": "Spillway_Concrete",
+      "name": "左岸两孔开敞式溢洪道",
+      "category": "泄洪设施",
+      "description": "沿左岸岩坡斜切布置的两孔开敞式混凝土溢洪道泄槽与末端挑流鼻坎。"
+    },
+    {
+      "id": "spillway-tunnels",
+      "nodeName": "Tunnel_Horseshoe_Portal",
+      "name": "泄洪洞马蹄形出口",
+      "category": "泄洪设施",
+      "description": "左岸/右岸岸边泄洪隧洞马蹄形混凝土洞脸及消能渠道。"
+    },
+    {
+      "id": "intake-tower",
+      "nodeName": "Power_Intake_Colonnade",
+      "name": "右岸发电引水进水口",
+      "category": "取水设施",
+      "description": "右岸 5 机联合发电引水进水口排架、闸墩与橙色门式启闭机。"
+    },
+    {
+      "id": "penstocks",
+      "nodeName": "Penstocks_5x_Octagonal",
+      "name": "5 条坝后明管压力钢管",
+      "category": "引水系统",
+      "description": "顺右岸岩坡铺设至厂房的 5 条大直径发电引水压力钢管。"
+    },
+    {
+      "id": "powerhouse",
+      "nodeName": "Powerhouse_Red_Cladding",
+      "name": "右岸 1,500 MW 地面厂房",
+      "category": "发电设施",
+      "description": "5×300 MW 地面主厂房（标志性砖红外立面与采光窗带）、尾水平台及橙色尾水门机。"
+    },
+    {
+      "id": "switchyard",
+      "nodeName": "Switchyard_GIS_Red",
+      "name": "330 kV GIS 开关站与出线构架",
+      "category": "变电设施",
+      "description": "厂区配套 330 kV GIS 开关站建筑、主变防火墙与钢结构出线构架。"
+    },
+    {
+      "id": "downstream-bridge",
+      "nodeName": "Bridge_Asphalt_Deck",
+      "name": "下游跨河交通大桥",
+      "category": "下游设施",
+      "description": "横跨公伯峡下游黄河河道的厂区对外交通桥梁及沿崖进场公路。"
+    },
+    {
+      "id": "gate-1",
+      "nodeName": "Spillway_Gate_1",
+      "name": "左岸 1 号溢洪道表孔闸门",
+      "category": "启闭设备",
+      "description": "左岸 1 号表孔弧形钢闸门，开启后沿泄槽急流挑射入河。",
+      "gateIndex": 0
+    },
+    {
+      "id": "gate-2",
+      "nodeName": "Spillway_Gate_2",
+      "name": "左岸 2 号溢洪道表孔闸门",
+      "category": "启闭设备",
+      "description": "左岸 2 号表孔弧形钢闸门，开启后沿泄槽急流挑射入河。",
+      "gateIndex": 1
+    }
+  ],
+  "sources": [
+    "Copernicus GLO-30 DEM (4.4 km x 4.4 km, EPSG:32647)",
+    "Copernicus Sentinel-2 L2A 10 m Imagery",
+    "Poly Haven CC0 1.0 PBR texture sets"
+  ],
+  "assetVersions": {
+    "model": "32af9863",
+    "waterData": "744c2e49"
+  }
+}

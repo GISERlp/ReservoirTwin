@@ -1,0 +1,374 @@
+{
+  "version": 1,
+  "schemaVersion": "real-dem-scene/v2",
+  "siteId": "maerdang",
+  "siteName": "玛尔挡水电站",
+  "modelUrl": "scenes/maerdang/model.glb",
+  "waterDataUrl": "scenes/maerdang/water-data.png",
+  "domainHalfExtentM": 1600,
+  "elevationsLocalM": {
+    "wave_wall_top": 215,
+    "dam_crest": 211,
+    "display_pool_level": 204,
+    "downstream_tailwater": 27
+  },
+  "elevationsEgm2008M": {
+    "dam_crest": 3282,
+    "display_pool_level": 3275,
+    "downstream_tailwater": 3098
+  },
+  "terrainConfig": {
+    "nodeNames": [
+      "terrain_canyon"
+    ],
+    "shaderMode": "embedded-pbr",
+    "wetPoolY": 204,
+    "wetTailY": 27
+  },
+  "gateToggleNodes": {
+    "hideWhenOpen": [
+      "spillway_gates_closed"
+    ],
+    "showWhenOpen": [
+      "spillway_gates_open"
+    ],
+    "alwaysHide": [
+      "flood_discharge_plume"
+    ]
+  },
+  "waterConfig": {
+    "depthScaleM": 55,
+    "plungeZoneThree": {
+      "cx": 74,
+      "cz": -530,
+      "rx": 68,
+      "rz": 82
+    },
+    "tailraceZoneThree": {
+      "cx": 96,
+      "cz": -515,
+      "rx": 46,
+      "rz": 48
+    },
+    "shallowColor": [
+      0.07,
+      0.34,
+      0.31
+    ],
+    "deepColor": [
+      0.03,
+      0.17,
+      0.19
+    ],
+    "riverBaseDark": [
+      0.035,
+      0.2,
+      0.21
+    ],
+    "riverBaseLight": [
+      0.09,
+      0.36,
+      0.33
+    ],
+    "wetRimAlwaysOnShore": true,
+    "proceduralUpstream": {
+      "kind": "rect",
+      "width": 3150,
+      "length": 1580,
+      "centerX": 0,
+      "centerZ": 796
+    },
+    "proceduralDownstream": {
+      "kind": "rect",
+      "width": 3150,
+      "length": 1340,
+      "centerX": 0,
+      "centerZ": -930,
+      "elevationY": 27
+    }
+  },
+  "cameraConfig": {
+    "maxTargetRadius": 1450,
+    "minDistance": 55,
+    "maxDistance": 1750,
+    "presets": {
+      "dam": {
+        "position": [
+          -30,
+          295,
+          -945
+        ],
+        "focus": [
+          -10,
+          128,
+          -220
+        ]
+      },
+      "reservoir": {
+        "position": [
+          12,
+          345,
+          575
+        ],
+        "focus": [
+          18,
+          185,
+          -15
+        ]
+      },
+      "river": {
+        "position": [
+          225,
+          265,
+          -690
+        ],
+        "focus": [
+          70,
+          95,
+          -280
+        ]
+      }
+    },
+    "partViews": {
+      "spillway-chute": {
+        "position": [
+          215,
+          265,
+          -620
+        ],
+        "focus": [
+          74,
+          115,
+          -240
+        ]
+      },
+      "intake-tower": {
+        "position": [
+          35,
+          315,
+          360
+        ],
+        "focus": [
+          195,
+          185,
+          5
+        ]
+      },
+      "powerhouse": {
+        "position": [
+          240,
+          140,
+          -680
+        ],
+        "focus": [
+          105,
+          38,
+          -515
+        ]
+      },
+      "downstream-bridge": {
+        "position": [
+          140,
+          165,
+          -895
+        ],
+        "focus": [
+          -25,
+          36,
+          -665
+        ]
+      }
+    }
+  },
+  "collisionEnvelopes": [
+    {
+      "minX": -260,
+      "maxX": 290,
+      "minZ": -330,
+      "maxZ": 260,
+      "floorY": 236
+    },
+    {
+      "minX": 25,
+      "maxX": 125,
+      "minZ": -440,
+      "maxZ": -18,
+      "floorY": 208
+    },
+    {
+      "minX": 70,
+      "maxX": 150,
+      "minZ": -560,
+      "maxZ": -470,
+      "floorY": 58
+    }
+  ],
+  "gates": [
+    {
+      "index": 0,
+      "id": "gate-1",
+      "name": "右岸 1 号溢洪道弧门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        51.5,
+        22,
+        189
+      ],
+      "chuteEndBlender": [
+        51.5,
+        404,
+        72
+      ],
+      "jetDirBlender": [
+        0,
+        0.86,
+        0.5
+      ],
+      "jetSpeedMps": 29,
+      "landingY": 27,
+      "openingWidthM": 14.5,
+      "openingHeightM": 16,
+      "maxLiftM": 12
+    },
+    {
+      "index": 1,
+      "id": "gate-2",
+      "name": "右岸 2 号溢洪道弧门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        74,
+        22,
+        189
+      ],
+      "chuteEndBlender": [
+        74,
+        404,
+        72
+      ],
+      "jetDirBlender": [
+        0,
+        0.86,
+        0.5
+      ],
+      "jetSpeedMps": 29,
+      "landingY": 27,
+      "openingWidthM": 14.5,
+      "openingHeightM": 16,
+      "maxLiftM": 12
+    },
+    {
+      "index": 2,
+      "id": "gate-3",
+      "name": "右岸 3 号溢洪道弧门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        96.5,
+        22,
+        189
+      ],
+      "chuteEndBlender": [
+        96.5,
+        404,
+        72
+      ],
+      "jetDirBlender": [
+        0,
+        0.86,
+        0.5
+      ],
+      "jetSpeedMps": 29,
+      "landingY": 27,
+      "openingWidthM": 14.5,
+      "openingHeightM": 16,
+      "maxLiftM": 12
+    }
+  ],
+  "damParts": [
+    {
+      "id": "upstream-face",
+      "nodeName": "cfrd_concrete_face_slab",
+      "name": "211 m 高混凝土防渗面板",
+      "category": "防渗结构",
+      "description": "黄河干流海拔最高、坝高 211 m 的玛尔挡混凝土面板堆石坝（CFRD）上游钢筋混凝土防渗面板。"
+    },
+    {
+      "id": "rockfill-slope",
+      "nodeName": "cfrd_rockfill_downstream",
+      "name": "下游高原堆石坝体",
+      "category": "挡水枢纽",
+      "description": "211 m 高级配堆石下游坝壳，配多级检修马道与排水护坡。"
+    },
+    {
+      "id": "dam-crest",
+      "nodeName": "cfrd_crest_road",
+      "name": "3282 m 坝顶公路与防浪墙",
+      "category": "巡检交通",
+      "description": "海拔 3282.0 m 坝顶交通道路、上游防浪墙及两岸上坝衔接道路。"
+    },
+    {
+      "id": "spillway-headworks",
+      "nodeName": "spillway_headworks",
+      "name": "右岸三孔溢洪道控制闸室",
+      "category": "泄洪设施",
+      "description": "布置于右岸山体的三孔开敞式溢洪道首部控制闸室与启闭平台。"
+    },
+    {
+      "id": "spillway-chute",
+      "nodeName": "spillway_chute_and_flip_bucket",
+      "name": "430 m 陡槽泄洪道与挑流鼻坎",
+      "category": "泄洪设施",
+      "description": "三孔联合高速泄洪陡槽及末端高水头挑流鼻坎，直泄下游黄河消力塘。"
+    },
+    {
+      "id": "intake-tower",
+      "nodeName": "intake_tower_5unit",
+      "name": "右岸 5 机地下厂房引水塔",
+      "category": "取水设施",
+      "description": "2,320 MW 地下主厂房 5 台机组联合岸塔式进水口、拦污栅槽与检修栈桥。"
+    },
+    {
+      "id": "dam-cranes",
+      "nodeName": "gantry_cranes_red",
+      "name": "进水塔与溢洪道门式启闭机",
+      "category": "启闭设备",
+      "description": "右岸引水塔与溢洪道闸室顶部的红白/青色大型门式启闭机。"
+    },
+    {
+      "id": "switchyard",
+      "nodeName": "substation_750kv_gis_hall",
+      "name": "750 kV GIS 开关站与高压出线",
+      "category": "变电设施",
+      "description": "高原 750 kV 室内 GIS 开关站主厂房、SF6 母线筒及 750 kV 高压输电铁塔群。"
+    },
+    {
+      "id": "powerhouse",
+      "nodeName": "underground_powerhouse_tailrace",
+      "name": "地下厂房尾水出口",
+      "category": "发电设施",
+      "description": "2,320 MW 地下式水电站尾水隧洞出口闸门与下游尾水渠。"
+    },
+    {
+      "id": "downstream-bridge",
+      "nodeName": "downstream_river_bridge",
+      "name": "下游黄河跨河大桥",
+      "category": "下游设施",
+      "description": "横跨大坝下游黄河峡谷的枢纽对外交通桥梁。"
+    },
+    {
+      "id": "hillside-banner",
+      "nodeName": "hillside_red_banner",
+      "name": "山坡枢纽标识标语",
+      "category": "附属设施",
+      "description": "玛尔挡高原峡谷山坡红色工程主题标识标牌。"
+    }
+  ],
+  "sources": [
+    "Copernicus GLO-30 DEM (3.2 km x 3.2 km, EPSG:32647)",
+    "Copernicus Sentinel-2 L2A 10 m True-Color Imagery",
+    "Poly Haven CC0 1.0 PBR texture sets"
+  ],
+  "assetVersions": {
+    "model": "3189055c",
+    "waterData": "e00fd5f9"
+  }
+}

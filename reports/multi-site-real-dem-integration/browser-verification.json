@@ -1,0 +1,125 @@
+{
+  "status": "PASS",
+  "executedAt": "2026-12-22T19:24:54.030Z",
+  "browser": "159.0.8154.108",
+  "viewport": {
+    "width": 1600,
+    "height": 960
+  },
+  "verifiedSiteCount": 7,
+  "sites": [
+    {
+      "siteId": "longyangxia",
+      "name": "龙羊峡水库",
+      "status": "PASS",
+      "glbBytes": 3261240,
+      "glbVersioned": true,
+      "gateCount": 5,
+      "liveAnimationVerified": true,
+      "partPickingVerified": true,
+      "frameSample": {
+        "frames": 16,
+        "medianMs": 7,
+        "p95Ms": 7,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    },
+    {
+      "siteId": "laxiwa",
+      "name": "拉西瓦水电站",
+      "status": "PASS",
+      "glbBytes": 1652640,
+      "glbVersioned": true,
+      "gateCount": 5,
+      "liveAnimationVerified": true,
+      "partPickingVerified": true,
+      "frameSample": {
+        "frames": 16,
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    },
+    {
+      "siteId": "liujiaxia",
+      "name": "刘家峡水库",
+      "status": "PASS",
+      "glbBytes": 1834680,
+      "glbVersioned": true,
+      "gateCount": 5,
+      "liveAnimationVerified": true,
+      "partPickingVerified": true,
+      "frameSample": {
+        "frames": 16,
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    },
+    {
+      "siteId": "gongboxia",
+      "name": "公伯峡水电站",
+      "status": "PASS",
+      "glbBytes": 3267976,
+      "glbVersioned": true,
+      "gateCount": 2,
+      "liveAnimationVerified": true,
+      "partPickingVerified": true,
+      "frameSample": {
+        "frames": 16,
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    },
+    {
+      "siteId": "lijiaxia",
+      "name": "李家峡水库",
+      "status": "PASS",
+      "glbBytes": 982680,
+      "glbVersioned": true,
+      "gateCount": 4,
+      "liveAnimationVerified": true,
+      "partPickingVerified": true,
+      "frameSample": {
+        "frames": 16,
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    },
+    {
+      "siteId": "shitouxia",
+      "name": "石头峡水电站",
+      "status": "PASS",
+      "glbBytes": 1555448,
+      "glbVersioned": true,
+      "gateCount": 3,
+      "liveAnimationVerified": true,
+      "partPickingVerified": true,
+      "frameSample": {
+        "frames": 16,
+        "medianMs": 7,
+        "p95Ms": 7,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    },
+    {
+      "siteId": "maerdang",
+      "name": "玛尔挡水电站",
+      "status": "PASS",
+      "glbBytes": 1806128,
+      "glbVersioned": true,
+      "gateCount": 3,
+      "liveAnimationVerified": true,
+      "partPickingVerified": true,
+      "frameSample": {
+        "frames": 16,
+        "medianMs": 7,
+        "p95Ms": 7.1,
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    }
+  ],
+  "errors": []
+}

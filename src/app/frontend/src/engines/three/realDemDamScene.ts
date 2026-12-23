@@ -13,13 +13,17 @@ import type { DamPart } from './virtualDamParts'
 export interface RealDemGateSpec {
   readonly index: number
   readonly id: string
-  readonly nodeName: string
+  readonly nodeName?: string
+  readonly chuteMeshNodeName?: string
   readonly name: string
-  readonly kind?: 'tunnel-jet' | 'spillway-chute'
+  readonly kind?: 'tunnel-jet' | 'spillway-chute' | 'chute-and-jet'
   readonly portalBlender: readonly [number, number, number]
+  readonly chuteKneeBlender?: readonly [number, number, number]
   readonly chuteEndBlender?: readonly [number, number, number]
+  readonly chuteLipSpread?: number
   readonly jetDirBlender: readonly [number, number, number]
   readonly jetSpeedMps: number
+  readonly landingY?: number
   readonly openingWidthM: number
   readonly openingHeightM: number
   readonly maxLiftM: number
@@ -38,15 +42,108 @@ export interface RealDemCollisionEnvelope {
   readonly floorY: number
 }
 
+export interface RealDemProceduralUpstreamWater {
+  readonly kind: 'rect' | 'arch-clipped'
+  readonly width: number
+  readonly length: number
+  readonly centerX: number
+  readonly centerZ: number
+  readonly archClip?:
+    | {
+        readonly mode: 'parabola'
+        readonly halfSpanX: number
+        readonly crownOffsetZ: number
+        readonly baseZ: number
+      }
+    | {
+        readonly mode: 'circle'
+        readonly radius: number
+        readonly maxX: number
+        readonly zOffset: number
+        readonly blendOutStartX?: number
+        readonly blendOutSpanX?: number
+        readonly outerZ?: number
+        readonly extraClearanceZ?: number
+        readonly leftExtraClearanceX?: number
+        readonly leftExtraClearanceZ?: number
+      }
+}
+
+export interface RealDemProceduralDownstreamWater {
+  readonly kind: 'rect' | 'ribbon'
+  readonly width?: number
+  readonly length?: number
+  readonly centerX?: number
+  readonly centerZ?: number
+  readonly elevationY?: number
+  readonly centerlineXZ?: readonly (readonly [number, number])[]
+  readonly halfWidthStartM?: number
+  readonly halfWidthEndM?: number
+  readonly widthWaveAmpM?: number
+  readonly yStartM?: number
+  readonly yEndM?: number
+  readonly coveZone?: {
+    readonly minZ: number
+    readonly maxZ: number
+    readonly extraHalfWidthM: number
+    readonly centerShiftX: number
+  }
+  readonly plungePool?: {
+    readonly kind: 'rect' | 'curved-transition'
+    readonly width?: number
+    readonly length?: number
+    readonly centerX?: number
+    readonly centerZ?: number
+    readonly elevationY: number
+    readonly zStart?: number
+    readonly zEnd?: number
+    readonly xStart?: number
+    readonly xEnd?: number
+    readonly halfWidthBase?: number
+    readonly halfWidthBulge?: number
+  }
+}
+
 export interface RealDemWaterConfig {
+  readonly upstreamNodeName?: string
+  readonly downstreamNodeName?: string
   readonly depthScaleM?: number
   readonly plungeZoneThree?: { readonly cx: number; readonly cz: number; readonly rx: number; readonly rz: number }
+  readonly secondaryPlungeZoneThree?: { readonly cx: number; readonly cz: number; readonly rx: number; readonly rz: number }
   readonly tailraceZoneThree?: { readonly cx: number; readonly cz: number; readonly rx: number; readonly rz: number }
   readonly shallowColor?: readonly [number, number, number]
   readonly deepColor?: readonly [number, number, number]
   readonly riverBaseDark?: readonly [number, number, number]
   readonly riverBaseLight?: readonly [number, number, number]
   readonly wetRimAlwaysOnShore?: boolean
+  readonly proceduralUpstream?: RealDemProceduralUpstreamWater
+  readonly proceduralDownstream?: RealDemProceduralDownstreamWater
+}
+
+export interface RealDemTerrainConfig {
+  readonly nodeNames?: readonly string[]
+  readonly shaderMode?:
+    | 'v3-splat'
+    | 'embedded-pbr'
+    | 'triplanar-liujiaxia'
+    | 'triplanar-gongboxia'
+    | 'triplanar-granite'
+    | 'triplanar-kanbula'
+  readonly useGrassLayer?: boolean
+  readonly normalRepeat?: number
+  readonly normalScale?: number
+  readonly wetPoolY?: number
+  readonly wetTailY?: number
+  readonly weatheredConcreteMaterials?: readonly string[]
+  readonly rockfillMaterials?: readonly string[]
+  readonly alphaCutoutNodes?: readonly string[]
+  readonly nodeNormalScale?: Readonly<Record<string, number>>
+}
+
+export interface RealDemGateToggleNodes {
+  readonly hideWhenOpen?: readonly string[]
+  readonly showWhenOpen?: readonly string[]
+  readonly alwaysHide?: readonly string[]
 }
 
 export interface RealDemTerrainVisualConfig {
@@ -67,7 +164,7 @@ export interface RealDemMeta {
   readonly siteName?: string
   readonly modelUrl: string
   readonly waterDataUrl: string
-  readonly geoSplatUrl: string
+  readonly geoSplatUrl?: string
   readonly foliageBinUrl?: string
   readonly assetVersions?: {
     readonly model?: string
@@ -91,6 +188,8 @@ export interface RealDemMeta {
     readonly presets?: Partial<Record<DamCamera, RealDemCameraPreset>>
     readonly partViews?: Readonly<Record<string, RealDemCameraPreset>>
   }
+  readonly terrainConfig?: RealDemTerrainConfig
+  readonly gateToggleNodes?: RealDemGateToggleNodes
   readonly waterConfig?: RealDemWaterConfig
   readonly terrainVisual?: RealDemTerrainVisualConfig
   readonly collisionEnvelopes?: readonly RealDemCollisionEnvelope[]
@@ -548,6 +647,583 @@ function enhanceTerrainMaterialV3(
   material.needsUpdate = true
 }
 
+function enhanceTerrainEmbeddedPbr(material: THREE.MeshStandardMaterial, cfg: RealDemTerrainConfig) {
+  if (material.normalMap && cfg.normalRepeat) {
+    material.normalMap.repeat.set(cfg.normalRepeat, cfg.normalRepeat)
+    material.normalMap.wrapS = material.normalMap.wrapT = THREE.RepeatWrapping
+    material.normalMap.anisotropy = 8
+    material.normalMap.needsUpdate = true
+  }
+  if (cfg.normalScale !== undefined) {
+    material.normalScale.set(cfg.normalScale, cfg.normalScale)
+  }
+  const wetPool = cfg.wetPoolY
+  const wetTail = cfg.wetTailY
+  if (wetPool === undefined && wetTail === undefined) {
+    material.needsUpdate = true
+    return
+  }
+  material.customProgramCacheKey = () => `embedded_pbr_wet_${wetPool ?? 0}_${wetTail ?? 0}`
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uWetPoolY = { value: wetPool ?? -9999 }
+    shader.uniforms.uWetTailY = { value: wetTail ?? -9999 }
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vEmbWPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEmbWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vEmbWPos;\nuniform float uWetPoolY;\nuniform float uWetTailY;')
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        float embWetUp = step(0.0, vEmbWPos.z) * (1.0 - smoothstep(0.0, 3.8, abs(vEmbWPos.y - uWetPoolY)));
+        float embWetDn = step(vEmbWPos.z, -20.0) * (1.0 - smoothstep(0.0, 4.5, max(0.0, vEmbWPos.y - uWetTailY)));
+        float embWet = clamp(max(embWetUp, embWetDn), 0.0, 1.0);
+        diffuseColor.rgb *= (1.0 - 0.34 * embWet);`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        float embWetUpR = step(0.0, vEmbWPos.z) * (1.0 - smoothstep(0.0, 3.8, abs(vEmbWPos.y - uWetPoolY)));
+        float embWetDnR = step(vEmbWPos.z, -20.0) * (1.0 - smoothstep(0.0, 4.5, max(0.0, vEmbWPos.y - uWetTailY)));
+        roughnessFactor = mix(roughnessFactor, 0.28, clamp(max(embWetUpR, embWetDnR), 0.0, 1.0) * 0.72);`,
+      )
+  }
+  material.needsUpdate = true
+}
+
+function enhanceTerrainLiujiaxia(
+  material: THREE.MeshStandardMaterial,
+  pbr: TerrainPbrPack,
+  cfg: RealDemTerrainConfig,
+) {
+  if (material.normalMap && cfg.normalRepeat) {
+    material.normalMap.repeat.set(cfg.normalRepeat, cfg.normalRepeat)
+    material.normalMap.wrapS = material.normalMap.wrapT = THREE.RepeatWrapping
+    material.normalMap.anisotropy = 8
+    material.normalMap.needsUpdate = true
+  }
+  if (cfg.normalScale !== undefined) {
+    material.normalScale.set(cfg.normalScale, cfg.normalScale)
+  }
+  const wetPool = cfg.wetPoolY ?? 110.5
+  material.customProgramCacheKey = () => 'triplanar_liujiaxia_v2'
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uPbrReady = pbr.ready
+    shader.uniforms.uCliffTex = { value: pbr.cliffDiff }
+    shader.uniforms.uCliffNor = { value: pbr.cliffNor }
+    shader.uniforms.uWetPoolY = { value: wetPool }
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTriWorldPos;\nvarying vec3 vTriWorldNormal;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvTriWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvTriWorldNormal = normalize(mat3(modelMatrix) * objectNormal);',
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uPbrReady;
+        uniform sampler2D uCliffTex;
+        uniform sampler2D uCliffNor;
+        uniform float uWetPoolY;
+        varying vec3 vTriWorldPos;
+        varying vec3 vTriWorldNormal;
+        vec3 _ljxSampleTri(sampler2D tex, vec3 wp, vec3 w, vec2 sc) {
+          vec3 tx = texture2D(tex, vec2(wp.z * sc.x, wp.y * sc.y)).rgb;
+          vec3 ty = texture2D(tex, wp.xz * sc.x).rgb;
+          vec3 tz = texture2D(tex, vec2(wp.x * sc.x, wp.y * sc.y)).rgb;
+          return pow(max(tx * w.x + ty * w.y + tz * w.z, vec3(0.001)), vec3(0.45));
+        }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        if (uPbrReady > 0.5) {
+          vec3 _wnRaw = normalize(vTriWorldNormal);
+          vec3 _wn = abs(_wnRaw);
+          float _steep = smoothstep(0.14, 0.48, 1.0 - _wn.y);
+          vec3 _w = pow(_wn, vec3(5.0));
+          _w /= max(_w.x + _w.y + _w.z, 0.0001);
+          vec3 _macro = _ljxSampleTri(uCliffTex, vTriWorldPos, _w, vec2(0.032, 0.056));
+          vec3 _micro = _ljxSampleTri(uCliffTex, vTriWorldPos + vec3(17.3, 9.1, 23.7), _w, vec2(0.165, 0.185));
+          float _mLum = dot(_macro, vec3(0.299, 0.587, 0.114));
+          float _fLum = dot(_micro, vec3(0.299, 0.587, 0.114));
+          float _rockVal = clamp(_mLum * 0.62 + _fLum * 0.54 - 0.14, 0.08, 0.96);
+          float _bedWave = sin(vTriWorldPos.y * 0.34 + _mLum * 4.8 + sin(vTriWorldPos.z * 0.015) * 2.2);
+          float _strata = 0.84 + 0.24 * _bedWave;
+          float _crevice = smoothstep(0.16, 0.42, _fLum);
+          vec3 _schist = vec3(0.165, 0.138, 0.112) * (0.44 + 1.18 * _rockVal) * _strata;
+          vec3 _danxia = vec3(0.325, 0.155, 0.092) * (0.46 + 1.14 * _rockVal) * _strata;
+          float _danxiaW = smoothstep(42.0, 92.0, vTriWorldPos.y + (_mLum - 0.5) * 20.0);
+          vec3 _cliffRock = mix(_schist, _danxia, _danxiaW * 0.74) * (0.68 + 0.32 * _crevice);
+          vec3 _s2Tint = mix(vec3(1.0), clamp(diffuseColor.rgb / max(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), 0.08), 0.75, 1.28), 0.24);
+          diffuseColor.rgb = mix(diffuseColor.rgb * (0.78 + 0.44 * _fLum), _cliffRock * _s2Tint, _steep * 0.92);
+        }
+        float _dnRiver = smoothstep(-35.0, -65.0, vTriWorldPos.z);
+        float _wetLine = smoothstep(7.2, 0.6, vTriWorldPos.y) * _dnRiver;
+        float _wetPool = smoothstep(uWetPoolY + 3.0, uWetPoolY - 2.0, vTriWorldPos.y) * smoothstep(-5.0, 25.0, vTriWorldPos.z);
+        diffuseColor.rgb *= (1.0 - 0.46 * max(_wetLine, _wetPool));`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        float _dnR2 = smoothstep(-35.0, -65.0, vTriWorldPos.z);
+        float _wetR = max(smoothstep(6.5, 0.6, vTriWorldPos.y) * _dnR2, smoothstep(uWetPoolY + 2.5, uWetPoolY - 2.0, vTriWorldPos.y) * smoothstep(-5.0, 25.0, vTriWorldPos.z));
+        roughnessFactor = mix(clamp(roughnessFactor, 0.84, 0.96), 0.34, _wetR * 0.80);`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        if (uPbrReady > 0.5) {
+          vec3 _nRaw = normalize(vTriWorldNormal);
+          vec3 _nAbs = abs(_nRaw);
+          float _nSteep = smoothstep(0.14, 0.48, 1.0 - _nAbs.y);
+          vec3 _nw = pow(_nAbs, vec3(5.0));
+          _nw /= max(_nw.x + _nw.y + _nw.z, 0.0001);
+          vec2 _nx = (texture2D(uCliffNor, vec2(vTriWorldPos.z * 0.032, vTriWorldPos.y * 0.056)).xy * 2.0 - 1.0) * 0.65
+                   + (texture2D(uCliffNor, vec2(vTriWorldPos.z * 0.165, vTriWorldPos.y * 0.185) + 0.37).xy * 2.0 - 1.0) * 0.55;
+          vec2 _ny = (texture2D(uCliffNor, vTriWorldPos.xz * 0.032).xy * 2.0 - 1.0) * 0.65
+                   + (texture2D(uCliffNor, vTriWorldPos.xz * 0.165 + 0.37).xy * 2.0 - 1.0) * 0.55;
+          vec2 _nz = (texture2D(uCliffNor, vec2(vTriWorldPos.x * 0.032, vTriWorldPos.y * 0.056)).xy * 2.0 - 1.0) * 0.65
+                   + (texture2D(uCliffNor, vec2(vTriWorldPos.x * 0.165, vTriWorldPos.y * 0.185) + 0.37).xy * 2.0 - 1.0) * 0.55;
+          vec3 _pX = vec3(0.0, _nx.y, _nx.x * sign(_nRaw.x));
+          vec3 _pY = vec3(_ny.x, 0.0, _ny.y * sign(_nRaw.y));
+          vec3 _pZ = vec3(_nz.x * sign(_nRaw.z), _nz.y, 0.0);
+          vec3 _worldDelta = (_pX * _nw.x + _pY * _nw.y + _pZ * _nw.z) * (0.28 + 0.62 * _nSteep);
+          normal = normalize(normal + (viewMatrix * vec4(_worldDelta, 0.0)).xyz);
+        }`,
+      )
+  }
+  material.needsUpdate = true
+}
+
+function enhanceTerrainGongboxia(
+  material: THREE.MeshStandardMaterial,
+  rockDiffTex: THREE.Texture,
+  gravelDiffTex: THREE.Texture,
+  cfg: RealDemTerrainConfig,
+) {
+  const wetPool = cfg.wetPoolY ?? 105.0
+  const wetTail = cfg.wetTailY ?? 5.8
+  material.customProgramCacheKey = () => 'triplanar_gongboxia_v4'
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uRockDetail = { value: rockDiffTex }
+    shader.uniforms.uGravelDetail = { value: gravelDiffTex }
+    shader.uniforms.uWetPoolY = { value: wetPool }
+    shader.uniforms.uWetTailY = { value: wetTail }
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTerrWPos;\nvarying vec3 vTerrWNorm;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvTerrWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvTerrWNorm = normalize(mat3(modelMatrix) * normal);',
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform sampler2D uRockDetail;
+        uniform sampler2D uGravelDetail;
+        uniform float uWetPoolY;
+        uniform float uWetTailY;
+        varying vec3 vTerrWPos;
+        varying vec3 vTerrWNorm;
+        vec3 _gbxSampleTri(sampler2D tex, vec3 p, vec3 n, float scale) {
+          vec3 a = abs(n) + vec3(0.001);
+          vec3 w = a * a * a;
+          w /= (w.x + w.y + w.z);
+          return texture2D(tex, p.zy * scale).rgb * w.x + texture2D(tex, p.xz * scale).rgb * w.y + texture2D(tex, p.xy * scale).rgb * w.z;
+        }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        vec3 wn = normalize(vTerrWNorm);
+        float cliffMask = smoothstep(0.14, 0.44, clamp(1.0 - wn.y, 0.0, 1.0));
+        vec3 rockCol = mix(_gbxSampleTri(uRockDetail, vTerrWPos, wn, 0.038), _gbxSampleTri(uRockDetail, vTerrWPos + vec3(19.3, 7.1, 11.7), wn, 0.012), 0.42);
+        vec3 screeCol = mix(_gbxSampleTri(uGravelDetail, vTerrWPos, wn, 0.048), _gbxSampleTri(uGravelDetail, vTerrWPos, wn, 0.015), 0.40);
+        float strata = 0.88 + 0.22 * sin(vTerrWPos.y * 0.40 + sin(vTerrWPos.x * 0.015 + vTerrWPos.z * 0.013) * 2.2);
+        vec3 detailTex = mix(screeCol, rockCol, cliffMask) * strata;
+        float camDist = length(cameraPosition - vTerrWPos);
+        float detailWeight = mix(0.72, 0.36, smoothstep(140.0, 1500.0, camDist));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.56 + detailTex * 1.32), min(detailWeight * 1.15, 0.88));
+        float wetUp = smoothstep(uWetPoolY + 3.2, uWetPoolY - 0.2, vTerrWPos.y) * smoothstep(uWetPoolY - 4.5, uWetPoolY - 0.8, vTerrWPos.y);
+        float wetDn = smoothstep(uWetTailY + 3.0, uWetTailY - 0.4, vTerrWPos.y) * smoothstep(uWetTailY - 4.3, uWetTailY - 0.8, vTerrWPos.y);
+        diffuseColor.rgb *= (1.0 - 0.40 * clamp(wetUp + wetDn, 0.0, 1.0));`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        {
+          vec3 wnB = normalize(vTerrWNorm);
+          float slpB = smoothstep(0.10, 0.42, clamp(1.0 - wnB.y, 0.0, 1.0));
+          float eps = 0.65;
+          float h0 = _gbxSampleTri(uRockDetail, vTerrWPos, wnB, 0.042).r;
+          float hx = _gbxSampleTri(uRockDetail, vTerrWPos + vec3(eps, 0.0, 0.0), wnB, 0.042).r;
+          float hy = _gbxSampleTri(uRockDetail, vTerrWPos + vec3(0.0, eps, 0.0), wnB, 0.042).r;
+          float hz = _gbxSampleTri(uRockDetail, vTerrWPos + vec3(0.0, 0.0, eps), wnB, 0.042).r;
+          float stGradY = cos(vTerrWPos.y * 0.42 + sin(vTerrWPos.x * 0.015 + vTerrWPos.z * 0.013) * 2.2) * 0.18;
+          vec3 worldBump = vec3(h0 - hx, (h0 - hy) + stGradY, h0 - hz) * mix(0.65, 1.45, slpB);
+          normal = normalize(normal + (viewMatrix * vec4(worldBump, 0.0)).xyz * 0.52);
+        }`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        float wetUpR = smoothstep(uWetPoolY + 3.0, uWetPoolY - 0.2, vTerrWPos.y) * smoothstep(uWetPoolY - 4.5, uWetPoolY - 0.8, vTerrWPos.y);
+        float wetDnR = smoothstep(uWetTailY + 2.8, uWetTailY - 0.4, vTerrWPos.y) * smoothstep(uWetTailY - 4.3, uWetTailY - 0.8, vTerrWPos.y);
+        roughnessFactor = mix(clamp(roughnessFactor * 1.05, 0.78, 0.97), 0.22, clamp(wetUpR + wetDnR, 0.0, 1.0));`,
+      )
+  }
+  material.needsUpdate = true
+}
+
+function enhanceTerrainGranite(
+  material: THREE.MeshStandardMaterial,
+  pbr: TerrainPbrPack,
+  cfg: RealDemTerrainConfig,
+) {
+  const useGrass = Boolean(cfg.useGrassLayer)
+  const wetPool = cfg.wetPoolY ?? 204.0
+  const wetTail = cfg.wetTailY ?? 6.0
+  material.roughness = 0.92
+  material.metalness = 0.0
+  material.customProgramCacheKey = () => `triplanar_granite_${useGrass ? 'grass' : 'rock'}_${wetPool}`
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uPbrReady = pbr.ready
+    shader.uniforms.uRockAlb = { value: pbr.cliffDiff }
+    shader.uniforms.uRockNor = { value: pbr.cliffNor }
+    shader.uniforms.uRockArh = { value: pbr.cliffArh }
+    shader.uniforms.uScreeAlb = { value: pbr.screeDiff }
+    shader.uniforms.uScreeNor = { value: pbr.screeNor }
+    shader.uniforms.uGrassAlb = { value: pbr.grassDiff }
+    shader.uniforms.uGrassNor = { value: pbr.grassNor }
+    shader.uniforms.uUseGrass = { value: useGrass ? 1.0 : 0.0 }
+    shader.uniforms.uWetPoolY = { value: wetPool }
+    shader.uniforms.uWetTailY = { value: wetTail }
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGrWPos;\nvarying vec3 vGrWNor;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvGrWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvGrWNor = normalize(mat3(modelMatrix) * objectNormal);',
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uPbrReady;
+        uniform sampler2D uRockAlb, uRockNor, uRockArh, uScreeAlb, uScreeNor, uGrassAlb, uGrassNor;
+        uniform float uUseGrass, uWetPoolY, uWetTailY;
+        varying vec3 vGrWPos;
+        varying vec3 vGrWNor;
+        float _grH31(vec3 p) { p = fract(p * vec3(443.897, 441.423, 437.195)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
+        float _grV3n(vec3 p) {
+          vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(_grH31(i), _grH31(i+vec3(1,0,0)), f.x), mix(_grH31(i+vec3(0,1,0)), _grH31(i+vec3(1,1,0)), f.x), f.y),
+            mix(mix(_grH31(i+vec3(0,0,1)), _grH31(i+vec3(1,0,1)), f.x), mix(_grH31(i+vec3(0,1,1)), _grH31(i+vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+        float _grRidged(vec3 p) {
+          float s = 0.0, a = 0.55;
+          for (int i = 0; i < 2; i++) { float n = 1.0 - abs(_grV3n(p) * 2.0 - 1.0); s += n * n * a; p = p * 2.13 + vec3(13.7, 7.1, 19.3); a *= 0.48; }
+          return s;
+        }
+        vec3 _grTriAlb(sampler2D t, vec3 p, vec3 w, float sc) {
+          vec3 raw = texture2D(t, p.zy * sc).rgb * w.x + texture2D(t, p.xz * sc).rgb * w.y + texture2D(t, p.xy * sc).rgb * w.z;
+          return pow(max(raw, vec3(0.001)), vec3(0.45));
+        }
+        vec3 _grTriLin(sampler2D t, vec3 p, vec3 w, float sc) {
+          return texture2D(t, p.zy * sc).rgb * w.x + texture2D(t, p.xz * sc).rgb * w.y + texture2D(t, p.xy * sc).rgb * w.z;
+        }
+        vec3 _grTriNor(sampler2D t, vec3 p, vec3 w, float sc, vec2 off) {
+          vec3 nx = texture2D(t, p.zy * sc + off).xyz * 2.0 - 1.0;
+          vec3 ny = texture2D(t, p.xz * sc + off).xyz * 2.0 - 1.0;
+          vec3 nz = texture2D(t, p.xy * sc + off).xyz * 2.0 - 1.0;
+          return vec3(0.0, nx.y, nx.x) * w.x + vec3(ny.x, 0.0, ny.y) * w.y + vec3(nz.x, nz.y, 0.0) * w.z;
+        }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        float grCrack = _grRidged(vGrWPos * vec3(0.036, 0.060, 0.036));
+        if (uPbrReady > 0.5) {
+          vec3 wn = abs(normalize(vGrWNor));
+          vec3 tw = pow(wn, vec3(5.0));
+          tw /= max(tw.x + tw.y + tw.z, 1e-4);
+          float slopeAmt = 1.0 - wn.y;
+          float cliffW = smoothstep(0.32, 0.70, slopeAmt);
+          vec3 cliffCol = _grTriAlb(uRockAlb, vGrWPos, tw, 0.0085) * 0.45
+                        + _grTriAlb(uRockAlb, vGrWPos + vec3(37.0, 19.0, 53.0), tw, 0.028) * 0.35
+                        + _grTriAlb(uRockAlb, vGrWPos + vec3(11.0, 61.0, 23.0), tw, 0.095) * 0.20;
+          vec3 screeCol = mix(_grTriAlb(uScreeAlb, vGrWPos, tw, 0.012), _grTriAlb(uScreeAlb, vGrWPos + vec3(29.0, 13.0, 41.0), tw, 0.048), 0.45);
+          vec3 rockTex;
+          if (uUseGrass > 0.5) {
+            float screeW = smoothstep(0.14, 0.42, slopeAmt);
+            vec3 grassCol = mix(_grTriAlb(uGrassAlb, vGrWPos, tw, 0.011), _grTriAlb(uGrassAlb, vGrWPos + vec3(19.0, 7.0, 31.0), tw, 0.042), 0.42);
+            vec3 texRaw = mix(mix(grassCol, screeCol, screeW), cliffCol, cliffW);
+            float tLum = dot(texRaw, vec3(0.299, 0.587, 0.114));
+            rockTex = mix(vec3(tLum), texRaw, 0.45);
+          } else {
+            rockTex = mix(screeCol, cliffCol, cliffW);
+          }
+          float fineGrit = _grV3n(vGrWPos * 0.20);
+          float strata = 0.85 + 0.21 * sin(vGrWPos.y * 0.14 + vGrWPos.x * 0.025 + grCrack * 4.2);
+          vec3 ratio = clamp(rockTex / 0.48, 0.42, 1.72);
+          float cav = _grTriLin(uRockArh, vGrWPos, tw, 0.024).r;
+          vec3 cliffCool = mix(vec3(1.0), vec3(0.92, 0.95, 0.99), cliffW * (1.0 - uUseGrass) * 0.65);
+          diffuseColor.rgb *= ratio * strata * mix(0.68, 1.18, grCrack) * mix(0.86, 1.12, fineGrit) * mix(0.68, 1.08, cav) * cliffCool;
+        }
+        float grUpWet = step(0.0, vGrWPos.z) * (1.0 - smoothstep(uWetPoolY - 0.2, uWetPoolY + 3.8, vGrWPos.y)) * smoothstep(uWetPoolY - 8.0, uWetPoolY - 3.0, vGrWPos.y);
+        float grDnWet = step(vGrWPos.z, 0.0) * (1.0 - smoothstep(uWetTailY - 1.5, uWetTailY + 5.5, vGrWPos.y));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.52, clamp(max(grUpWet, grDnWet), 0.0, 1.0));`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        if (uPbrReady > 0.5) {
+          vec3 wn_n = normalize(vGrWNor);
+          vec3 tw_n = pow(abs(wn_n), vec3(5.0));
+          tw_n /= max(tw_n.x + tw_n.y + tw_n.z, 1e-4);
+          float cliffW_n = smoothstep(0.30, 0.70, 1.0 - abs(wn_n.y));
+          vec3 p1 = _grTriNor(uRockNor, vGrWPos, tw_n, 0.0085, vec2(0.0));
+          vec3 p2 = _grTriNor(uRockNor, vGrWPos, tw_n, 0.028, vec2(0.31, 0.73));
+          vec3 ps = _grTriNor(uScreeNor, vGrWPos, tw_n, 0.032, vec2(0.41, 0.23));
+          vec3 pg = uUseGrass > 0.5 ? _grTriNor(uGrassNor, vGrWPos, tw_n, 0.028, vec2(0.17, 0.59)) : p2;
+          vec3 wPert = mix(mix(ps * 0.75 + p2 * 0.55, pg * 0.65 + ps * 0.65, uUseGrass), p1 * 0.70 + p2 * 0.95, cliffW_n);
+          vec3 dH = dFdx(grCrack) * normalize(dFdx(vGrWPos) + 1e-5) + dFdy(grCrack) * normalize(dFdy(vGrWPos) + 1e-5);
+          vec3 wNew = normalize(wn_n + wPert * 1.45 - dH * 1.15);
+          normal = normalize(mat3(viewMatrix) * wNew);
+        }`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        if (uPbrReady > 0.5) {
+          vec3 wn_r = abs(normalize(vGrWNor));
+          vec3 tw_r = pow(wn_r, vec3(4.0));
+          tw_r /= max(tw_r.x + tw_r.y + tw_r.z, 1e-4);
+          float rghTex = _grTriLin(uRockArh, vGrWPos, tw_r, 0.032).g;
+          roughnessFactor = mix(0.84, 0.98, rghTex);
+        }
+        float grUpW = step(0.0, vGrWPos.z) * (1.0 - smoothstep(uWetPoolY - 0.2, uWetPoolY + 3.5, vGrWPos.y));
+        float grDnW = step(vGrWPos.z, 0.0) * (1.0 - smoothstep(uWetTailY - 1.5, uWetTailY + 5.0, vGrWPos.y));
+        roughnessFactor = mix(roughnessFactor, 0.30, clamp(max(grUpW, grDnW), 0.0, 1.0));`,
+      )
+  }
+  material.needsUpdate = true
+}
+
+function enhanceTerrainKanbula(
+  material: THREE.MeshStandardMaterial,
+  pbr: TerrainPbrPack,
+  cfg: RealDemTerrainConfig,
+) {
+  const wetPool = cfg.wetPoolY ?? 130.0
+  const wetTail = cfg.wetTailY ?? 10.0
+  material.roughness = 0.94
+  material.metalness = 0.0
+  material.customProgramCacheKey = () => `triplanar_kanbula_${wetPool}`
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uPbrReady = pbr.ready
+    shader.uniforms.uRockAlb = { value: pbr.cliffDiff }
+    shader.uniforms.uRockNor = { value: pbr.cliffNor }
+    shader.uniforms.uRockArh = { value: pbr.cliffArh }
+    shader.uniforms.uScreeAlb = { value: pbr.screeDiff }
+    shader.uniforms.uScreeNor = { value: pbr.screeNor }
+    shader.uniforms.uWetPoolY = { value: wetPool }
+    shader.uniforms.uWetTailY = { value: wetTail }
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKbPos;\nvarying vec3 vKbNrm;')
+      .replace(
+        '#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvKbPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvKbNrm = normalize(mat3(modelMatrix) * objectNormal);',
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uPbrReady;
+        uniform sampler2D uRockAlb, uRockNor, uRockArh, uScreeAlb, uScreeNor;
+        uniform float uWetPoolY, uWetTailY;
+        varying vec3 vKbPos;
+        varying vec3 vKbNrm;
+        float _kbH21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float _kbNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(_kbH21(i), _kbH21(i+vec2(1,0)), f.x), mix(_kbH21(i+vec2(0,1)), _kbH21(i+vec2(1,1)), f.x), f.y); }
+        float _kbRidged2(vec2 p){ float a = 1.0 - abs(_kbNoise(p)*2.0 - 1.0); float b = 1.0 - abs(_kbNoise(p*2.17 + vec2(7.3, 3.1))*2.0 - 1.0); return a*0.65 + b*0.35; }
+        vec3 _kbTriAlb(sampler2D t, vec3 wp, vec3 wn, float sc){
+          vec3 w = pow(abs(wn), vec3(4.0)); w /= (w.x + w.y + w.z + 1e-5);
+          vec3 raw = texture2D(t, wp.zy*sc).rgb*w.x + texture2D(t, wp.xz*sc).rgb*w.y + texture2D(t, wp.xy*sc).rgb*w.z;
+          return pow(max(raw, vec3(0.001)), vec3(0.45));
+        }
+        vec3 _kbTriLin(sampler2D t, vec3 wp, vec3 wn, float sc){
+          vec3 w = pow(abs(wn), vec3(4.0)); w /= (w.x + w.y + w.z + 1e-5);
+          return texture2D(t, wp.zy*sc).rgb*w.x + texture2D(t, wp.xz*sc).rgb*w.y + texture2D(t, wp.xy*sc).rgb*w.z;
+        }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        vec3 kbWn = normalize(vKbNrm);
+        float kbCliffW = smoothstep(0.14, 0.42, 1.0 - clamp(kbWn.y, 0.0, 1.0));
+        float kbStrata = sin(vKbPos.y * 0.34 + _kbNoise(vKbPos.xz * 0.018) * 4.5) * 0.5 + 0.5;
+        float kbRidge = _kbRidged2(vKbPos.xz * 0.026 + vec2(vKbPos.y * 0.032, -vKbPos.y * 0.014));
+        if (uPbrReady > 0.5) {
+          vec3 rockFine = _kbTriAlb(uRockAlb, vKbPos, kbWn, 0.095);
+          vec3 rockMid = _kbTriAlb(uRockAlb, vKbPos, kbWn, 0.024);
+          vec3 pRotA = vec3(vKbPos.x*0.80 - vKbPos.z*0.60, vKbPos.y, vKbPos.x*0.60 + vKbPos.z*0.80);
+          vec3 screeLo = mix(_kbTriAlb(uScreeAlb, vKbPos, kbWn, 0.042), _kbTriAlb(uScreeAlb, pRotA + vec3(19.0, 7.0, 31.0), kbWn, 0.019), 0.50);
+          vec3 detailAlb = mix(screeLo * 0.62 + rockFine * 0.38, rockFine * 0.52 + rockMid * 0.48, kbCliffW);
+          float cragShade = mix(0.64, 1.26, kbRidge) * mix(0.84, 1.14, kbStrata);
+          diffuseColor.rgb = mix(diffuseColor.rgb, pow(max(diffuseColor.rgb, vec3(0.02)), vec3(0.80)) * vec3(1.08, 1.04, 0.98), 0.50);
+          float detLuma = dot(detailAlb, vec3(0.299, 0.587, 0.114));
+          float microMod = mix(0.58, 1.36, clamp((detLuma - 0.14) * 1.95, 0.0, 1.0));
+          vec3 rockTint = mix(vec3(0.50, 0.47, 0.43), vec3(0.62, 0.40, 0.31), smoothstep(145.0, 320.0, vKbPos.y));
+          diffuseColor.rgb = mix(diffuseColor.rgb, rockTint * microMod, 0.24 * kbCliffW);
+          diffuseColor.rgb *= mix(1.0, microMod * cragShade, 0.72 + 0.20 * kbCliffW);
+        }
+        float kbWetUp = 1.0 - smoothstep(0.0, 4.5, abs(vKbPos.y - uWetPoolY));
+        float kbWetDn = step(vKbPos.z, 0.0) * (1.0 - smoothstep(0.0, 4.0, abs(vKbPos.y - uWetTailY)));
+        diffuseColor.rgb *= mix(1.0, 0.66, max(kbWetUp * step(0.0, vKbPos.z), kbWetDn));`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        if (uPbrReady > 0.5) {
+          vec3 arh = _kbTriLin(uRockArh, vKbPos, normalize(vKbNrm), 0.035);
+          roughnessFactor = clamp(0.86 + (arh.g - 0.5) * 0.22, 0.80, 0.98);
+        }`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        if (uPbrReady > 0.5) {
+          vec3 wn2 = normalize(vKbNrm);
+          float cW = smoothstep(0.14, 0.42, 1.0 - clamp(wn2.y, 0.0, 1.0));
+          vec3 nRF = _kbTriLin(uRockNor, vKbPos, wn2, 0.095) * 2.0 - 1.0;
+          vec3 nRM = _kbTriLin(uRockNor, vKbPos, wn2, 0.026) * 2.0 - 1.0;
+          vec3 pRot = vec3(vKbPos.x*0.80 - vKbPos.z*0.60, vKbPos.y, vKbPos.x*0.60 + vKbPos.z*0.80);
+          vec3 nSc = mix(_kbTriLin(uScreeNor, vKbPos, wn2, 0.042), _kbTriLin(uScreeNor, pRot + vec3(19.0, 7.0, 31.0), wn2, 0.019), 0.50) * 2.0 - 1.0;
+          vec3 nMix = mix(nSc * 0.75 + nRF * 0.45, nRF * 0.95 + nRM * 0.85, cW);
+          float hBump = kbRidge * 0.60 + kbStrata * 0.40;
+          vec3 dBump = vec3(dFdx(hBump), dFdy(hBump), 0.0) * (2.4 + 3.6 * cW);
+          normal = normalize(normal + vec3(nMix.x * 0.68 - dBump.x, nMix.y * 0.68 - dBump.y, 0.0));
+        }`,
+      )
+  }
+  material.needsUpdate = true
+}
+
+function enhanceWeatheredConcrete(material: THREE.MeshStandardMaterial, poolY: number, tailY: number) {
+  material.roughness = 0.88
+  material.metalness = 0.0
+  material.customProgramCacheKey = () => `weathered_conc_${poolY}_${tailY}`
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uPoolY = { value: poolY }
+    shader.uniforms.uTailY = { value: tailY }
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCWPos;\nvarying vec3 vCWNor;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvCWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvCWNor = normalize(mat3(modelMatrix) * objectNormal);',
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uPoolY, uTailY;
+        varying vec3 vCWPos, vCWNor;
+        float _ch21(vec2 p) { p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.5); return fract(p.x * p.y); }
+        float _cvn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(_ch21(i), _ch21(i+vec2(1,0)), u.x), mix(_ch21(i+vec2(0,1)), _ch21(i+vec2(1,1)), u.x), u.y); }
+        float _cfbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += _cvn(p) * a; p *= 2.07; a *= 0.5; } return v; }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        vec2 cUV = vec2(vCWPos.x + vCWPos.z * 0.7, vCWPos.y);
+        float macroAge = _cfbm(cUV * 0.032);
+        float microGrit = _cfbm(cUV * 0.35);
+        float streak = _cfbm(vec2((vCWPos.x + vCWPos.z) * 0.24, vCWPos.y * 0.025));
+        float horizSeam = 1.0 - 0.10 * smoothstep(0.93, 1.0, abs(sin(vCWPos.y * 0.785)));
+        float upFace = clamp(vCWNor.y, 0.0, 1.0);
+        diffuseColor.rgb *= mix(0.78, 1.08, macroAge) * mix(0.84, 1.06, streak) * mix(0.92, 1.08, microGrit) * horizSeam;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.96, 0.92, 0.84), upFace * 0.30);
+        float toeWet = (1.0 - smoothstep(uTailY + 2.0, uTailY + 34.0, vCWPos.y)) * step(vCWPos.z, 2.0);
+        float poolBand = 1.0 - smoothstep(0.0, 5.0, abs(vCWPos.y - uPoolY));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.62, max(toeWet * 0.68, poolBand * 0.45));`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        float rNoise = _cfbm(vec2(vCWPos.x + vCWPos.z, vCWPos.y) * 0.18);
+        roughnessFactor = mix(0.78, 0.96, rNoise);
+        float spWetR = (1.0 - smoothstep(uTailY + 2.0, uTailY + 30.0, vCWPos.y)) * step(vCWPos.z, 2.0);
+        roughnessFactor = mix(roughnessFactor, 0.28, spWetR * 0.70);`,
+      )
+  }
+  material.needsUpdate = true
+}
+
+function enhanceRockfillMaterial(material: THREE.MeshStandardMaterial, pbr: TerrainPbrPack) {
+  material.roughness = 0.94
+  material.metalness = 0.0
+  material.customProgramCacheKey = () => 'rockfill_crushed_v4'
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uPbrReady = pbr.ready
+    shader.uniforms.uRockAlb = { value: pbr.cliffDiff }
+    shader.uniforms.uRockNor = { value: pbr.cliffNor }
+    shader.uniforms.uScreeAlb = { value: pbr.screeDiff }
+    shader.uniforms.uScreeNor = { value: pbr.screeNor }
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRFPos;\nvarying vec3 vRFNor;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvRFPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRFNor = normalize(mat3(modelMatrix) * objectNormal);',
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uPbrReady;
+        uniform sampler2D uRockAlb, uRockNor, uScreeAlb, uScreeNor;
+        varying vec3 vRFPos, vRFNor;
+        float _rfh(vec2 p) { p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 34.5); return fract(p.x * p.y); }
+        float _rfvn(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(_rfh(i), _rfh(i+vec2(1,0)), u.x), mix(_rfh(i+vec2(0,1)), _rfh(i+vec2(1,1)), u.x), u.y); }`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        if (uPbrReady > 0.5) {
+          vec2 uvA = vec2(vRFPos.x, vRFPos.y * 1.45 - vRFPos.z * 0.45);
+          vec3 r1 = pow(max(texture2D(uScreeAlb, uvA * 0.048).rgb, vec3(0.001)), vec3(0.45));
+          vec3 r2 = pow(max(texture2D(uRockAlb, uvA * 0.135 + vec2(0.37, 0.19)).rgb, vec3(0.001)), vec3(0.45));
+          vec3 r3 = pow(max(texture2D(uScreeAlb, uvA * 0.28 + vec2(0.61, 0.43)).rgb, vec3(0.001)), vec3(0.45));
+          vec3 mixR = r1 * 0.45 + r2 * 0.35 + r3 * 0.20;
+          float batchVar = 0.84 + 0.30 * _rfvn(uvA * 0.028);
+          float liftB = 0.90 + 0.12 * sin(vRFPos.y * 0.92 + _rfvn(uvA * 0.12) * 2.2);
+          float lumR = dot(mixR, vec3(0.299, 0.587, 0.114));
+          vec3 coolR = mix(vec3(lumR), mixR, 0.42);
+          float rubbleC = clamp((lumR - 0.46) * 1.45 + 0.52, 0.24, 0.92);
+          diffuseColor.rgb = coolR * vec3(0.58, 0.54, 0.50) * (0.72 + 0.56 * rubbleC) * batchVar * liftB;
+          float toeWet = 1.0 - smoothstep(3.0, 14.0, vRFPos.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.55, toeWet * 0.7);
+        }`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        if (uPbrReady > 0.5) {
+          vec2 uvN = vec2(vRFPos.x, vRFPos.y * 1.45 - vRFPos.z * 0.45);
+          vec3 n1 = texture2D(uScreeNor, uvN * 0.055).xyz * 2.0 - 1.0;
+          vec3 n2 = texture2D(uRockNor, uvN * 0.16 + vec2(0.23, 0.57)).xyz * 2.0 - 1.0;
+          vec3 wNew = normalize(normalize(vRFNor) + vec3(n1.x + n2.x * 0.75, n1.y + n2.y * 0.75, 0.0) * 1.35);
+          normal = normalize(mat3(viewMatrix) * wNew);
+        }`,
+      )
+  }
+  material.needsUpdate = true
+}
+
 function createAlpineFoliageSpriteTexture(): THREE.CanvasTexture {
   const size = 256
   const canvas = document.createElement('canvas')
@@ -864,6 +1540,7 @@ function makeDownstreamRiverMaterial(
   waterCfg?: RealDemWaterConfig,
 ) {
   const plunge = waterCfg?.plungeZoneThree ?? { cx: -12.0, cz: -195.0, rx: 36.0, rz: 45.0 }
+  const plunge2 = waterCfg?.secondaryPlungeZoneThree
   const tail = waterCfg?.tailraceZoneThree ?? { cx: 48.0, cz: -176.0, rx: 24.0, rz: 24.0 }
   const riverDark = toVec3(waterCfg?.riverBaseDark ?? [0.055, 0.22, 0.21])
   const riverLight = toVec3(waterCfg?.riverBaseLight ?? [0.14, 0.34, 0.29])
@@ -880,6 +1557,8 @@ function makeDownstreamRiverMaterial(
       uSkyColor: skyColorUniform,
       uDischarge: dischargeEnergyUniform,
       uPlunge: { value: new THREE.Vector4(plunge.cx, plunge.cz, plunge.rx, plunge.rz) },
+      uPlunge2: { value: new THREE.Vector4(plunge2?.cx ?? 0, plunge2?.cz ?? 0, plunge2?.rx ?? 1, plunge2?.rz ?? 1) },
+      uHasPlunge2: { value: plunge2 ? 1.0 : 0.0 },
       uTailrace: { value: new THREE.Vector4(tail.cx, tail.cz, tail.rx, tail.rz) },
       uRiverDark: { value: riverDark },
       uRiverLight: { value: riverLight },
@@ -904,6 +1583,8 @@ function makeDownstreamRiverMaterial(
       uniform vec3 uSkyColor;
       uniform float uDischarge;
       uniform vec4 uPlunge;
+      uniform vec4 uPlunge2;
+      uniform float uHasPlunge2;
       uniform vec4 uTailrace;
       uniform vec3 uRiverDark;
       uniform vec3 uRiverLight;
@@ -927,6 +1608,10 @@ function makeDownstreamRiverMaterial(
 
         vec2 dp = (vWorld.xz - uPlunge.xy) / max(uPlunge.zw, vec2(1.0));
         float jetZone = exp(-dot(dp, dp));
+        if (uHasPlunge2 > 0.5) {
+          vec2 dp2 = (vWorld.xz - uPlunge2.xy) / max(uPlunge2.zw, vec2(1.0));
+          jetZone = max(jetZone, exp(-dot(dp2, dp2)));
+        }
         float wakeFlow = time * (3.6 + 2.8 * uDischarge);
         float wakeNoise = turb(vec2(vWorld.x * 0.14 + n1.x * 0.45, vWorld.z * 0.095 + wakeFlow));
         float wakeStreaks = turb(vec2(vWorld.x * 0.28 - n2.y * 0.35, vWorld.z * 0.065 + wakeFlow * 1.35));
@@ -946,6 +1631,238 @@ function makeDownstreamRiverMaterial(
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
+      }
+    `,
+  })
+}
+
+/**
+ * Builds local-XY upstream water geometry where local (worldX, -worldZ, 0) maps via
+ * Reflector's `rotation.x = -Math.PI / 2` and `position.y = poolY` to exact world (worldX, poolY, worldZ)
+ * with upward normal +Y.
+ */
+function buildProceduralUpstreamWaterGeo(spec: RealDemProceduralUpstreamWater): THREE.BufferGeometry {
+  const segX = 104
+  const segZ = 88
+  const xMin = spec.centerX - spec.width * 0.5
+  const zMin = spec.centerZ - spec.length * 0.5
+  const zMax = spec.centerZ + spec.length * 0.5
+
+  const positions: number[] = []
+  const uvs: number[] = []
+  const indices: number[] = []
+
+  for (let iz = 0; iz <= segZ; iz++) {
+    const vz = iz / segZ
+    const zEase = spec.kind === 'arch-clipped' ? vz * vz * 0.55 + vz * 0.45 : vz
+    for (let ix = 0; ix <= segX; ix++) {
+      const ux = ix / segX
+      const wx = xMin + ux * spec.width
+      let zStart = zMin
+      if (spec.kind === 'arch-clipped' && spec.archClip) {
+        if (spec.archClip.mode === 'parabola') {
+          const { halfSpanX, crownOffsetZ, baseZ } = spec.archClip
+          const u = Math.max(-1, Math.min(1, wx / halfSpanX))
+          zStart = Math.abs(wx) <= halfSpanX ? crownOffsetZ * (1 - u * u) + baseZ : baseZ
+        } else {
+          const c = spec.archClip
+          const p = Math.max(-c.maxX, Math.min(c.maxX, wx))
+          let g = c.zOffset - (c.radius - Math.sqrt(Math.max(c.radius * c.radius - p * p, 1)))
+          if (c.blendOutStartX !== undefined && c.blendOutSpanX && c.outerZ !== undefined && Math.abs(wx) > c.blendOutStartX) {
+            const m = Math.min(1, (Math.abs(wx) - c.blendOutStartX) / c.blendOutSpanX)
+            g = g * (1 - m) + c.outerZ * m
+          }
+          if (c.extraClearanceZ !== undefined) g += c.extraClearanceZ
+          if (c.leftExtraClearanceX !== undefined && c.leftExtraClearanceZ !== undefined && wx < c.leftExtraClearanceX) {
+            g += c.leftExtraClearanceZ
+          }
+          zStart = g
+        }
+      }
+      const wz = zStart + (zMax - zStart) * zEase
+      // Local XY -> rotated by -PI/2 around X gives (wx, 0, wz)
+      positions.push(wx, -wz, 0)
+      uvs.push(ux, vz)
+    }
+  }
+  const stride = segX + 1
+  for (let iz = 0; iz < segZ; iz++) {
+    for (let ix = 0; ix < segX; ix++) {
+      const a = iz * stride + ix
+      const b = a + 1
+      const c = a + stride
+      const d = c + 1
+      // As iz increases, wz increases => local y (-wz) decreases, so (a, c, b) faces +Z (world +Y)
+      indices.push(a, c, b, b, c, d)
+    }
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
+
+function buildProceduralDownstreamWaterMeshes(
+  spec: RealDemProceduralDownstreamWater,
+  material: THREE.ShaderMaterial,
+): THREE.Mesh[] {
+  const meshes: THREE.Mesh[] = []
+
+  if (spec.kind === 'rect') {
+    const geo = new THREE.PlaneGeometry(spec.width ?? 1200, spec.length ?? 1400, 48, 48)
+    geo.rotateX(-Math.PI / 2)
+    const mesh = new THREE.Mesh(geo, material)
+    mesh.name = 'Water_Downstream_Procedural'
+    mesh.position.set(spec.centerX ?? 0, spec.elevationY ?? 0.5, spec.centerZ ?? -750)
+    mesh.userData.partPickThrough = true
+    meshes.push(mesh)
+  } else if (spec.kind === 'ribbon' && spec.centerlineXZ && spec.centerlineXZ.length >= 2) {
+    const pts = spec.centerlineXZ
+    const nRows = pts.length - 1
+    const nCols = 12
+    const positions: number[] = []
+    const uvs: number[] = []
+    const indices: number[] = []
+    const hwStart = spec.halfWidthStartM ?? 52
+    const hwEnd = spec.halfWidthEndM ?? hwStart
+    const waveAmp = spec.widthWaveAmpM ?? 0
+    const yStart = spec.yStartM ?? 2.0
+    const yEnd = spec.yEndM ?? yStart
+    let accumLen = 0
+
+    for (let i = 0; i <= nRows; i++) {
+      const [cxRaw, cz] = pts[i]
+      if (i > 0) accumLen += Math.hypot(cxRaw - pts[i - 1][0], cz - pts[i - 1][1])
+      const prev = pts[Math.max(0, i - 1)]
+      const next = pts[Math.min(nRows, i + 1)]
+      const tx = next[0] - prev[0]
+      const tz = next[1] - prev[1]
+      const tLen = Math.hypot(tx, tz) || 1
+      const nx = -tz / tLen
+      const nz = tx / tLen
+      const frac = i / nRows
+      let halfW = THREE.MathUtils.lerp(hwStart, hwEnd, frac) + waveAmp * Math.sin(accumLen * 0.004)
+      let cx = cxRaw
+      if (spec.coveZone && cz > spec.coveZone.minZ && cz < spec.coveZone.maxZ) {
+        halfW += spec.coveZone.extraHalfWidthM
+        cx += spec.coveZone.centerShiftX
+      }
+      const wy = THREE.MathUtils.lerp(yStart, yEnd, frac)
+      for (let j = 0; j <= nCols; j++) {
+        const u = j / nCols
+        const side = u * 2 - 1
+        positions.push(cx + nx * halfW * side, wy, cz + nz * halfW * side)
+        uvs.push(u, frac)
+      }
+    }
+    const stride = nCols + 1
+    for (let i = 0; i < nRows; i++) {
+      for (let j = 0; j < nCols; j++) {
+        const a = i * stride + j
+        indices.push(a, a + 1, a + stride, a + 1, a + stride + 1, a + stride)
+      }
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+    geo.setIndex(indices)
+    geo.computeVertexNormals()
+    const mesh = new THREE.Mesh(geo, material)
+    mesh.name = 'Water_Downstream_Ribbon'
+    mesh.userData.partPickThrough = true
+    meshes.push(mesh)
+  }
+
+  if (spec.plungePool) {
+    const pp = spec.plungePool
+    if (pp.kind === 'rect') {
+      const geo = new THREE.PlaneGeometry(pp.width ?? 100, pp.length ?? 220, 24, 36)
+      geo.rotateX(-Math.PI / 2)
+      const mesh = new THREE.Mesh(geo, material)
+      mesh.name = 'Water_PlungePool_Procedural'
+      mesh.position.set(pp.centerX ?? 0, pp.elevationY, pp.centerZ ?? -126)
+      mesh.userData.partPickThrough = true
+      meshes.push(mesh)
+    } else if (pp.kind === 'curved-transition') {
+      const rows = 36
+      const cols = 14
+      const z0 = pp.zStart ?? -188
+      const z1 = pp.zEnd ?? -452
+      const x0 = pp.xStart ?? -232
+      const x1 = pp.xEnd ?? 66
+      const hwBase = pp.halfWidthBase ?? 58
+      const hwBulge = pp.halfWidthBulge ?? 18
+      const positions: number[] = []
+      const uvs: number[] = []
+      const indices: number[] = []
+      for (let r = 0; r <= rows; r++) {
+        const l = r / rows
+        const wz = THREE.MathUtils.lerp(z0, z1, l)
+        const s = l < 0.32 ? 0 : l > 0.96 ? 1 : (() => { const g = (l - 0.32) / 0.64; return g * g * (3 - 2 * g) })()
+        const cx = THREE.MathUtils.lerp(x0, x1, s)
+        const hw = hwBase + hwBulge * Math.sin(l * Math.PI)
+        for (let c = 0; c <= cols; c++) {
+          const u = c / cols
+          positions.push(cx + (u * 2 - 1) * hw, pp.elevationY, wz)
+          uvs.push(u, l)
+        }
+      }
+      const stride = cols + 1
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const a = r * stride + c
+          indices.push(a, a + 1, a + stride, a + 1, a + stride + 1, a + stride)
+        }
+      }
+      const geo = new THREE.BufferGeometry()
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+      geo.setIndex(indices)
+      geo.computeVertexNormals()
+      const mesh = new THREE.Mesh(geo, material)
+      mesh.name = 'Water_PlungePool_Transition'
+      mesh.userData.partPickThrough = true
+      meshes.push(mesh)
+    }
+  }
+  return meshes
+}
+
+function makeWorldChuteWaterMaterial(clock: { value: number }) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: { time: clock, openness: { value: 0 } },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform float time;
+      uniform float openness;
+      varying vec3 vWorldPos;
+      ${turbulenceGLSL}
+      void main() {
+        vec2 flowDir = vec2(0.566, -0.824);
+        vec2 perpDir = vec2(0.824, 0.566);
+        float along = dot(vWorldPos.xz, flowDir);
+        float across = dot(vWorldPos.xz, perpDir);
+        float s1 = turb(vec2(across * 0.42, along * 0.08 - time * 8.5));
+        float s2 = patchNoise(vec2(across * 1.15, along * 0.20 - time * 13.5));
+        float foam = clamp(0.42 + s1 * 0.46 + s2 * 0.30, 0.0, 1.0);
+        vec3 col = mix(vec3(0.24, 0.56, 0.62), vec3(0.95, 0.98, 0.99), smoothstep(0.28, 0.80, foam));
+        float alpha = (0.76 + 0.22 * foam) * smoothstep(0.02, 0.22, openness);
+        if (alpha < 0.015) discard;
+        gl_FragColor = vec4(col, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   })
@@ -1012,17 +1929,18 @@ function makeDischargeMaterial(clock: { value: number }) {
   })
 }
 
-function makeTunnelDischargeJet(gate: RealDemGateSpec, clock: { value: number }) {
+function makeTunnelDischargeJet(gate: RealDemGateSpec, clock: { value: number }, defaultTailY = 0) {
   const origin = blenderToThree(gate.portalBlender[0], gate.portalBlender[1], gate.portalBlender[2])
   const launchDir = new THREE.Vector3(gate.jetDirBlender[0], gate.jetDirBlender[2], -gate.jetDirBlender[1]).normalize()
   const v0 = launchDir.clone().multiplyScalar(gate.jetSpeedMps)
   const g = 9.81
-  const disc = v0.y * v0.y + 2 * g * Math.max(0.5, origin.y - 0.25)
+  const tailY = gate.landingY ?? defaultTailY
+  const disc = v0.y * v0.y + 2 * g * Math.max(0.5, origin.y - (tailY + 0.25))
   const tImpact = (v0.y + Math.sqrt(disc)) / g
   const impactPoint = origin.clone()
     .addScaledVector(v0, tImpact)
     .add(new THREE.Vector3(0, -0.5 * g * tImpact * tImpact, 0))
-  impactPoint.y = 0.35
+  impactPoint.y = tailY + 0.35
 
   const horizFwd = new THREE.Vector3(v0.x, 0, v0.z).normalize()
   const rightVec = new THREE.Vector3(-horizFwd.z, 0, horizFwd.x).normalize()
@@ -1044,7 +1962,7 @@ function makeTunnelDischargeJet(gate: RealDemGateSpec, clock: { value: number })
     } else {
       const uRun = (v - 0.78) / 0.22
       p.copy(impactPoint).addScaledVector(horizFwd, uRun * 26.0)
-      p.y = Math.max(0.18, 0.65 * (1 - uRun))
+      p.y = tailY + Math.max(0.18, 0.65 * (1 - uRun))
     }
     const spread = 1.0 + 1.35 * v * v
     const archThick = THREE.MathUtils.lerp(2.2, 0.9, v)
@@ -1079,10 +1997,11 @@ function makeTunnelDischargeJet(gate: RealDemGateSpec, clock: { value: number })
 }
 
 /** Aerated cascade flow hugging a concrete spillway/sluice chute down into the stilling basin. */
-function makeSpillwayChuteFlow(gate: RealDemGateSpec, clock: { value: number }) {
+function makeSpillwayChuteFlow(gate: RealDemGateSpec, clock: { value: number }, defaultTailY = 0) {
   const start = blenderToThree(gate.portalBlender[0], gate.portalBlender[1], gate.portalBlender[2])
   const endB = gate.chuteEndBlender ?? [gate.portalBlender[0], gate.portalBlender[1] + 48, 0.2]
   const end = blenderToThree(endB[0], endB[1], endB[2])
+  const tailY = gate.landingY ?? defaultTailY
 
   const horizFwd = new THREE.Vector3(end.x - start.x, 0, end.z - start.z).normalize()
   const rightVec = new THREE.Vector3(-horizFwd.z, 0, horizFwd.x).normalize()
@@ -1107,7 +2026,7 @@ function makeSpillwayChuteFlow(gate: RealDemGateSpec, clock: { value: number }) 
     } else {
       const uRun = (v - 0.74) / 0.26
       p.copy(end).addScaledVector(horizFwd, uRun * 26.0)
-      p.y = Math.max(0.32, 0.95 * (1 - uRun * 0.65))
+      p.y = tailY + Math.max(0.32, 0.95 * (1 - uRun * 0.65))
     }
     const spread = 1.0 + 0.26 * Math.max(0, v - 0.62)
     const crestArch = THREE.MathUtils.lerp(1.05, 0.55, v)
@@ -1139,6 +2058,121 @@ function makeSpillwayChuteFlow(gate: RealDemGateSpec, clock: { value: number }) 
   mesh.renderOrder = 8
   mesh.userData.partPickThrough = true
   return { mesh, impactPoint: end.clone(), horizFwd }
+}
+
+/** Two-stage spillway chute + parabolic ski-jump flip-bucket jet (for high-head canyon spillways). */
+function makeChuteAndSkiJumpFlow(gate: RealDemGateSpec, clock: { value: number }, defaultTailY = 0) {
+  const start = blenderToThree(gate.portalBlender[0], gate.portalBlender[1], gate.portalBlender[2])
+  const knee = gate.chuteKneeBlender
+    ? blenderToThree(gate.chuteKneeBlender[0], gate.chuteKneeBlender[1], gate.chuteKneeBlender[2])
+    : null
+  const lipB = gate.chuteEndBlender ?? [gate.portalBlender[0], gate.portalBlender[1] + 120, Math.max(15, gate.portalBlender[2] * 0.25)]
+  const lip = blenderToThree(lipB[0], lipB[1], lipB[2])
+  const launchDir = new THREE.Vector3(gate.jetDirBlender[0], gate.jetDirBlender[2], -gate.jetDirBlender[1]).normalize()
+  const v0 = launchDir.clone().multiplyScalar(gate.jetSpeedMps)
+  const g = 9.81
+  const tailY = gate.landingY ?? defaultTailY
+  const disc = v0.y * v0.y + 2 * g * Math.max(0.8, lip.y - (tailY + 0.35))
+  const tImpact = (v0.y + Math.sqrt(disc)) / g
+  const impactPoint = lip.clone()
+    .addScaledVector(v0, tImpact)
+    .add(new THREE.Vector3(0, -0.5 * g * tImpact * tImpact, 0))
+  impactPoint.y = tailY + 0.4
+
+  const chuteFwd = new THREE.Vector3(lip.x - start.x, 0, lip.z - start.z)
+  if (chuteFwd.lengthSq() < 1e-4) chuteFwd.set(0, 0, -1)
+  chuteFwd.normalize()
+  const chuteRight = new THREE.Vector3(-chuteFwd.z, 0, chuteFwd.x).normalize()
+  const jetFwd = new THREE.Vector3(v0.x, 0, v0.z)
+  if (jetFwd.lengthSq() < 1e-4) jetFwd.copy(chuteFwd)
+  jetFwd.normalize()
+  const jetRight = new THREE.Vector3(-jetFwd.z, 0, jetFwd.x).normalize()
+
+  const rows = 42
+  const cols = 10
+  const halfW0 = gate.openingWidthM * 0.44
+  const lipSpread = gate.chuteLipSpread ?? 1.08
+  const pEnter = knee ? new THREE.Vector3().lerpVectors(start, knee, 0.86) : null
+  const positions: number[] = []
+  const uvs: number[] = []
+  const indices: number[] = []
+  const curRight = new THREE.Vector3()
+
+  for (let r = 0; r <= rows; r++) {
+    const v = r / rows
+    const p = new THREE.Vector3()
+    let spread = 1.0
+    let arch = 1.15
+    if (v <= 0.56) {
+      const t = v / 0.56
+      if (knee && pEnter) {
+        const tFillet = 0.78
+        if (t <= tFillet) {
+          p.lerpVectors(start, knee, (t / tFillet) * 0.86)
+        } else {
+          const u = (t - tFillet) / (1 - tFillet)
+          const om = 1 - u
+          p.set(
+            om * om * pEnter.x + 2 * om * u * knee.x + u * u * lip.x,
+            om * om * pEnter.y + 2 * om * u * knee.y + u * u * lip.y,
+            om * om * pEnter.z + 2 * om * u * knee.z + u * u * lip.z,
+          )
+        }
+        p.y += 1.35
+        const sb = THREE.MathUtils.smoothstep(t, 0.54, 0.96)
+        spread = THREE.MathUtils.lerp(1.0, lipSpread, sb)
+      } else {
+        p.lerpVectors(start, lip, t)
+        p.y += 1.35 + Math.sin(t * Math.PI) * 0.8
+        spread = 1.0 + 0.08 * t
+      }
+      curRight.copy(chuteRight)
+      arch = 1.05
+    } else if (v <= 0.90) {
+      const fj = (v - 0.56) / 0.34
+      const t = fj * tImpact
+      p.copy(lip).addScaledVector(v0, t)
+      p.y += 1.35 * (1 - fj) - 0.5 * g * t * t
+      p.y = Math.max(tailY + 0.35, p.y)
+      curRight.copy(chuteRight).lerp(jetRight, Math.min(1, fj * 1.8)).normalize()
+      spread = lipSpread + 1.15 * fj * fj
+      arch = THREE.MathUtils.lerp(1.25, 0.85, fj)
+    } else {
+      const uRun = (v - 0.90) / 0.10
+      p.copy(impactPoint).addScaledVector(jetFwd, uRun * 24.0)
+      p.y = tailY + Math.max(0.2, 0.7 * (1 - uRun))
+      curRight.copy(jetRight)
+      spread = lipSpread + 1.15 + 0.35 * uRun
+      arch = 0.65 * (1 - uRun * 0.5)
+    }
+    for (let c = 0; c <= cols; c++) {
+      const u = c / cols
+      const lat = (u * 2 - 1) * halfW0 * spread
+      const dome = Math.sin(u * Math.PI) * arch
+      positions.push(p.x + curRight.x * lat, p.y + dome, p.z + curRight.z * lat)
+      uvs.push(u, v)
+    }
+    if (r < rows) {
+      const base = r * (cols + 1)
+      const next = (r + 1) * (cols + 1)
+      for (let c = 0; c < cols; c++) {
+        indices.push(base + c, next + c, base + c + 1)
+        indices.push(base + c + 1, next + c, next + c + 1)
+      }
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+
+  const mesh = new THREE.Mesh(geometry, makeDischargeMaterial(clock))
+  mesh.visible = false
+  mesh.renderOrder = 8
+  mesh.userData.partPickThrough = true
+  return { mesh, impactPoint, horizFwd: jetFwd }
 }
 
 function makePlungeSpray(impactPoint: THREE.Vector3, horizFwd: THREE.Vector3) {
@@ -1455,14 +2489,17 @@ export function mountRealDemScene(
   let loadedRoot: THREE.Group | undefined
   let picker: ReturnType<typeof mountDamPartPicking> | undefined
   const gateStates: {
-    obj: THREE.Object3D
+    obj?: THREE.Object3D
     baseY: number
     maxLift: number
+    chuteMesh?: THREE.Mesh
     jet: THREE.Mesh
     spray: ReturnType<typeof makePlungeSpray>
     value: number
     target: number
   }[] = []
+  let toggleNodesHideWhenOpen: THREE.Object3D[] = []
+  let toggleNodesShowWhenOpen: THREE.Object3D[] = []
   const pendingGates = new Array<boolean>(Math.max(descriptor.gateCount, 6)).fill(false)
   let pendingSelectedPart: string | null = null
   const controller = new AbortController()
@@ -1486,11 +2523,10 @@ export function mountRealDemScene(
   const lookAt = new THREE.Vector3()
 
   function waterLevelAt(z: number) {
-    return customEnvelopes
-      ? elevations.downstream_tailwater
-      : z >= -10
-        ? elevations.display_pool_level
-        : elevations.downstream_tailwater
+    if (customEnvelopes) {
+      return z >= 24 ? elevations.display_pool_level : elevations.downstream_tailwater
+    }
+    return z >= -10 ? elevations.display_pool_level : elevations.downstream_tailwater
   }
 
   function structureFloor(x: number, z: number) {
@@ -1657,7 +2693,9 @@ export function mountRealDemScene(
     const av = meta.assetVersions
     const glbHref = resolveAssetHref(meta.modelUrl, av?.model)
     const waterDataHref = resolveAssetHref(meta.waterDataUrl, av?.waterData)
-    const geoSplatHref = resolveAssetHref(meta.geoSplatUrl, av?.geoSplat)
+    const geoSplatPromise = meta.geoSplatUrl
+      ? loadDataTex(resolveAssetHref(meta.geoSplatUrl, av?.geoSplat), [128, 110, 220, 0])
+      : Promise.resolve(null)
     const folPromise = meta.foliageBinUrl
       ? fetch(resolveAssetHref(meta.foliageBinUrl, av?.foliage), { signal: controller.signal })
       : Promise.resolve(null)
@@ -1666,9 +2704,10 @@ export function mountRealDemScene(
       fetch(glbHref, { signal: controller.signal }),
       folPromise,
       loadDataTex(waterDataHref, [140, 200, 220, 255]),
-      loadDataTex(geoSplatHref, [128, 110, 220, 0]),
+      geoSplatPromise,
     ])
-    extraDisposableTextures.push(waterDataTex, geoSplatTex)
+    extraDisposableTextures.push(waterDataTex)
+    if (geoSplatTex) extraDisposableTextures.push(geoSplatTex)
     if (!glbRes.ok) throw new Error(`Real-DEM GLB unavailable for ${siteId}`)
     const { scene: gltfScene } = await dracoGltf.loader.parseAsync(await glbRes.arrayBuffer(), new URL('.', glbHref).href)
     if (disposed) return meta
@@ -1683,6 +2722,54 @@ export function mountRealDemScene(
     domainHalfExtentM = meta.domainHalfExtentM
     elevations = meta.elevationsLocalM
     const poolY = meta.elevationsLocalM.display_pool_level
+    const tailY = meta.elevationsLocalM.downstream_tailwater
+
+    // Scale frustum, sky dome, and directional shadow bounds for larger 3.2-4.4 km canyon domains
+    const farNeeded = Math.max(11500, domainHalfExtentM * 6.5)
+    camera.far = farNeeded
+    camera.updateProjectionMatrix()
+    orbitCamera.far = farNeeded
+    orbitCamera.updateProjectionMatrix()
+    if (domainHalfExtentM > 1500) {
+      const skyScale = Math.max(1.0, (domainHalfExtentM * 4.5) / 6800)
+      skyDome.mesh.scale.setScalar(skyScale)
+      sun.position.set(420, 680, -520)
+      skyDome.uniforms.uSunDir.value.copy(sun.position).normalize()
+      const shadowHalf = Math.min(580, Math.round(domainHalfExtentM * 0.26))
+      sun.shadow.camera.left = sun.shadow.camera.bottom = -shadowHalf
+      sun.shadow.camera.right = sun.shadow.camera.top = shadowHalf
+      sun.shadow.camera.far = 2800
+      sun.shadow.camera.updateProjectionMatrix()
+    }
+
+    const terrainCfg = meta.terrainConfig
+    const terrainNodeNames = new Set(terrainCfg?.nodeNames ?? ['Terrain_FABDEM', 'Terrain_HeroCliffs'])
+    const terrainShaderMode = terrainCfg?.shaderMode ?? 'v3-splat'
+    const weatheredConcMats = new Set(terrainCfg?.weatheredConcreteMaterials ?? [])
+    const rockfillMats = new Set(terrainCfg?.rockfillMaterials ?? [])
+    const alphaCutoutNodes = new Set(terrainCfg?.alphaCutoutNodes ?? [])
+    const nodeNormalScales = terrainCfg?.nodeNormalScale ?? {}
+    const upWaterName = meta.waterConfig?.upstreamNodeName ?? 'Water_Upstream'
+    const dnWaterName = meta.waterConfig?.downstreamNodeName ?? 'Water_Downstream'
+
+    // Pre-pass for Gongboxia embedded rock/gravel detail textures
+    let gbxRockTex: THREE.Texture | undefined
+    let gbxGravelTex: THREE.Texture | undefined
+    if (terrainShaderMode === 'triplanar-gongboxia') {
+      gltfScene.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh) || !(obj.material instanceof THREE.MeshStandardMaterial)) return
+        if (obj.name === 'Polyhedral_Boulders' && obj.material.map) {
+          gbxRockTex = obj.material.map
+          gbxRockTex.wrapS = gbxRockTex.wrapT = THREE.RepeatWrapping
+          gbxRockTex.needsUpdate = true
+        }
+        if (obj.name === 'Dam_Core' && obj.material.map) {
+          gbxGravelTex = obj.material.map
+          gbxGravelTex.wrapS = gbxGravelTex.wrapT = THREE.RepeatWrapping
+          gbxGravelTex.needsUpdate = true
+        }
+      })
+    }
 
     const resolvePart = (obj: THREE.Object3D) => {
       let cur: THREE.Object3D | null = obj
@@ -1697,33 +2784,72 @@ export function mountRealDemScene(
     gltfScene.updateMatrixWorld(true)
     gltfScene.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return
-      if (obj.name === 'Terrain_FABDEM' || obj.name === 'Terrain_HeroCliffs') {
-        const isBoulder = obj.name === 'Terrain_HeroCliffs'
+      if (obj.geometry && !obj.geometry.attributes.normal) {
+        obj.geometry.computeVertexNormals()
+      }
+      if (terrainNodeNames.has(obj.name)) {
+        const isBoulder = obj.name === 'Terrain_HeroCliffs' || obj.name === 'Part__canyon-boulders'
         obj.receiveShadow = true
         obj.castShadow = isBoulder
         occluders.push(obj)
         terrainCollisionMeshes.push(obj)
         if (obj.material instanceof THREE.MeshStandardMaterial) {
-          enhanceTerrainMaterialV3(
-            obj.material,
-            terrainPbr,
-            geoSplatTex,
-            poolY,
-            meta.domainHalfExtentM,
-            isBoulder,
-            meta.terrainVisual,
-            Boolean(meta.waterConfig?.wetRimAlwaysOnShore),
-          )
+          if (terrainShaderMode === 'v3-splat' && geoSplatTex) {
+            enhanceTerrainMaterialV3(
+              obj.material,
+              terrainPbr,
+              geoSplatTex,
+              poolY,
+              meta.domainHalfExtentM,
+              isBoulder,
+              meta.terrainVisual,
+              Boolean(meta.waterConfig?.wetRimAlwaysOnShore),
+            )
+          } else if (terrainShaderMode === 'embedded-pbr' && terrainCfg) {
+            enhanceTerrainEmbeddedPbr(obj.material, terrainCfg)
+          } else if (terrainShaderMode === 'triplanar-liujiaxia' && terrainCfg) {
+            enhanceTerrainLiujiaxia(obj.material, terrainPbr, terrainCfg)
+          } else if (terrainShaderMode === 'triplanar-gongboxia' && terrainCfg) {
+            enhanceTerrainGongboxia(
+              obj.material,
+              gbxRockTex ?? terrainPbr.cliffDiff,
+              gbxGravelTex ?? gbxRockTex ?? terrainPbr.screeDiff,
+              terrainCfg,
+            )
+          } else if (terrainShaderMode === 'triplanar-granite' && terrainCfg) {
+            enhanceTerrainGranite(obj.material, terrainPbr, terrainCfg)
+          } else if (terrainShaderMode === 'triplanar-kanbula' && terrainCfg) {
+            enhanceTerrainKanbula(obj.material, terrainPbr, terrainCfg)
+          }
         }
         return
       }
-      if (obj.name === 'Water_Upstream') {
+      if (obj.name === upWaterName) {
         upstreamWaterNode = obj
         return
       }
-      if (obj.name === 'Water_Downstream') {
+      if (obj.name === dnWaterName) {
         downstreamWaterNode = obj
         return
+      }
+      if (alphaCutoutNodes.has(obj.name) && obj.material instanceof THREE.MeshStandardMaterial) {
+        obj.material.alphaTest = 0.42
+        obj.material.transparent = false
+        obj.material.side = THREE.DoubleSide
+        obj.material.roughness = 0.92
+        obj.material.needsUpdate = true
+      }
+      const nScale = nodeNormalScales[obj.name]
+      if (nScale !== undefined && obj.material instanceof THREE.MeshStandardMaterial) {
+        obj.material.normalScale.set(nScale, nScale)
+      }
+      if (obj.material instanceof THREE.MeshStandardMaterial) {
+        const matName = obj.material.name ?? ''
+        if (weatheredConcMats.has(matName)) {
+          enhanceWeatheredConcrete(obj.material, poolY, tailY)
+        } else if (rockfillMats.has(matName)) {
+          enhanceRockfillMaterial(obj.material, terrainPbr)
+        }
       }
       obj.castShadow = true
       obj.receiveShadow = true
@@ -1759,36 +2885,105 @@ export function mountRealDemScene(
       scene.add(reflector)
       reflectors.push(reflector)
       configureReflections(reflectors)
-    }
-
-    if (downstreamWaterNode) {
-      const oldMat = downstreamWaterNode.material
-      downstreamWaterNode.material = makeDownstreamRiverMaterial(
+    } else if (meta.waterConfig?.proceduralUpstream) {
+      const geo = buildProceduralUpstreamWaterGeo(meta.waterConfig.proceduralUpstream)
+      const reflector = makeAlpineReservoirWater(
+        geo,
+        poolY,
         clock,
         waveNormalTex,
+        waterDataTex,
+        meta.domainHalfExtentM,
         sun.position,
         sunIntensityUniform,
         skyColorUniform,
-        dischargeEnergyUniform,
         meta.waterConfig,
       )
+      reflector.name = 'Water_Upstream_Reflector'
+      reflector.userData.partPickThrough = true
+      scene.add(reflector)
+      reflectors.push(reflector)
+      configureReflections(reflectors)
+    }
+
+    const riverMat = makeDownstreamRiverMaterial(
+      clock,
+      waveNormalTex,
+      sun.position,
+      sunIntensityUniform,
+      skyColorUniform,
+      dischargeEnergyUniform,
+      meta.waterConfig,
+    )
+    if (downstreamWaterNode) {
+      const oldMat = downstreamWaterNode.material
+      downstreamWaterNode.material = riverMat
+      downstreamWaterNode.castShadow = false
+      downstreamWaterNode.receiveShadow = false
       downstreamWaterNode.userData.partPickThrough = true
       if (Array.isArray(oldMat)) oldMat.forEach((m) => m.dispose())
       else oldMat.dispose()
+    } else if (meta.waterConfig?.proceduralDownstream) {
+      const dnMeshes = buildProceduralDownstreamWaterMeshes(meta.waterConfig.proceduralDownstream, riverMat)
+      for (const m of dnMeshes) {
+        m.castShadow = false
+        m.receiveShadow = false
+        gltfScene.add(m)
+      }
+    } else {
+      riverMat.dispose()
+    }
+
+    // Handle static gate/plume toggle nodes (e.g. Maerdang)
+    if (meta.gateToggleNodes) {
+      for (const name of meta.gateToggleNodes.alwaysHide ?? []) {
+        const n = gltfScene.getObjectByName(name)
+        if (n) n.visible = false
+      }
+      toggleNodesHideWhenOpen = (meta.gateToggleNodes.hideWhenOpen ?? [])
+        .map((n) => gltfScene.getObjectByName(n))
+        .filter((n): n is THREE.Object3D => Boolean(n))
+      toggleNodesShowWhenOpen = (meta.gateToggleNodes.showWhenOpen ?? [])
+        .map((n) => gltfScene.getObjectByName(n))
+        .filter((n): n is THREE.Object3D => Boolean(n))
+      for (const n of toggleNodesShowWhenOpen) n.visible = false
     }
 
     for (const g of meta.gates) {
-      const node = gltfScene.getObjectByName(g.nodeName)
-      if (!node) continue
+      const node = g.nodeName ? gltfScene.getObjectByName(g.nodeName) : undefined
+      if (g.nodeName && !node) continue
+
+      let chuteMesh: THREE.Mesh | undefined
+      if (g.chuteMeshNodeName) {
+        const cm = gltfScene.getObjectByName(g.chuteMeshNodeName)
+        if (cm instanceof THREE.Mesh) {
+          const oldMat = cm.material
+          cm.material = makeWorldChuteWaterMaterial(clock)
+          cm.visible = false
+          cm.castShadow = false
+          cm.receiveShadow = false
+          cm.renderOrder = 7
+          cm.userData.partPickThrough = true
+          if (Array.isArray(oldMat)) oldMat.forEach((m) => m.dispose())
+          else oldMat.dispose()
+          chuteMesh = cm
+        }
+      }
+
       const { mesh: jet, impactPoint, horizFwd } =
-        g.kind === 'spillway-chute' ? makeSpillwayChuteFlow(g, clock) : makeTunnelDischargeJet(g, clock)
+        g.kind === 'chute-and-jet'
+          ? makeChuteAndSkiJumpFlow(g, clock, tailY)
+          : g.kind === 'spillway-chute'
+            ? makeSpillwayChuteFlow(g, clock, tailY)
+            : makeTunnelDischargeJet(g, clock, tailY)
       const spray = makePlungeSpray(impactPoint, horizFwd)
       gltfScene.add(jet, spray.points)
       const initialOpen = Boolean(pendingGates[g.index])
       gateStates.push({
         obj: node,
-        baseY: node.position.y,
-        maxLift: Math.min(g.maxLiftM, 5.2),
+        baseY: node ? node.position.y : 0,
+        maxLift: g.maxLiftM,
+        chuteMesh,
         jet,
         spray,
         value: initialOpen ? 1 : 0,
@@ -1833,10 +3028,19 @@ export function mountRealDemScene(
         }
         gs.value = next
         totalOpen += next
-        gs.obj.position.y = gs.baseY + gs.maxLift * next
+        if (gs.obj) gs.obj.position.y = gs.baseY + gs.maxLift * next
+        if (gs.chuteMesh) {
+          gs.chuteMesh.visible = next > 0.02
+          ;(gs.chuteMesh.material as THREE.ShaderMaterial).uniforms.openness.value = next
+        }
         gs.jet.visible = next > 0.02
         ;(gs.jet.material as THREE.ShaderMaterial).uniforms.openness.value = next
         gs.spray.update(clock.value, next)
+      }
+      if (toggleNodesHideWhenOpen.length || toggleNodesShowWhenOpen.length) {
+        const anyOpen = totalOpen > 0.08
+        for (const n of toggleNodesHideWhenOpen) n.visible = !anyOpen
+        for (const n of toggleNodesShowWhenOpen) n.visible = anyOpen
       }
       dischargeEnergyUniform.value = Math.min(1, totalOpen * 0.55)
       renderer.render(scene, camera)

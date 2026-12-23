@@ -38,7 +38,8 @@ import {
   TwinStatusTag,
   TwinStyleScope,
   TwinTable,
-  TwinTimeController,
+  // 暂隐藏底部仿真时间轴（需要恢复时取消注释）
+  // TwinTimeController,
   type TwinMapAction,
   type TwinSelectOption,
   type TwinSwitcherOption,
@@ -306,7 +307,9 @@ const showVideoFloat = computed(
     Boolean(selectedCamera.value),
 )
 
-const showBottomTimeline = computed(() => Boolean(activeSite.value) && activeMode.value === 'simulation')
+// 暂隐藏底部仿真时间轴，相关逻辑先注释保留，需要时可恢复
+// const showBottomTimeline = computed(() => Boolean(activeSite.value) && activeMode.value === 'simulation')
+const showBottomTimeline = false
 
 const defaultSimLevelM = computed(() => activeRealDescriptor.value?.defaultSimLevelM ?? 2100.0)
 const simLevelMinM = computed(() => activeRealDescriptor.value?.simLevelMinM ?? 2060.0)
@@ -1060,6 +1063,7 @@ function onToolbarAction(id: string) {
         </div>
       </template>
 
+      <!-- 暂隐藏底部仿真时间轴，相关逻辑先注释保留
       <template v-if="showBottomTimeline" #timeline>
         <TwinTimeController
           v-model="shellStore.simulation.elapsedSeconds"
@@ -1073,6 +1077,7 @@ function onToolbarAction(id: string) {
           range-label="仿真时钟"
         />
       </template>
+      -->
     </TwinLayout>
   </TwinStyleScope>
 </template>

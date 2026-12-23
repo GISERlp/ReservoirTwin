@@ -1,0 +1,476 @@
+{
+  "version": 2,
+  "schemaVersion": "real-dem-scene/v2",
+  "siteId": "liujiaxia",
+  "siteName": "刘家峡水库",
+  "modelUrl": "scenes/liujiaxia/model.glb",
+  "waterDataUrl": "scenes/liujiaxia/water-data.png",
+  "domainHalfExtentM": 1460,
+  "coordinateSystem": {
+    "crs": "EPSG:32648",
+    "verticalDatum": "EGM2008",
+    "originUtm": {
+      "easting": 350380,
+      "northing": 3977610,
+      "datum_z_egm2008_m": 1624.5
+    },
+    "originWgs84": {
+      "lon": 103.34139,
+      "lat": 35.93139
+    },
+    "downstreamAzimuthDeg": 284,
+    "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
+    "scaleMetersPerUnit": 1
+  },
+  "elevationsLocalM": {
+    "wave_wall_top": 118,
+    "dam_crest": 114.5,
+    "display_pool_level": 110.5,
+    "downstream_tailwater": 0.6
+  },
+  "elevationsEgm2008M": {
+    "wave_wall_top": 1742.5,
+    "dam_crest": 1739,
+    "normal_storage_level_engineering": 1735,
+    "display_pool_level": 1735,
+    "downstream_tailwater": 1624.5
+  },
+  "terrainConfig": {
+    "nodeNames": [
+      "Terrain_FABDEM"
+    ],
+    "shaderMode": "triplanar-liujiaxia",
+    "normalRepeat": 8,
+    "normalScale": 0.22,
+    "wetPoolY": 110.5,
+    "wetTailY": 0.6
+  },
+  "waterConfig": {
+    "depthScaleM": 36,
+    "plungeZoneThree": {
+      "cx": 12,
+      "cz": -355,
+      "rx": 64,
+      "rz": 96
+    },
+    "tailraceZoneThree": {
+      "cx": -18,
+      "cz": -132,
+      "rx": 68,
+      "rz": 36
+    },
+    "shallowColor": [
+      0.14,
+      0.44,
+      0.4
+    ],
+    "deepColor": [
+      0.04,
+      0.24,
+      0.25
+    ],
+    "riverBaseDark": [
+      0.04,
+      0.28,
+      0.26
+    ],
+    "riverBaseLight": [
+      0.14,
+      0.45,
+      0.39
+    ],
+    "wetRimAlwaysOnShore": true,
+    "proceduralUpstream": {
+      "kind": "rect",
+      "width": 2500,
+      "length": 1460,
+      "centerX": 0,
+      "centerZ": 738
+    },
+    "proceduralDownstream": {
+      "kind": "rect",
+      "width": 1100,
+      "length": 1380,
+      "centerX": 40,
+      "centerZ": -755,
+      "elevationY": 0.6
+    }
+  },
+  "cameraConfig": {
+    "maxTargetRadius": 1250,
+    "minDistance": 55,
+    "maxDistance": 1350,
+    "presets": {
+      "dam": {
+        "position": [
+          120,
+          175,
+          -455
+        ],
+        "focus": [
+          60,
+          62,
+          -40
+        ]
+      },
+      "reservoir": {
+        "position": [
+          -230,
+          265,
+          480
+        ],
+        "focus": [
+          20,
+          95,
+          60
+        ]
+      },
+      "river": {
+        "position": [
+          -35,
+          145,
+          -720
+        ],
+        "focus": [
+          35,
+          44,
+          -180
+        ]
+      }
+    },
+    "partViews": {
+      "powerhouse-hybrid": {
+        "position": [
+          -120,
+          95,
+          -265
+        ],
+        "focus": [
+          -25,
+          32,
+          -110
+        ]
+      },
+      "spillway-3bay": {
+        "position": [
+          -40,
+          165,
+          -480
+        ],
+        "focus": [
+          165,
+          58,
+          -195
+        ]
+      },
+      "gis-halls": {
+        "position": [
+          195,
+          175,
+          -320
+        ],
+        "focus": [
+          245,
+          95,
+          -90
+        ]
+      },
+      "s105-bridge-road": {
+        "position": [
+          -110,
+          130,
+          -680
+        ],
+        "focus": [
+          20,
+          28,
+          -460
+        ]
+      }
+    }
+  },
+  "collisionEnvelopes": [
+    {
+      "minX": -160,
+      "maxX": 490,
+      "minZ": -115,
+      "maxZ": 25,
+      "floorY": 126
+    },
+    {
+      "minX": -155,
+      "maxX": 70,
+      "minZ": -250,
+      "maxZ": -65,
+      "floorY": 56
+    },
+    {
+      "minX": 35,
+      "maxX": 425,
+      "minZ": -375,
+      "maxZ": 12,
+      "floorY": 118
+    }
+  ],
+  "gates": [
+    {
+      "index": 0,
+      "id": "gate-1",
+      "nodeName": "Gate__1",
+      "name": "1 号右岸溢洪道表孔闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        369,
+        14,
+        102.5
+      ],
+      "chuteEndBlender": [
+        60.5,
+        323,
+        37
+      ],
+      "jetDirBlender": [
+        -20.5,
+        14.5,
+        8.2
+      ],
+      "jetSpeedMps": 26.4,
+      "landingY": 0.6,
+      "openingWidthM": 13,
+      "openingHeightM": 12.5,
+      "maxLiftM": 6.5
+    },
+    {
+      "index": 1,
+      "id": "gate-2",
+      "nodeName": "Gate__2",
+      "name": "2 号右岸溢洪道表孔闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        387,
+        14,
+        102.5
+      ],
+      "chuteEndBlender": [
+        60.5,
+        339,
+        36
+      ],
+      "jetDirBlender": [
+        -20.5,
+        15,
+        8
+      ],
+      "jetSpeedMps": 26.6,
+      "landingY": 0.6,
+      "openingWidthM": 13,
+      "openingHeightM": 12.5,
+      "maxLiftM": 6.5
+    },
+    {
+      "index": 2,
+      "id": "gate-3",
+      "nodeName": "Gate__3",
+      "name": "3 号右岸溢洪道表孔闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        405,
+        14,
+        102.5
+      ],
+      "chuteEndBlender": [
+        60.5,
+        355,
+        35
+      ],
+      "jetDirBlender": [
+        -20.5,
+        15.5,
+        7.8
+      ],
+      "jetSpeedMps": 26.8,
+      "landingY": 0.6,
+      "openingWidthM": 13,
+      "openingHeightM": 12.5,
+      "maxLiftM": 6.5
+    },
+    {
+      "index": 3,
+      "id": "gate-4",
+      "nodeName": "Gate__4",
+      "name": "4 号主坝 8 坝段泄水道闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        56,
+        38,
+        58
+      ],
+      "chuteEndBlender": [
+        45.5,
+        165.5,
+        18.6
+      ],
+      "jetDirBlender": [
+        -12.5,
+        24.5,
+        9.2
+      ],
+      "jetSpeedMps": 29,
+      "landingY": 0.6,
+      "openingWidthM": 11.5,
+      "openingHeightM": 10.5,
+      "maxLiftM": 5.5
+    },
+    {
+      "index": 4,
+      "id": "gate-5",
+      "nodeName": "Gate__5",
+      "name": "5 号右岸泄洪洞出口闸门",
+      "kind": "tunnel-jet",
+      "portalBlender": [
+        47.2,
+        244,
+        18.6
+      ],
+      "jetDirBlender": [
+        -16.5,
+        19.5,
+        7.8
+      ],
+      "jetSpeedMps": 26.7,
+      "landingY": 0.6,
+      "openingWidthM": 11,
+      "openingHeightM": 11,
+      "maxLiftM": 5.5
+    }
+  ],
+  "damParts": [
+    {
+      "id": "dam-gravity",
+      "nodeName": "Part__dam-gravity",
+      "name": "147 m 混凝土重力坝（10 坝段）",
+      "category": "挡水枢纽",
+      "description": "主坝长 204 m、坝顶 1739 m、底宽 117.5 m 的 1958–1974 年整体式混凝土重力坝。"
+    },
+    {
+      "id": "dam-aux-crest",
+      "nodeName": "Part__dam-aux-crest",
+      "name": "两岸混凝土副坝与坝顶交通",
+      "category": "挡水枢纽",
+      "description": "左岸 52 m 混凝土副坝、右岸 300 m（21 坝段）混凝土副坝、连接坝及两级下游悬臂廊道。"
+    },
+    {
+      "id": "loess-rockfill-aux",
+      "nodeName": "Part__loess-rockfill-aux",
+      "name": "右岸 395.25 m 黄土心墙堆石副坝",
+      "category": "挡水枢纽",
+      "description": "右岸溢洪道外侧黄土宽心墙堆石副坝，全枢纽总挡水前沿 840 m。"
+    },
+    {
+      "id": "spillway-3bay",
+      "nodeName": "Part__spillway-3bay",
+      "name": "右岸 3 孔溢洪道与 8 坝段泄水道",
+      "category": "泄洪设施",
+      "description": "右岸台地鞍部 3 孔岸边溢洪道长泄槽挑流鼻坎与主坝 8 号坝段泄水道。"
+    },
+    {
+      "id": "powerhouse-hybrid",
+      "nodeName": "Part__powerhouse-hybrid",
+      "name": "1,660 MW 坝后混合厂房与左岸岸边厂房",
+      "category": "发电设施",
+      "description": "169.8 m 坝后/地下混合主厂房（5 台主电机组）及 2018 年左岸洮河口排沙洞配套岸边厂房（7/8 号机组）。",
+      "anchorThree": [
+        -25,
+        34,
+        -110
+      ]
+    },
+    {
+      "id": "gis-halls",
+      "nodeName": "Part__gis-halls",
+      "name": "330 kV & 220 kV GIS 开关站与高压出线",
+      "category": "变电设施",
+      "description": "甘肃首座 330 kV GIS 开关站、220 kV GIS、银灰 SF6 母线筒与高压铁塔弧垂导线。",
+      "anchorThree": [
+        245,
+        96,
+        -90
+      ]
+    },
+    {
+      "id": "s105-bridge-road",
+      "nodeName": "Part__s105-bridge-road",
+      "name": "S105 刘兰公路与下游跨河大桥",
+      "category": "下游设施",
+      "description": "下游沿崖 S105 刘兰公路挡墙与横跨红柳沟峡谷的跨河交通桥。"
+    },
+    {
+      "id": "dam-cranes",
+      "nodeName": "Part__dam-cranes",
+      "name": "坝顶与尾水门式启闭机",
+      "category": "启闭设备",
+      "description": "主坝坝顶、溢洪道闸室及坝后尾水平台黄色门式启闭机。",
+      "anchorThree": [
+        0,
+        120,
+        -14
+      ]
+    },
+    {
+      "id": "tailrace-structure",
+      "nodeName": "Part__tailrace-structure",
+      "name": "5 机尾水出口与护坦",
+      "category": "消能结构",
+      "description": "坝后厂房 5 台主电机组尾水出口闸墩与下游消能护坦。"
+    },
+    {
+      "id": "gate-1",
+      "nodeName": "Gate__1",
+      "name": "1 号右岸溢洪道表孔闸门",
+      "category": "启闭设备",
+      "description": "右岸 3 孔岸边溢洪道 1 号钢闸门。",
+      "gateIndex": 0
+    },
+    {
+      "id": "gate-2",
+      "nodeName": "Gate__2",
+      "name": "2 号右岸溢洪道表孔闸门",
+      "category": "启闭设备",
+      "description": "右岸 3 孔岸边溢洪道 2 号钢闸门。",
+      "gateIndex": 1
+    },
+    {
+      "id": "gate-3",
+      "nodeName": "Gate__3",
+      "name": "3 号右岸溢洪道表孔闸门",
+      "category": "启闭设备",
+      "description": "右岸 3 孔岸边溢洪道 3 号钢闸门。",
+      "gateIndex": 2
+    },
+    {
+      "id": "gate-4",
+      "nodeName": "Gate__4",
+      "name": "4 号主坝 8 坝段泄水道闸门",
+      "category": "启闭设备",
+      "description": "主坝 8 号坝段高水头泄水道控制闸门。",
+      "gateIndex": 3
+    },
+    {
+      "id": "gate-5",
+      "nodeName": "Gate__5",
+      "name": "5 号右岸泄洪洞出口闸门",
+      "category": "启闭设备",
+      "description": "右岸泄洪隧洞出口挑流弧门。",
+      "gateIndex": 4
+    }
+  ],
+  "sources": [
+    "FABDEM v1-2 Bare-Earth DTM (N35E103) + Copernicus GLO-30 DSM (N35_00_E103_00)",
+    "Copernicus Sentinel-2 L2A 10m True-Color Imagery (EPSG:32648)",
+    "Poly Haven CC0 1.0 PBR texture sets (cliff_side, concrete_layers, cracked_concrete_wall, smooth_concrete_floor, rusty_painted_metal, metal_plate, asphalt_02, gravel_stones)"
+  ],
+  "assetVersions": {
+    "model": "8298fdcb",
+    "waterData": "701ecc7d"
+  }
+}

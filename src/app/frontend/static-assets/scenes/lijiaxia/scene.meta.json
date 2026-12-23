@@ -1,0 +1,811 @@
+{
+  "version": 2,
+  "schemaVersion": "real-dem-scene/v2",
+  "siteId": "lijiaxia",
+  "siteName": "李家峡水库",
+  "modelUrl": "scenes/lijiaxia/model.glb",
+  "waterDataUrl": "scenes/lijiaxia/water-data.png",
+  "domainHalfExtentM": 2200,
+  "elevationsLocalM": {
+    "wave_wall_top": 137,
+    "dam_crest": 135,
+    "display_pool_level": 130,
+    "downstream_tailwater": 10
+  },
+  "elevationsEgm2008M": {
+    "dam_crest": 2185,
+    "display_pool_level": 2180,
+    "downstream_tailwater": 2060
+  },
+  "terrainConfig": {
+    "nodeNames": [
+      "LijiaxiaTerrain"
+    ],
+    "shaderMode": "triplanar-kanbula",
+    "wetPoolY": 130,
+    "wetTailY": 10,
+    "weatheredConcreteMaterials": [
+      "MatDamConcrete",
+      "MatStructConcrete",
+      "MatPowerhouseConcrete"
+    ]
+  },
+  "waterConfig": {
+    "depthScaleM": 50,
+    "plungeZoneThree": {
+      "cx": -78,
+      "cz": -184,
+      "rx": 36,
+      "rz": 48
+    },
+    "secondaryPlungeZoneThree": {
+      "cx": 10,
+      "cz": -164,
+      "rx": 34,
+      "rz": 44
+    },
+    "tailraceZoneThree": {
+      "cx": 0,
+      "cz": -115,
+      "rx": 52,
+      "rz": 32
+    },
+    "shallowColor": [
+      0.08,
+      0.34,
+      0.31
+    ],
+    "deepColor": [
+      0.025,
+      0.155,
+      0.165
+    ],
+    "riverBaseDark": [
+      0.045,
+      0.21,
+      0.21
+    ],
+    "riverBaseLight": [
+      0.09,
+      0.33,
+      0.3
+    ],
+    "wetRimAlwaysOnShore": true,
+    "proceduralUpstream": {
+      "kind": "arch-clipped",
+      "width": 3600,
+      "length": 2200,
+      "centerX": 0,
+      "centerZ": 1095,
+      "archClip": {
+        "mode": "circle",
+        "radius": 240,
+        "maxX": 225,
+        "zOffset": 12,
+        "extraClearanceZ": 5.5,
+        "leftExtraClearanceX": -135,
+        "leftExtraClearanceZ": 34
+      }
+    },
+    "proceduralDownstream": {
+      "kind": "ribbon",
+      "centerlineXZ": [
+        [
+          0,
+          -80
+        ],
+        [
+          -10.49,
+          -100
+        ],
+        [
+          -21.52,
+          -120
+        ],
+        [
+          -33.16,
+          -140
+        ],
+        [
+          -45.07,
+          -160
+        ],
+        [
+          -56.66,
+          -180
+        ],
+        [
+          -67.51,
+          -200
+        ],
+        [
+          -77.74,
+          -220
+        ],
+        [
+          -77.04,
+          -240
+        ],
+        [
+          -77.23,
+          -260
+        ],
+        [
+          -78.53,
+          -280
+        ],
+        [
+          -80.76,
+          -300
+        ],
+        [
+          -83.63,
+          -320
+        ],
+        [
+          -86.88,
+          -340
+        ],
+        [
+          -90.36,
+          -360
+        ],
+        [
+          -94.04,
+          -380
+        ],
+        [
+          -97.81,
+          -400
+        ],
+        [
+          -101.45,
+          -420
+        ],
+        [
+          -104.63,
+          -440
+        ],
+        [
+          -107.12,
+          -460
+        ],
+        [
+          -108.88,
+          -480
+        ],
+        [
+          -110.1,
+          -500
+        ],
+        [
+          -111.05,
+          -520
+        ],
+        [
+          -112.01,
+          -540
+        ],
+        [
+          -113.33,
+          -560
+        ],
+        [
+          -115.51,
+          -580
+        ],
+        [
+          -119.02,
+          -600
+        ],
+        [
+          -123.88,
+          -620
+        ],
+        [
+          -129.53,
+          -640
+        ],
+        [
+          -135.09,
+          -660
+        ],
+        [
+          -139.76,
+          -680
+        ],
+        [
+          -143.05,
+          -700
+        ],
+        [
+          -144.87,
+          -720
+        ],
+        [
+          -145.48,
+          -740
+        ],
+        [
+          -145.4,
+          -760
+        ],
+        [
+          -145.09,
+          -780
+        ],
+        [
+          -144.68,
+          -800
+        ],
+        [
+          -144.06,
+          -820
+        ],
+        [
+          -143.18,
+          -840
+        ],
+        [
+          -142.15,
+          -860
+        ],
+        [
+          -141.03,
+          -880
+        ],
+        [
+          -139.71,
+          -900
+        ],
+        [
+          -138.04,
+          -920
+        ],
+        [
+          -136.13,
+          -940
+        ],
+        [
+          -134.37,
+          -960
+        ],
+        [
+          -133.12,
+          -980
+        ],
+        [
+          -132.33,
+          -1000
+        ],
+        [
+          -131.59,
+          -1020
+        ],
+        [
+          -130.42,
+          -1040
+        ],
+        [
+          -128.57,
+          -1060
+        ],
+        [
+          -126.08,
+          -1080
+        ],
+        [
+          -123.17,
+          -1100
+        ],
+        [
+          -120.08,
+          -1120
+        ],
+        [
+          -117.01,
+          -1140
+        ],
+        [
+          -114.1,
+          -1160
+        ],
+        [
+          -111.38,
+          -1180
+        ],
+        [
+          -108.8,
+          -1200
+        ],
+        [
+          -106.27,
+          -1220
+        ],
+        [
+          -103.75,
+          -1240
+        ],
+        [
+          -101.26,
+          -1260
+        ],
+        [
+          -98.81,
+          -1280
+        ],
+        [
+          -96.44,
+          -1300
+        ],
+        [
+          -94.23,
+          -1320
+        ],
+        [
+          -92.32,
+          -1340
+        ],
+        [
+          -90.72,
+          -1360
+        ],
+        [
+          -89.23,
+          -1380
+        ],
+        [
+          -87.53,
+          -1400
+        ],
+        [
+          -85.37,
+          -1420
+        ],
+        [
+          -82.67,
+          -1440
+        ],
+        [
+          -79.52,
+          -1460
+        ],
+        [
+          -76.1,
+          -1480
+        ],
+        [
+          -72.72,
+          -1500
+        ],
+        [
+          -69.82,
+          -1520
+        ],
+        [
+          -67.87,
+          -1540
+        ],
+        [
+          -67.1,
+          -1560
+        ],
+        [
+          -67.34,
+          -1580
+        ],
+        [
+          -68.04,
+          -1600
+        ],
+        [
+          -68.6,
+          -1620
+        ],
+        [
+          -68.56,
+          -1640
+        ],
+        [
+          -67.61,
+          -1660
+        ],
+        [
+          -65.61,
+          -1680
+        ],
+        [
+          -62.65,
+          -1700
+        ],
+        [
+          -59.12,
+          -1720
+        ],
+        [
+          -55.58,
+          -1740
+        ],
+        [
+          -52.69,
+          -1760
+        ],
+        [
+          -50.92,
+          -1780
+        ],
+        [
+          -50.4,
+          -1800
+        ],
+        [
+          -50.72,
+          -1820
+        ],
+        [
+          -50.95,
+          -1840
+        ],
+        [
+          -49.9,
+          -1860
+        ],
+        [
+          -46.61,
+          -1880
+        ],
+        [
+          -40.9,
+          -1900
+        ],
+        [
+          -33.58,
+          -1920
+        ],
+        [
+          -26.08,
+          -1940
+        ],
+        [
+          -19.78,
+          -1960
+        ],
+        [
+          -15.3,
+          -1980
+        ],
+        [
+          -12.33,
+          -2000
+        ],
+        [
+          -9.85,
+          -2020
+        ],
+        [
+          -6.71,
+          -2040
+        ],
+        [
+          -2.16,
+          -2060
+        ],
+        [
+          3.93,
+          -2080
+        ],
+        [
+          11.26,
+          -2100
+        ],
+        [
+          19.3,
+          -2120
+        ],
+        [
+          27.34,
+          -2140
+        ],
+        [
+          34.43,
+          -2160
+        ],
+        [
+          39.64,
+          -2180
+        ],
+        [
+          42.36,
+          -2200
+        ]
+      ],
+      "halfWidthStartM": 64,
+      "halfWidthEndM": 52,
+      "yStartM": 10,
+      "yEndM": 5
+    }
+  },
+  "cameraConfig": {
+    "maxTargetRadius": 1750,
+    "minDistance": 55,
+    "maxDistance": 1850,
+    "presets": {
+      "dam": {
+        "position": [
+          -265,
+          245,
+          -390
+        ],
+        "focus": [
+          0,
+          72,
+          -15
+        ]
+      },
+      "reservoir": {
+        "position": [
+          -240,
+          295,
+          385
+        ],
+        "focus": [
+          10,
+          105,
+          -20
+        ]
+      },
+      "river": {
+        "position": [
+          -295,
+          380,
+          -820
+        ],
+        "focus": [
+          -35,
+          52,
+          -210
+        ]
+      }
+    },
+    "partViews": {
+      "powerhouse": {
+        "position": [
+          52,
+          114,
+          -218
+        ],
+        "focus": [
+          0,
+          58,
+          -38
+        ]
+      },
+      "penstocks": {
+        "position": [
+          -92,
+          118,
+          -168
+        ],
+        "focus": [
+          4,
+          62,
+          -32
+        ]
+      },
+      "spillway-chute": {
+        "position": [
+          175,
+          245,
+          -395
+        ],
+        "focus": [
+          -12,
+          72,
+          -25
+        ]
+      }
+    }
+  },
+  "collisionEnvelopes": [
+    {
+      "minX": -222,
+      "maxX": 222,
+      "minZ": -155,
+      "maxZ": 40,
+      "floorY": 144
+    },
+    {
+      "minX": -85,
+      "maxX": 130,
+      "minZ": -192,
+      "maxZ": 15,
+      "floorY": 158
+    }
+  ],
+  "gates": [
+    {
+      "index": 0,
+      "id": "gate-1",
+      "name": "右翼 1 号表孔溢洪闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        -68.2,
+        4,
+        122
+      ],
+      "chuteEndBlender": [
+        -70.4,
+        108,
+        45.5
+      ],
+      "jetDirBlender": [
+        -0.14,
+        0.97,
+        0.16
+      ],
+      "jetSpeedMps": 26,
+      "landingY": 10,
+      "openingWidthM": 10,
+      "openingHeightM": 10,
+      "maxLiftM": 6
+    },
+    {
+      "index": 1,
+      "id": "gate-2",
+      "name": "右翼 2 号表孔溢洪闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        -55.8,
+        4,
+        122
+      ],
+      "chuteEndBlender": [
+        -58,
+        108,
+        45.5
+      ],
+      "jetDirBlender": [
+        -0.14,
+        0.97,
+        0.16
+      ],
+      "jetSpeedMps": 26,
+      "landingY": 10,
+      "openingWidthM": 10,
+      "openingHeightM": 10,
+      "maxLiftM": 6
+    },
+    {
+      "index": 2,
+      "id": "gate-3",
+      "name": "左翼 3 号表孔溢洪闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        55.8,
+        4,
+        122
+      ],
+      "chuteEndBlender": [
+        58,
+        108,
+        45.5
+      ],
+      "jetDirBlender": [
+        -0.62,
+        0.77,
+        0.14
+      ],
+      "jetSpeedMps": 24,
+      "landingY": 10,
+      "openingWidthM": 10,
+      "openingHeightM": 10,
+      "maxLiftM": 6
+    },
+    {
+      "index": 3,
+      "id": "gate-4",
+      "name": "左翼 4 号表孔溢洪闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        68.2,
+        4,
+        122
+      ],
+      "chuteEndBlender": [
+        70.4,
+        108,
+        45.5
+      ],
+      "jetDirBlender": [
+        -0.68,
+        0.72,
+        0.14
+      ],
+      "jetSpeedMps": 25.5,
+      "landingY": 10,
+      "openingWidthM": 10,
+      "openingHeightM": 10,
+      "maxLiftM": 6
+    }
+  ],
+  "damParts": [
+    {
+      "id": "dam-arch",
+      "nodeName": "ArchDamShell",
+      "name": "155 m 三心圆双曲拱坝",
+      "category": "挡水枢纽",
+      "description": "李家峡三心圆混凝土双曲拱坝（最大坝高 155 m、坝顶高程 2185 m、正常蓄水位 2180 m），横跨坎布拉红岩峡谷。",
+      "anchorThree": [
+        0,
+        96,
+        -8
+      ]
+    },
+    {
+      "id": "spillway-chute",
+      "nodeName": "HydraulicConcrete",
+      "name": "左右两岸 4 孔溢洪表孔与泄槽",
+      "category": "泄洪设施",
+      "description": "分列拱坝主厂房左右两翼的 4 孔溢洪表孔、导墙及双侧对称挑流泄槽。",
+      "anchorThree": [
+        -62,
+        78,
+        -56
+      ]
+    },
+    {
+      "id": "powerhouse",
+      "nodeName": "PowerhouseConcrete",
+      "name": "坝后双排机 2,000 MW 发电厂房",
+      "category": "发电设施",
+      "description": "世界首创双排机布置的 5×400 MW 坝后地面厂房、尾水平台及副厂房群。",
+      "anchorThree": [
+        0,
+        58,
+        -38
+      ]
+    },
+    {
+      "id": "penstocks",
+      "nodeName": "SteelPenstocks",
+      "name": "5 条坝后背管引水压力钢管",
+      "category": "引水系统",
+      "description": "紧贴双曲拱坝下游面敷设的 5 条大直径钢衬钢筋混凝土背管。"
+    },
+    {
+      "id": "dam-cranes",
+      "nodeName": "CraneOrangeYellow",
+      "name": "坝顶与尾水门式启闭机",
+      "category": "启闭设备",
+      "description": "拱坝坝顶及双排机厂房尾水平台的橙黄色门式启闭机。"
+    },
+    {
+      "id": "sign-wall",
+      "nodeName": "NameplateSign",
+      "name": "枢纽标识铭牌",
+      "category": "附属设施",
+      "description": "坝后厂房及坝肩位置的“李家峡水电站”工程标识牌。"
+    },
+    {
+      "id": "intake-gates",
+      "nodeName": "DarkSteel",
+      "name": "闸门与机电钢构件",
+      "category": "启闭设备",
+      "description": "表孔泄洪钢闸门、进水口拦污栅及厂区高压出线钢构架。",
+      "anchorThree": [
+        0,
+        128,
+        -4
+      ]
+    }
+  ],
+  "sources": [
+    "Copernicus GLO-30 DEM (4.4 km x 4.4 km, EPSG:32647)",
+    "Copernicus Sentinel-2 L2A 10 m True-Color Imagery",
+    "Poly Haven CC0 1.0 PBR texture sets"
+  ],
+  "assetVersions": {
+    "model": "2c8fa16f",
+    "waterData": "c16bb01a"
+  }
+}

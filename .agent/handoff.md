@@ -2,37 +2,47 @@
 
 > 每次结束覆盖更新，只保留当前状态；历史结论移入 `context.md` 或 `knowledge/`。不写凭据。
 
-- 日期 / 分支或批次：2026-12-09 / 分支 `dev`（第二阶段静态资产分离与压缩改造 + 三维水面/泄洪/降水动画定格修复已完成并通过全量验收，已提交推送至 `origin/dev`）
+- 日期 / 分支或批次：2026-12-22 / 分支 `dev`（基于远端已同步基线 `7e3e6d4`；完成共享 Google Drive 7 座水电站三维模型全量体检、标准化改造、系统耦合与 9 站全量 WebGL2/Nginx 验收，改动待用户确认后提交推送）
 - 本次目标与验收状态（PASS / PARTIAL PASS / FAIL / BLOCKED）：
-  - 第二阶段静态资产物理分离（`static-assets/` + 本机 Nginx `:8089`）、九甸峡目录统一、旧过渡资产清理、Blender 5.1 16-bit Draco 压缩 + 离线 WASM 解码、SHA-256 清单与版本破缓存：**PASS**
-  - 三维放水/水面/降水动画定格诊断与修复（`Reflector` uniform 重绑 + 移除 `prefers-reduced-motion` 时钟冻结 + 泄洪水流/水雾/下游尾水/雨丝视觉动态增强）：**PASS**
+  - GitHub 同步核查（开工前 `dev == origin/dev == 7e3e6d4`）：**PASS**
+  - 7 座新电站原始模型包体检与最优版本遴选（`longyangxia_v5`、`laxiwa_v3`、`liujiaxia_v2`、`gongboxia_v4`、`lijiaxia_v2`、`shitouxia_v4`、`maerdang_v1`）：**PASS**
+  - `real-dem-scene/v2` 标准化资产改造、16-bit Draco 压缩与系统全功能逻辑耦合（实景总数 `2 → 9` 座）：**PASS**
+  - 构建、单测、资产 SHA-256 校验、许可审计、7 新站 + 2 老站 + Route A + Nginx `:8089` 全量 Chrome WebGL2 验收：**PASS**
 - 已完成：
-  - **静态资产物理剥离与目录统一**：将原 `public/` 下全部空间资产（`basin-data/`、`textures/virtual-terrain/`、`scenes/haidianxia/`）迁至 `src/app/frontend/static-assets/`（脱离 `publicDir`，永不打入 `dist/`）；将九甸峡 v3 从旧拆分路径（`models/` + `reservoir-terrain/`）统一迁入 `static-assets/scenes/jiudianxia/`；同步更新两座水库构建脚本与 `build_upper_yellow_data.py` 输出路径；将已淘汰旧白模 `jiudianxia-current.glb`（3.70 MB）与旧 `jiudianxia.json`（124.5 KB）移入 `runtime/rubish/20261209_phase2_legacy_assets/` 登记暂存，`jiudianxiaScene.ts` 改用统一 Draco `scenes/jiudianxia/model.glb`。
-  - **16-bit Draco 压缩与离线解码**：在 `02_build_jiudianxia_dem_v3.py` 与 `04_build_haidianxia_dem_v1.py` 开启 16-bit Draco 压缩并重导出两库模型——九甸峡 `7.41 MB → 1.74 MB`（`-76.5%`）、海甸峡 `5.98 MB → 1.20 MB`（`-79.9%`），双库合计压降 **-78.0%** 且 4 张 WebGL2 截图目视零精度损失；拷贝 Three.js 官方 Apache-2.0 离线 Draco WASM 解码器至 `static-assets/draco/` 并新建 `src/engines/three/gltfLoader.ts`。
-  - **版本破缓存、清单校验与 Vite/Nginx 双轨直出**：升级 `assetBase.ts`（默认 `/spatial-assets/`，支持 `VITE_ASSET_BASE_URL` 与 `?v=<hash8>`）、`vite.config.ts`（开发/预览零拷贝直出中间件）、`scripts/sync-and-verify-assets.mjs`（`npm run sync:assets-manifest` / `npm run verify:assets` 校验 26 文件 SHA-256 及 `public/` 洁净度）、`.env.example` 与 `docs/nginx-spatial-assets.conf.example`；备份并更新本机 `E:\software\Nginx\nginx-1.28.0\conf\nginx.conf`，上线 `127.0.0.1:8089` 独立静态资产服务（`nginx -t` + 热重载通过，EcoTwin `:8088` 与 AnyBasin `:8081` 零影响）。
-  - **三维实时动画定格根因修复**：
-    1. 修复 `realDemDamScene.ts` `makeAlpineReservoirWater` 中 Three.js `Reflector` 内部深拷贝 `shader.uniforms` 导致上游库水 `time` / `uSunIntensity` / `uSkyColor` 永久定格在 `t=0` 的 Bug（改为构造后按引用重绑）；
-    2. 移除 `realDemDamScene.ts` 与 `virtualDam.ts` 中 `prefers-reduced-motion: reduce` 冻结 `clock.value = 0` 的逻辑（无障碍减动效由 TwinUI CSS 独立处理，不再冻结三维放水与下雨仿真），并加固 `IntersectionObserver` 最新条目判定；
-    3. 升级 `realDemDamScene.ts` 泄洪着色器（高对比度碧绿急流 + 高速白色掺气泡沫带与翻滚波峰，替换原过曝平白条带）、增强消力池水雾与下游尾水翻涌，并提升 `virtualDamWeather.ts` 雨丝密度（`2300 → 6500`、视角近景收敛、下落速度与对比度增强）；
-    4. Chrome WebGL2 实测 0.9 s 帧间像素差（正常与 `prefers-reduced-motion: reduce` 双模式均通过，0 报错）：上游库水由 `0.12`（完全定格）提升至 `6.33`（65.8% 区域动态波纹），泄洪区 `9.80`，下游河道 `10.87`。
-  - **全量验证**：`npm run verify:assets`（PASS，26 文件 / 8.99 MB）、`npm run build`（PASS，`dist/` 保持 `14.39 MB`，`.glb` 数量 `0`）、`npm test`（10 文件 / 158/158 PASS）、`test:smoke:haidianxia`（PASS，6.9 ms）、`test:smoke:jiudianxia-dem`（PASS，7.0 ms）、`test:smoke:nginx-assets`（直连本机 `http://127.0.0.1:8089/spatial-assets/` 跨源加载 34 个文件 PASS，0 错误）。
+  - **全量资产体检与版本遴选**：从只读原包 `data/drive-download-20261222T081336Z-1-001.zip`（130.59 MB，SHA-256 `07E594EE...7ECC2`）解压核查全部 7 座电站及多轮迭代包至 `runtime/runs/20261222_drive_assets_audit/`，剔除重复 1K PBR 贴图与版权未明参考图，遴选各站最新/最佳工程版本并完成格式与坐标体检。
+  - **资产标准化与 Draco 压缩（`adapt_all_7_sites.py`）**：
+    - 使用 Blender 5.1 对 `longyangxia_v5/model.glb` 执行 16-bit Draco 压缩（`5.35 MB → 1.84 MB` / `-65.6%`，35 节点 / 15 材质 / 27 贴图零缺失）；其余 6 站原包已含 Draco 压缩；
+    - 统一 7 站 `water-data.png` 朝向（垂直翻转 `maerdang`、`laxiwa`、`lijiaxia` 使上游 `z > 0` 处于图像下半区；用 `scipy.ndimage.distance_transform_edt` 补全 `laxiwa`/`lijiaxia`/`shitouxia` 岸距 G 通道）；
+    - 生成 7 套自包含 `static-assets/scenes/<siteId>/{model.glb,water-data.png,scene.meta.json}`（`schemaVersion: "real-dem-scene/v2"`），总计 9 座实景站点、47 个校验文件、合计 `21.58 MB`（`dist/` 保持 `14.46 MB` 且 `.glb` 为 `0`）。
+  - **三维实景引擎泛化与耦合**：
+    - 升级 `realDemDamScene.ts`（100% 向后兼容九甸峡/海甸峡）：新增 `terrainConfig`（6 种地形模式：`v3-splat`、`embedded-pbr`、`triplanar-liujiaxia`、`triplanar-gongboxia`、`triplanar-granite`、`triplanar-kanbula`；自动补齐缺失 `NORMAL` 网格的 `computeVertexNormals()`；共享 PBR 贴图 linear 亮度校准；风化混凝土/堆石/Alpha 镂空胡杨树叶增强）、`waterConfig`（程序化拱坝裁剪上游水与 S 弯下游河道/消力塘、双落水沸腾区）、`chute-and-jet` 两段式陡槽+挑流射流、`gateToggleNodes`（玛尔挡闸门显隐切换）、3.2–4.4 km 大域视锥/天空穹/阴影自适应；
+    - 升级 `damPartPicking.ts` 与 `virtualDamParts.ts`：新增可选 `anchorThree` 显式三维浮窗锚点，彻底解决跨岸融合网格（石头峡/拉西瓦/李家峡/刘家峡）聚焦局部构件时浮窗出屏隐藏的问题；
+    - 升级 `realSceneRegistry.ts`（登记全部 9 座实景站点的 `fallbackParts`、`partCameraView`、诚实只读视频与监测频道占位）、`sync-and-verify-assets.mjs`（动态 9 站清单校验）、`route-a-scene-host.spec.ts`（通用虚拟兜底回归改测 `jishixia`）、`run-smoke-route-a.mjs`、`run-smoke-nginx-assets.mjs`，并新增 `run-smoke-all-real-scenes.mjs`（`npm run test:smoke:all-scenes`）。
+  - **目视排障与二次修复**：通过逐站 Chrome WebGL2 截图目视审查，定位并一次性修复 4 项真实缺陷：① 公伯峡 `Terrain_Canyon` 缺法线导致山体全黑（补 `computeVertexNormals()` 后完全恢复青藏峡谷岩层光影）；② 李家峡左翼表孔挑流偏射山崖（校准入射角度与速度使 4 孔射流全部准确落入黄河主槽）；③ 石头峡等跨岸融合网格浮窗锚点出屏超时（引入 `anchorThree`）；④ 玛尔挡溢洪道鼻坎出流偏低穿模（抬高鼻坎高程与上挑角，使 3 股挑流腾跃越过下墩直落消力塘）。
+  - **全量自动化验收（全部 PASS）**：
+    - `npm run verify:assets`：PASS（47 文件 / 21.58 MB，9 座 GLB 均 16-bit Draco，`public/` 零重型资产残留）
+    - `npm test`（Vitest）：PASS（10 文件 / 158/158 用例）
+    - `npm run build`（`vue-tsc` + `vite build`）：PASS（0 报错，`dist/` 14.46 MB / 0 `.glb`）
+    - `npm run audit:licenses`：PASS（255 包，0 copyleft）
+    - `npm run test:smoke:all-scenes`：PASS（7/7 新站全通，每站 4 张截图共 28 张，帧耗中位数 6.9–7.0 ms，0 错误）
+    - `npm run test:smoke:route-a` / `test:smoke:haidianxia` / `test:smoke:jiudianxia-dem`：全部 PASS（6.9–7.0 ms，0 错误）
+    - `npm run test:smoke:nginx-assets`：PASS（直连本机 `http://127.0.0.1:8089/spatial-assets/` 跨源加载全部 9 站共 139 响应，0 错误）
 - 未完成 / 未验证：
-  - 无（本批第二阶段改造与三维动画修复已全部通过自动化与目视验收并推送 `origin/dev`）。
+  - 当前工作树尚未 `git commit` / `git push`（按规范等待用户确认验收结果后再推送 `origin/dev`）；
+  - `runtime/runs/20261222_drive_assets_audit/` 临时解压与体检目录（位于 Git 忽略的 `runtime/` 下）待用户确认是否清理或移入 `runtime/rubish/`。
 - 证据路径（日志、结果、截图）：
-  - 架构评估与落地报告：`docs/STATIC_ASSET_ARCHITECTURE_REVIEW.md`、`docs/nginx-spatial-assets.conf.example`
-  - 资产校验总清单：`src/app/frontend/static-assets/scenes/manifest.json`
-  - Draco 渲染验收截图：`reports/haidianxia-dem-dam-v1/browser_01_v1_dam_hero.png`–`browser_05_v1_rain_discharge.png`、`reports/jiudianxia-dem-dam-v3/browser_01_v3_hero.png`–`browser_05_v3_rain_hero.png`、`reports/route-a-unified-scene/browser-verification.json`
-  - 本机 Nginx 配置备份：`runtime/backup/external/nginx.conf`；旧资产暂存登记：`runtime/rubish/README.md`
+  - 7 新站全量验收报告与 28 张实景截图：`reports/multi-site-real-dem-integration/browser-verification.json` 与 `01_*`–`04_*` PNG
+  - 资产总清单：`src/app/frontend/static-assets/scenes/manifest.json`
+  - 既有站点与 Route A 回归证据：`reports/route-a-unified-scene/browser-verification.json`、`reports/haidianxia-dem-dam-v1/`、`reports/jiudianxia-dem-dam-v3/browser-verification.json`
+  - 体检与批量改造脚本（临时过程产物）：`runtime/runs/20261222_drive_assets_audit/adapt_all_7_sites.py`、`compress_longyangxia_draco.py`
 - 改动文件（正式改动）：
-  - 新增：`src/app/frontend/src/engines/three/gltfLoader.ts`、`src/app/frontend/scripts/sync-and-verify-assets.mjs`、`src/app/frontend/tests/smoke/run-smoke-nginx-assets.mjs`、`src/app/frontend/.env.example`、`src/app/frontend/public/.gitkeep`、`src/app/frontend/static-assets/*`、`docs/nginx-spatial-assets.conf.example`。
-  - 修改：`src/app/frontend/vite.config.ts`、`src/app/frontend/package.json`、`src/app/frontend/src/config/assetBase.ts`、`src/app/frontend/src/data/realSceneRegistry.ts`、`src/app/frontend/src/engines/three/{realDemDamScene,jiudianxiaScene,virtualDam,virtualDamWeather}.ts`、`src/app/frontend/scripts/build_upper_yellow_data.py`、`src/workflow/haidianxia/{03,04}*.py`、`reports/jiudianxia-dem-dam-v3/{01,02}*.py`、`src/app/frontend/tests/unit/route-a-scene-host.spec.ts`、`src/app/frontend/tests/smoke/{run-smoke-haidianxia-dem-dam,run-smoke-jiudianxia-dem-dam,run-smoke-upper-yellow}.mjs`、`docs/STATIC_ASSET_ARCHITECTURE_REVIEW.md`、`data/README.md`、`.agent/{context,handoff}.md`。
-  - 本机外部配置：`E:\software\Nginx\nginx-1.28.0\conf\nginx.conf`（仅追加 `127.0.0.1:8089` 服务块，原件备份于 `runtime/backup/external/nginx.conf`）。
+  - 新增：`src/app/frontend/static-assets/scenes/{longyangxia,laxiwa,liujiaxia,gongboxia,lijiaxia,shitouxia,maerdang}/{model.glb,water-data.png,scene.meta.json}`、`src/app/frontend/tests/smoke/run-smoke-all-real-scenes.mjs`、`reports/multi-site-real-dem-integration/*`、`reports/route-a-unified-scene/08b_jishixia_virtual_fallback.png`
+  - 修改：`src/app/frontend/src/engines/three/{realDemDamScene,damPartPicking,virtualDamParts}.ts`、`src/app/frontend/src/data/realSceneRegistry.ts`、`src/app/frontend/scripts/sync-and-verify-assets.mjs`、`src/app/frontend/package.json`、`src/app/frontend/static-assets/scenes/manifest.json`、`src/app/frontend/tests/unit/route-a-scene-host.spec.ts`、`src/app/frontend/tests/smoke/{run-smoke-route-a,run-smoke-nginx-assets}.mjs`、`data/README.md`、`.agent/{context,handoff}.md`（`src/twin-ui/` 零改动）
 - 运行中任务（本地或 node06 / PID / 核段 / 日志 / 停止条件）：
-  - 本机常驻 Nginx `1.28.0` 新增监听 `127.0.0.1:8089`（与 `:80`/`:8081`/`:8082`/`:8084`/`:8088` 共享同一主进程）；开发端口 `5180`/`5181`/`4173` 当前空闲。
+  - 本机 Nginx `1.28.0` 正在后台监听 `127.0.0.1:8089`（`/spatial-assets/`、`/health`）；开发端口 `5180`/`5181`/`4173` 当前空闲。
 - 恢复或复跑命令（Windows PowerShell）：
-  - 资产校验 + 构建 + 全套回归（含 Nginx `:8089`）：`$nvmHome = Join-Path $env:LOCALAPPDATA 'Author Software\nvm'; $env:PATH = "D:\Program Files\nvm\.shim;$nvmHome;$env:PATH"; Set-Location 'D:\a_lp\ReservoirTwin\src\app\frontend'; npm run verify:assets; npm run build; npm test; npm run audit:licenses; npm run test:smoke:haidianxia; npm run test:smoke:jiudianxia-dem; npm run test:smoke:route-a; npm run test:smoke:nginx-assets`
-  - 直连 Nginx `:8089` 本地开发：`$env:VITE_ASSET_BASE_URL='http://127.0.0.1:8089/spatial-assets/'; npm run dev`
+  - 全套 9 站校验、构建与 WebGL2/Nginx 验收：`$nvmHome = Join-Path $env:LOCALAPPDATA 'Author Software\nvm'; $env:PATH = "D:\Program Files\nvm\.shim;$nvmHome;$env:PATH"; Set-Location 'D:\a_lp\ReservoirTwin\src\app\frontend'; npm run verify:assets; npm test; npm run build; npm run audit:licenses; npm run test:smoke:all-scenes; npm run test:smoke:route-a; npm run test:smoke:haidianxia; npm run test:smoke:jiudianxia-dem; npm run test:smoke:nginx-assets`
 - 下次开工先执行的只读检查：
   - `Set-Location 'D:\a_lp\ReservoirTwin'; git status --short; Invoke-WebRequest http://127.0.0.1:8089/health -UseBasicParsing`
 - 下一步、阻塞与风险：
-  - 无阻塞。后续可按需推进：① 将本机 `:8089` 同步登记至用户全局端口台账；② 按统一流水线与自包含资产规范推进下一批站点（莲麓一级）建模；③ 接入后端后用对象存储/CDN 地址覆盖 `VITE_ASSET_BASE_URL` 并消费 `/scenes/manifest.json`。
+  - 无阻塞。待用户确认后：① 提交并推送本批 7 站实景集成改动至 `origin/dev`；② 清理 `runtime/runs/20261222_drive_assets_audit/` 临时解压目录（约数百 MB）。

@@ -45,6 +45,7 @@ export function mountDamPartPicking(
   let activeId: string | null = null
   let highlight: THREE.LineSegments[] = []
   let anchorMesh: THREE.Mesh | undefined
+  let worldAnchorOverride: THREE.Vector3 | null = null
   let publishedAnchor: DamPartAnchor | null = null
   const localAnchor = new THREE.Vector3()
   const projectedAnchor = new THREE.Vector3()
@@ -57,8 +58,12 @@ export function mountDamPartPicking(
 
   // Read the current world matrices after rendering, so animated parts follow the scene.
   function updateAnchor() {
-    if (!onAnchor || !activeId || !anchorMesh) return
-    projectedAnchor.copy(localAnchor).applyMatrix4(anchorMesh.matrixWorld).project(camera)
+    if (!onAnchor || !activeId || (!anchorMesh && !worldAnchorOverride)) return
+    if (worldAnchorOverride) {
+      projectedAnchor.copy(worldAnchorOverride).project(camera)
+    } else if (anchorMesh) {
+      projectedAnchor.copy(localAnchor).applyMatrix4(anchorMesh.matrixWorld).project(camera)
+    }
     const { x, y, z } = projectedAnchor
     if (!(Math.abs(x) <= 1 && Math.abs(y) <= 1 && Math.abs(z) <= 1)) {
       hideAnchor()
@@ -85,10 +90,15 @@ export function mountDamPartPicking(
     if (activeId === next) return
     activeId = next
     anchorMesh = undefined
+    worldAnchorOverride = null
     clearHighlight()
     if (!members) {
       hideAnchor()
       return
+    }
+    const partMeta = next ? registry.get(next) : undefined
+    if (partMeta?.anchorThree) {
+      worldAnchorOverride = new THREE.Vector3(partMeta.anchorThree[0], partMeta.anchorThree[1], partMeta.anchorThree[2])
     }
     if (onAnchor) {
       anchorMesh = members.find((mesh) => mesh.userData.popupAnchor) ?? members[0]
@@ -131,6 +141,7 @@ export function mountDamPartPicking(
     const part = typeof id === 'string' ? registry.get(id) ?? null : null
     selectPart(part?.id ?? null)
     if (part && hit && onAnchor && hit.object instanceof THREE.Mesh) {
+      worldAnchorOverride = null
       anchorMesh = hit.object
       anchorMesh.worldToLocal(localAnchor.copy(hit.point))
     }
@@ -145,6 +156,10 @@ export function mountDamPartPicking(
     selectPart,
     updateAnchor,
     getAnchorPoint(target: THREE.Vector3) {
+      if (worldAnchorOverride) {
+        target.copy(worldAnchorOverride)
+        return true
+      }
       if (!anchorMesh) return false
       anchorMesh.updateWorldMatrix(true, false)
       target.copy(localAnchor).applyMatrix4(anchorMesh.matrixWorld)
@@ -157,6 +172,7 @@ export function mountDamPartPicking(
       canvas.removeEventListener('pointercancel', cancel)
       clearHighlight()
       anchorMesh = undefined
+      worldAnchorOverride = null
       hideAnchor()
       edgeMaterial.dispose()
     },

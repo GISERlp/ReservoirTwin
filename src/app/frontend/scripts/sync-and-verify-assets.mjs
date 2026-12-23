@@ -26,6 +26,62 @@ const SCENE_CATALOG = [
     note: '摄影测量精校 1:1 实景 DEM 枢纽（316 m RCC 闸坝、左3冲沙/右2溢流、错台双槽与锁林 60 MW 厂区），启用 16-bit Draco 压缩',
     rebuildHint: 'Blender 5.1 运行 src/workflow/haidianxia/04_build_haidianxia_dem_v1.py',
   },
+  {
+    siteId: 'longyangxia',
+    name: '龙羊峡水库',
+    version: 6,
+    gateCount: 5,
+    note: 'FABDEM + Sentinel-2 10 m · 178 m 重力拱坝与五孔泄洪枢纽（已转 16-bit Draco 压缩与程序化 S 型河道水体）',
+    rebuildHint: '基于 data/drive-download-20261222T081336Z-1-001.zip（07_龙羊峡 v5）经 Draco 压缩标准化入库',
+  },
+  {
+    siteId: 'laxiwa',
+    name: '拉西瓦水电站',
+    version: 3,
+    gateCount: 5,
+    note: 'GLO-30 DEM 4.4 km · 250 m 双曲薄拱坝、三表两深分层泄洪与 750 kV GIS 枢纽（16-bit Draco + 三向花岗岩着色）',
+    rebuildHint: '基于 data/drive-download-20261222T081336Z-1-001.zip（08_拉西瓦 v3_iter30）标准化入库',
+  },
+  {
+    siteId: 'liujiaxia',
+    name: '刘家峡水库',
+    version: 2,
+    gateCount: 5,
+    note: 'FABDEM + Sentinel-2 10 m · 147 m 混凝土重力坝、右岸三孔溢洪道与 1,660 MW 混合厂房（16-bit Draco + 丹霞片岩三向岩体）',
+    rebuildHint: '基于 data/drive-download-20261222T081336Z-1-001.zip（09_刘家峡 v2）标准化入库',
+  },
+  {
+    siteId: 'gongboxia',
+    name: '公伯峡水电站',
+    version: 4,
+    gateCount: 2,
+    note: 'GLO-30 DEM 4.4 km · 132.2 m 面板堆石坝、左岸两孔开敞溢洪道与 1,500 MW 地面厂房（16-bit Draco + 胡杨交叉叶片）',
+    rebuildHint: '基于 data/drive-download-20261222T081336Z-1-001.zip（10_公伯峡 v4）标准化入库',
+  },
+  {
+    siteId: 'lijiaxia',
+    name: '李家峡水库',
+    version: 2,
+    gateCount: 4,
+    note: 'GLO-30 DEM 4.4 km · 155 m 三心圆双曲拱坝、双侧四孔溢洪与 2,000 MW 双排机厂房（16-bit Draco + 坎布拉丹霞层理）',
+    rebuildHint: '基于 data/drive-download-20261222T081336Z-1-001.zip（11_李家峡 v2_iter20）标准化入库',
+  },
+  {
+    siteId: 'shitouxia',
+    name: '石头峡水电站',
+    version: 4,
+    gateCount: 3,
+    note: 'GLO-30 DSM 4.4 km · 114.5 m 面板堆石坝、左岸三孔挑流溢洪与大通河 90 MW 厂房（16-bit Draco + 祁连草甸与堆石着色）',
+    rebuildHint: '基于 data/drive-download-20261222T081336Z-1-001.zip（12_石头峡 v4_iter10）标准化入库',
+  },
+  {
+    siteId: 'maerdang',
+    name: '玛尔挡水电站',
+    version: 1,
+    gateCount: 3,
+    note: 'GLO-30 DEM 3.2 km · 211 m 高原面板堆石坝、430 m 三孔陡槽溢洪与 2,320 MW 地下厂房（16-bit Draco）',
+    rebuildHint: '基于 data/drive-download-20261222T081336Z-1-001.zip（12_玛尔挡 v1）标准化入库',
+  },
 ]
 
 const SHARED_FILES = [
@@ -92,27 +148,51 @@ function syncManifest() {
 
     const modelHash = hashFile(modelPath)
     const waterHash = hashFile(waterPath)
-    const splatHash = hashFile(splatPath)
-    const folHash = hashFile(folPath)
+    const splatHash = fs.existsSync(splatPath) ? hashFile(splatPath) : null
+    const folHash = fs.existsSync(folPath) ? hashFile(folPath) : null
     const dracoCompressed = isGlbDracoCompressed(modelPath)
 
     // Inject deterministic assetVersions into scene.meta.json so the browser cache-busts cleanly on every update
     const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'))
     meta.modelUrl = `scenes/${item.siteId}/model.glb`
     meta.waterDataUrl = `scenes/${item.siteId}/water-data.png`
-    meta.geoSplatUrl = `scenes/${item.siteId}/geo-splat.png`
-    meta.foliageBinUrl = `scenes/${item.siteId}/foliage.bin`
-    meta.assetVersions = {
+    const assetVersions = {
       model: modelHash.shortHash,
       waterData: waterHash.shortHash,
-      geoSplat: splatHash.shortHash,
-      foliage: folHash.shortHash,
     }
+    if (splatHash) {
+      meta.geoSplatUrl = `scenes/${item.siteId}/geo-splat.png`
+      assetVersions.geoSplat = splatHash.shortHash
+    } else {
+      delete meta.geoSplatUrl
+    }
+    if (folHash) {
+      meta.foliageBinUrl = `scenes/${item.siteId}/foliage.bin`
+      assetVersions.foliage = folHash.shortHash
+    } else {
+      delete meta.foliageBinUrl
+    }
+    meta.assetVersions = assetVersions
     fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n', 'utf8')
     const metaHash = hashFile(metaPath)
 
+    const digestParts = [modelHash.sha256, metaHash.sha256, waterHash.sha256]
+    const files = {
+      [`scenes/${item.siteId}/model.glb`]: { bytes: modelHash.bytes, sha256: modelHash.sha256 },
+      [`scenes/${item.siteId}/scene.meta.json`]: { bytes: metaHash.bytes, sha256: metaHash.sha256 },
+      [`scenes/${item.siteId}/water-data.png`]: { bytes: waterHash.bytes, sha256: waterHash.sha256 },
+    }
+    if (splatHash) {
+      digestParts.push(splatHash.sha256)
+      files[`scenes/${item.siteId}/geo-splat.png`] = { bytes: splatHash.bytes, sha256: splatHash.sha256 }
+    }
+    if (folHash) {
+      digestParts.push(folHash.sha256)
+      files[`scenes/${item.siteId}/foliage.bin`] = { bytes: folHash.bytes, sha256: folHash.sha256 }
+    }
+
     const bundleDigest = createHash('sha256')
-      .update(`${modelHash.sha256}:${metaHash.sha256}:${waterHash.sha256}:${splatHash.sha256}:${folHash.sha256}`)
+      .update(digestParts.join(':'))
       .digest('hex')
       .slice(0, 8)
 
@@ -129,13 +209,7 @@ function syncManifest() {
       status: 'verified',
       rebuildHint: item.rebuildHint,
       note: item.note,
-      files: {
-        [`scenes/${item.siteId}/model.glb`]: { bytes: modelHash.bytes, sha256: modelHash.sha256 },
-        [`scenes/${item.siteId}/scene.meta.json`]: { bytes: metaHash.bytes, sha256: metaHash.sha256 },
-        [`scenes/${item.siteId}/water-data.png`]: { bytes: waterHash.bytes, sha256: waterHash.sha256 },
-        [`scenes/${item.siteId}/geo-splat.png`]: { bytes: splatHash.bytes, sha256: splatHash.sha256 },
-        [`scenes/${item.siteId}/foliage.bin`]: { bytes: folHash.bytes, sha256: folHash.sha256 },
-      },
+      files,
     })
   }
 
@@ -148,7 +222,7 @@ function syncManifest() {
 
   const manifest = {
     schemaVersion: 'reservoir-scenes-manifest/v2',
-    updatedAt: '2026-12-09',
+    updatedAt: '2026-12-22',
     mountPrefix: '/spatial-assets/',
     sharedAssets: {
       terrainPbrRoot: 'textures/virtual-terrain/',

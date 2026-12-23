@@ -43,30 +43,33 @@ try {
     json: { current: { time: '2026-12-09T18:00', temperature_2m: 6.5, precipitation: 0, wind_speed_10m: 2.1 } },
   }))
 
-  for (const site of ['haidianxia', 'jiudianxia']) {
+  const allSites = ['haidianxia', 'jiudianxia', 'longyangxia', 'laxiwa', 'liujiaxia', 'gongboxia', 'lijiaxia', 'shitouxia', 'maerdang']
+  for (const site of allSites) {
     await page.goto(`${base}/reservoir/${site}?mode=simulation`)
     const stage = page.locator('[data-testid="virtual-dam-view"][data-terrain-mode="real-dem"][data-terrain-state="ready"]')
     await stage.locator('canvas').waitFor({ timeout: 25000 })
-    await page.waitForTimeout(900)
+    await page.waitForTimeout(700)
   }
 
   assert.deepEqual(errors, [], `Nginx live check had errors: ${errors.join('; ')}`)
-  const hdxGlb = nginxHits.find((h) => h.url.includes('/scenes/haidianxia/model.glb?v='))
-  const jdxGlb = nginxHits.find((h) => h.url.includes('/scenes/jiudianxia/model.glb?v='))
+  const verifiedGlbs = {}
+  for (const site of allSites) {
+    const hit = nginxHits.find((h) => h.url.includes(`/scenes/${site}/model.glb?v=`))
+    assert.ok(hit && hit.cacheControl.includes('immutable') && hit.cors === '*', `${site} Draco GLB must load immutable + CORS from Nginx :8089`)
+    verifiedGlbs[site] = hit.url
+  }
   const dracoWasm = nginxHits.find((h) => h.url.includes('/draco/draco_decoder.wasm'))
   const pbrTex = nginxHits.find((h) => h.url.includes('/textures/virtual-terrain/rock_face.jpg'))
 
-  assert.ok(hdxGlb && hdxGlb.cacheControl.includes('immutable') && hdxGlb.cors === '*', 'Haidianxia Draco GLB must load immutable + CORS from Nginx :8089')
-  assert.ok(jdxGlb && jdxGlb.cacheControl.includes('immutable') && jdxGlb.cors === '*', 'Jiudianxia Draco GLB must load immutable + CORS from Nginx :8089')
   assert.ok(dracoWasm && dracoWasm.contentType.includes('wasm'), 'Offline Draco WASM must load from Nginx :8089')
   assert.ok(pbrTex, 'Shared CC0 PBR textures must load from Nginx :8089')
 
   console.log(JSON.stringify({
     status: 'PASS',
     nginxOrigin,
+    verifiedSiteCount: allSites.length,
     totalNginxResponses: nginxHits.length,
-    haidianxiaGlb: hdxGlb,
-    jiudianxiaGlb: jdxGlb,
+    verifiedGlbs,
     dracoWasm: dracoWasm.url,
     errors,
   }, null, 2))

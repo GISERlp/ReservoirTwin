@@ -4,6 +4,7 @@ export interface DamPart {
   readonly category: string
   readonly description: string
   readonly gateIndex?: number
+  readonly anchorThree?: readonly [number, number, number]
 }
 
 export const virtualGateCount = 4

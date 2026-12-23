@@ -1,0 +1,614 @@
+{
+  "version": 7,
+  "schemaVersion": "real-dem-scene/v2",
+  "siteId": "longyangxia",
+  "siteName": "龙羊峡水库",
+  "modelUrl": "scenes/longyangxia/model.glb",
+  "waterDataUrl": "scenes/longyangxia/water-data.png",
+  "domainHalfExtentM": 1460,
+  "coordinateSystem": {
+    "crs": "EPSG:32647",
+    "verticalDatum": "EGM2008",
+    "originUtm": {
+      "easting": 672768,
+      "northing": 3999330,
+      "datum_z_egm2008_m": 2456
+    },
+    "originWgs84": {
+      "lon": 100.91833,
+      "lat": 36.12222
+    },
+    "downstreamAzimuthDeg": 60.8,
+    "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
+    "scaleMetersPerUnit": 1
+  },
+  "elevationsLocalM": {
+    "wave_wall_top": 156.6,
+    "dam_crest": 154,
+    "display_pool_level": 136,
+    "downstream_tailwater": 0.8
+  },
+  "elevationsEgm2008M": {
+    "wave_wall_top": 2613.5,
+    "dam_crest": 2610,
+    "normal_storage_level_engineering": 2600,
+    "display_pool_level": 2592,
+    "downstream_tailwater": 2456
+  },
+  "terrainConfig": {
+    "nodeNames": [
+      "Terrain_FABDEM",
+      "Part__canyon-boulders"
+    ],
+    "shaderMode": "triplanar-granite",
+    "useGrassLayer": true,
+    "wetPoolY": 136,
+    "wetTailY": 0.8
+  },
+  "waterConfig": {
+    "depthScaleM": 38,
+    "plungeZoneThree": {
+      "cx": 14,
+      "cz": -265,
+      "rx": 64,
+      "rz": 76
+    },
+    "secondaryPlungeZoneThree": {
+      "cx": 36,
+      "cz": -198,
+      "rx": 46,
+      "rz": 52
+    },
+    "tailraceZoneThree": {
+      "cx": 0,
+      "cz": -108,
+      "rx": 54,
+      "rz": 32
+    },
+    "shallowColor": [
+      0.09,
+      0.44,
+      0.42
+    ],
+    "deepColor": [
+      0.035,
+      0.24,
+      0.27
+    ],
+    "riverBaseDark": [
+      0.055,
+      0.3,
+      0.29
+    ],
+    "riverBaseLight": [
+      0.11,
+      0.45,
+      0.4
+    ],
+    "wetRimAlwaysOnShore": true,
+    "proceduralUpstream": {
+      "kind": "arch-clipped",
+      "width": 2900,
+      "length": 1460,
+      "centerX": 0,
+      "centerZ": 738,
+      "archClip": {
+        "mode": "circle",
+        "radius": 340,
+        "maxX": 274,
+        "zOffset": 68,
+        "leftExtraClearanceX": -150,
+        "leftExtraClearanceZ": 48
+      }
+    },
+    "proceduralDownstream": {
+      "kind": "ribbon",
+      "centerlineXZ": [
+        [
+          0,
+          -78
+        ],
+        [
+          0,
+          -120
+        ],
+        [
+          8,
+          -180
+        ],
+        [
+          16,
+          -240
+        ],
+        [
+          26,
+          -320
+        ],
+        [
+          5,
+          -400
+        ],
+        [
+          -25,
+          -560
+        ],
+        [
+          -45,
+          -640
+        ],
+        [
+          -35,
+          -720
+        ],
+        [
+          15,
+          -800
+        ],
+        [
+          165,
+          -960
+        ],
+        [
+          325,
+          -1120
+        ],
+        [
+          470,
+          -1280
+        ],
+        [
+          610,
+          -1460
+        ]
+      ],
+      "halfWidthStartM": 62,
+      "halfWidthEndM": 62,
+      "yStartM": 0.8,
+      "yEndM": -1.4
+    }
+  },
+  "cameraConfig": {
+    "maxTargetRadius": 1250,
+    "minDistance": 55,
+    "maxDistance": 1350,
+    "presets": {
+      "dam": {
+        "position": [
+          18,
+          225,
+          -515
+        ],
+        "focus": [
+          12,
+          74,
+          -22
+        ]
+      },
+      "reservoir": {
+        "position": [
+          -240,
+          275,
+          460
+        ],
+        "focus": [
+          0,
+          128,
+          30
+        ]
+      },
+      "river": {
+        "position": [
+          245,
+          225,
+          -1080
+        ],
+        "focus": [
+          -15,
+          42,
+          -460
+        ]
+      }
+    },
+    "partViews": {
+      "powerhouse": {
+        "position": [
+          -52,
+          104,
+          -228
+        ],
+        "focus": [
+          0,
+          28,
+          -55
+        ]
+      },
+      "right-spillway": {
+        "position": [
+          32,
+          222,
+          -405
+        ],
+        "focus": [
+          168,
+          76,
+          -120
+        ]
+      },
+      "left-spillway": {
+        "position": [
+          78,
+          162,
+          -295
+        ],
+        "focus": [
+          -85,
+          66,
+          -75
+        ]
+      },
+      "downstream-bridge": {
+        "position": [
+          250,
+          118,
+          -985
+        ],
+        "focus": [
+          20,
+          32,
+          -810
+        ]
+      },
+      "switchyard": {
+        "position": [
+          -48,
+          118,
+          -385
+        ],
+        "focus": [
+          -178,
+          28,
+          -242
+        ]
+      }
+    }
+  },
+  "collisionEnvelopes": [
+    {
+      "minX": -260,
+      "maxX": 310,
+      "minZ": -55,
+      "maxZ": 85,
+      "floorY": 162
+    },
+    {
+      "minX": 70,
+      "maxX": 270,
+      "minZ": -240,
+      "maxZ": 10,
+      "floorY": 138
+    },
+    {
+      "minX": -140,
+      "maxX": -45,
+      "minZ": -195,
+      "maxZ": 68,
+      "floorY": 132
+    },
+    {
+      "minX": -62,
+      "maxX": 62,
+      "minZ": -110,
+      "maxZ": 28,
+      "floorY": 52
+    }
+  ],
+  "gates": [
+    {
+      "index": 0,
+      "id": "gate-1",
+      "nodeName": "Gate__1",
+      "name": "1 号右岸泄槽表孔闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        230.6,
+        36,
+        132.2
+      ],
+      "chuteKneeBlender": [
+        97.7,
+        188.1,
+        16.5
+      ],
+      "chuteEndBlender": [
+        78.5,
+        213.9,
+        22.8
+      ],
+      "chuteLipSpread": 1.48,
+      "jetDirBlender": [
+        -0.57,
+        0.65,
+        0.5
+      ],
+      "jetSpeedMps": 37.5,
+      "landingY": 0.8,
+      "openingWidthM": 11.4,
+      "openingHeightM": 12,
+      "maxLiftM": 6
+    },
+    {
+      "index": 1,
+      "id": "gate-2",
+      "nodeName": "Gate__2",
+      "name": "2 号右岸泄槽表孔闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        241.6,
+        45.6,
+        132.2
+      ],
+      "chuteKneeBlender": [
+        107.9,
+        197.1,
+        16.5
+      ],
+      "chuteEndBlender": [
+        84.8,
+        219.4,
+        22.8
+      ],
+      "chuteLipSpread": 1.48,
+      "jetDirBlender": [
+        -0.57,
+        0.65,
+        0.5
+      ],
+      "jetSpeedMps": 37.8,
+      "landingY": 0.8,
+      "openingWidthM": 11.4,
+      "openingHeightM": 12,
+      "maxLiftM": 6
+    },
+    {
+      "index": 2,
+      "id": "gate-3",
+      "nodeName": "Gate__3",
+      "name": "3 号左岸高孔挑流泄洪闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        -68,
+        -50,
+        127.5
+      ],
+      "chuteKneeBlender": [
+        -72,
+        148,
+        21.8
+      ],
+      "chuteEndBlender": [
+        -66,
+        180,
+        28
+      ],
+      "chuteLipSpread": 1.15,
+      "jetDirBlender": [
+        0.38,
+        0.75,
+        0.54
+      ],
+      "jetSpeedMps": 36.5,
+      "landingY": 0.8,
+      "openingWidthM": 11.6,
+      "openingHeightM": 10.5,
+      "maxLiftM": 5.5
+    },
+    {
+      "index": 3,
+      "id": "gate-4",
+      "nodeName": "Gate__4",
+      "name": "4 号主坝深孔泄水闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        68.5,
+        -26,
+        68.5
+      ],
+      "chuteKneeBlender": [
+        68.5,
+        112,
+        27
+      ],
+      "chuteEndBlender": [
+        68.5,
+        125,
+        30.2
+      ],
+      "chuteLipSpread": 1.08,
+      "jetDirBlender": [
+        -0.36,
+        0.82,
+        0.44
+      ],
+      "jetSpeedMps": 31,
+      "landingY": 0.8,
+      "openingWidthM": 9,
+      "openingHeightM": 9.5,
+      "maxLiftM": 4.8
+    },
+    {
+      "index": 4,
+      "id": "gate-5",
+      "nodeName": "Gate__5",
+      "name": "5 号主坝底孔排沙闸门",
+      "kind": "chute-and-jet",
+      "portalBlender": [
+        82.5,
+        -10,
+        34.5
+      ],
+      "chuteKneeBlender": [
+        82.5,
+        118,
+        20.5
+      ],
+      "chuteEndBlender": [
+        82.5,
+        131,
+        24
+      ],
+      "chuteLipSpread": 1.08,
+      "jetDirBlender": [
+        -0.42,
+        0.78,
+        0.46
+      ],
+      "jetSpeedMps": 29.5,
+      "landingY": 0.8,
+      "openingWidthM": 9.4,
+      "openingHeightM": 8.5,
+      "maxLiftM": 4.5
+    }
+  ],
+  "damParts": [
+    {
+      "id": "dam-arch",
+      "nodeName": "Part__dam-arch",
+      "name": "178 m 混凝土重力拱坝",
+      "category": "挡水枢纽",
+      "description": "18 坝段定圆心定半径重力拱坝（上部深灰褐风化带 + 横向悬臂检修廊道 + 竖向分缝）。"
+    },
+    {
+      "id": "dam-crest",
+      "nodeName": "Part__dam-crest",
+      "name": "坝顶交通桥与双电梯竖井塔",
+      "category": "巡检交通",
+      "description": "2610.0 m 弧形交通桥面、防浪墙、水平廊道及两座对称尖顶电梯竖井塔楼。"
+    },
+    {
+      "id": "dam-cranes",
+      "nodeName": "Part__dam-cranes",
+      "name": "坝顶与尾水门式启闭机",
+      "category": "启闭设备",
+      "description": "主坝中央大型镂空钢架门机、右岸溢洪道门机及坝后尾水平台黄色门式启闭机。"
+    },
+    {
+      "id": "pylons-gis",
+      "nodeName": "Part__pylons-gis",
+      "name": "高压输电铁塔与厂顶 GIS 构架",
+      "category": "变电设施",
+      "description": "两岸与坝顶高压钢格构铁塔及坝后厂房顶部两排高压出线/主变构架。"
+    },
+    {
+      "id": "gravity-blocks",
+      "nodeName": "Part__gravity-blocks",
+      "name": "两岸重力墩与副坝",
+      "category": "挡水结构",
+      "description": "右岸 103.35 m 重力墩、左岸 57.18 m 重力墩及两岸贴山副坝。"
+    },
+    {
+      "id": "right-spillway",
+      "nodeName": "Part__right-spillway",
+      "name": "右岸 2 孔泄槽式溢洪道",
+      "category": "泄洪设施",
+      "description": "3 墩 2 孔亮白光滑混凝土泄槽、细长中隔墙与扩散斜扭挑流鼻坎。"
+    },
+    {
+      "id": "left-spillway",
+      "nodeName": "Part__left-spillway",
+      "name": "左岸挑流槽与贴崖锚固大护坡",
+      "category": "泄洪设施",
+      "description": "左岸高架中孔泄洪槽、末端挑流大墩及紧靠左岸岩壁的分块混凝土防冲大护坡。"
+    },
+    {
+      "id": "mid-outlets",
+      "nodeName": "Part__mid-outlets",
+      "name": "11/12 号坝段深底孔闸室高塔",
+      "category": "泄洪设施",
+      "description": "主坝中左两座高低错落带窗闸室高塔与层叠挡水导墙。"
+    },
+    {
+      "id": "powerhouse",
+      "nodeName": "Part__powerhouse",
+      "name": "坝后 1,280 MW 混合式发电厂房",
+      "category": "发电设施",
+      "description": "平顶混凝土平台（含右侧白色副厂房与 GIS 构架）、8 孔尾水出口与 7 座尾水闸墩。"
+    },
+    {
+      "id": "downstream-bridge",
+      "nodeName": "Part__downstream-bridge",
+      "name": "龙羊峡水电站黄河吊桥（双塔悬索）",
+      "category": "下游设施",
+      "description": "横跨大坝下游深切碧绿黄河峡谷的跨河交通桥梁及两岸混凝土桥台。"
+    },
+    {
+      "id": "downstream-gallery-road",
+      "nodeName": "Part__downstream-gallery-road",
+      "name": "下游沿崖防落石明洞与护岸公路",
+      "category": "下游设施",
+      "description": "沿下游左岸陡峭花岗岩悬崖修筑的混凝土护岸高墙公路、防落石明洞及右岸盘山进场路。"
+    },
+    {
+      "id": "switchyard",
+      "nodeName": "Part__switchyard",
+      "name": "下游左岸厂区与上游龙羊峡镇",
+      "category": "附属建筑",
+      "description": "下游左岸台地蓝顶配电楼、红白檐工业长厂房及上游左岸龙羊峡镇区建筑群。"
+    },
+    {
+      "id": "stilling-basin",
+      "nodeName": "Part__stilling-basin",
+      "name": "下游消力池与尾水护岸",
+      "category": "消能结构",
+      "description": "翡翠绿深切峡谷消能池与两岸护岸。"
+    },
+    {
+      "id": "gate-1",
+      "nodeName": "Gate__1",
+      "name": "1 号右岸泄槽表孔闸门",
+      "category": "启闭设备",
+      "description": "右岸 1 号表孔钢闸门。",
+      "gateIndex": 0
+    },
+    {
+      "id": "gate-2",
+      "nodeName": "Gate__2",
+      "name": "2 号右岸泄槽表孔闸门",
+      "category": "启闭设备",
+      "description": "右岸 2 号表孔钢闸门。",
+      "gateIndex": 1
+    },
+    {
+      "id": "gate-3",
+      "nodeName": "Gate__3",
+      "name": "3 号左岸高孔挑流泄洪闸门",
+      "category": "启闭设备",
+      "description": "左岸高架泄洪槽出口闸门。",
+      "gateIndex": 2
+    },
+    {
+      "id": "gate-4",
+      "nodeName": "Gate__4",
+      "name": "4 号主坝深孔泄水闸门",
+      "category": "启闭设备",
+      "description": "12 号坝段深孔泄水弧门。",
+      "gateIndex": 3
+    },
+    {
+      "id": "gate-5",
+      "nodeName": "Gate__5",
+      "name": "5 号主坝底孔排沙闸门",
+      "category": "启闭设备",
+      "description": "11 号坝段底孔排沙弧门。",
+      "gateIndex": 4
+    }
+  ],
+  "sources": [
+    "FABDEM v1-2 Bare-Earth DTM (N36E100)",
+    "Copernicus Sentinel-2C L2A 10 m True-Color Mosaic",
+    "Poly Haven CC0 1.0 PBR texture sets"
+  ],
+  "assetVersions": {
+    "model": "c4648340",
+    "waterData": "b84ccf2d"
+  }
+}

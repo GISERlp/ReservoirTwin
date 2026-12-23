@@ -3,7 +3,7 @@
 > 只写长期有效的信息，保持精简；超过约 15 KB 时按主题拆到 `.agent/knowledge/`，这里只留索引。不写任何凭据。
 
 ## 目标与范围
-- 项目目标与交付：黄河上游智慧水库数字孪生平台（ReservoirTwin）与独立公共组件库（TwinUI）。提供两条正式业务主路由 `/overview`（A01 `L01` 流域总览，OpenLayers 2D ↔ Cesium 3D World Terrain）与 `/reservoir/:reservoirId`（A02 `L04` 单库三态工作台 `monitor` / `video` / `simulation`，按 `REAL_SCENE_REGISTRY` / `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景 DEM 大坝或通用虚拟枢纽），并按批次建设多座水库（九甸峡 v3、海甸峡 v1 均已验收）1:1 实景三维模型。
+- 项目目标与交付：黄河上游智慧水库数字孪生平台（ReservoirTwin）与独立公共组件库（TwinUI）。提供两条正式业务主路由 `/overview`（A01 `L01` 流域总览，OpenLayers 2D ↔ Cesium 3D World Terrain）与 `/reservoir/:reservoirId`（A02 `L04` 单库三态工作台 `monitor` / `video` / `simulation`，按 `REAL_SCENE_REGISTRY` / `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景 DEM 大坝或通用虚拟枢纽），并已接入 **9 座** 1:1 实景三维模型（`jiudianxia` 九甸峡、`haidianxia` 海甸峡、`longyangxia` 龙羊峡、`laxiwa` 拉西瓦、`liujiaxia` 刘家峡、`gongboxia` 公伯峡、`lijiaxia` 李家峡、`shitouxia` 石头峡、`maerdang` 玛尔挡），其余站点继续由通用虚拟枢纽兜底。
 - 范围与不做的事：当前处于前端框架与三维场景建设阶段；不实现后端服务、水动力计算、真实设备控制、虚假监测/告警或生产视频流，不加入 AI/PTZ 越权控件；`/dev/twin-ui`（TwinUI Studio）禁止进入生产构建；正式业务端锁定深色 Industrial HUD 体系，禁止渗入浅色或 Scientific Pro 主题。
 
 ## 运行环境与入口
@@ -28,17 +28,18 @@
 ## 数据与资产边界
 - 输入数据（详见 `data/README.md`）：
   - `data/02_海甸峡｜第二批建模-20261209T033257Z-1-001.zip`（海甸峡第二批建模资料，11.39 MB）
+  - `data/drive-download-20261222T081336Z-1-001.zip`（共享 Google Drive 7 座水电站模型原包，130.59 MB / 124.54 MiB，只读原件）
   - `data/dam-refs/`（6 处设施参考资料与 `dam-reference-manifest-20261206.json`，合计 65 文件 / 22.91 MB）
   - `reports/jiudianxia-dem-dam-v1/data_local/jiudianxia_aligned_10m.npz`（被九甸峡 v3 构建脚本直接读取，不可移删）
 - 只读资产：`docs/handoff/ReservoirTwin_Handoff_20261130/` 与 `docs/handoff/TwinUI_Scientific_Pro_Handoff_20261201/`（历史需求与视觉基准归档）、`src/app/frontend/package-lock.json`（未经确认不随意升级依赖）、Poly Haven CC0 贴图原件、版权未明现场参考照片（仅私有目视参考，严禁纳入公开发布资产）。
-- 正式成果位置：前端源码 `src/app/frontend/src/`；独立空间静态资产根目录 `src/app/frontend/static-assets/{scenes,basin-data,textures/virtual-terrain,draco}/`（脱离 `public/`，不打入 `dist/`，由 Nginx `:8089` 与 Vite 中间件直出 `/spatial-assets/`，经 `src/config/assetBase.ts` 支持 `VITE_ASSET_BASE_URL` 与 `?v=<hash8>` 版本破缓存，`npm run verify:assets` 校验 26 文件 SHA-256）；阶段验收报告与截图 `reports/`；静态资产架构评估与落地报告见 `docs/STATIC_ASSET_ARCHITECTURE_REVIEW.md`（Nginx 模板见 `docs/nginx-spatial-assets.conf.example`）。
+- 正式成果位置：前端源码 `src/app/frontend/src/`；独立空间静态资产根目录 `src/app/frontend/static-assets/{scenes,basin-data,textures/virtual-terrain,draco}/`（脱离 `public/`，不打入 `dist/`，由 Nginx `:8089` 与 Vite 中间件直出 `/spatial-assets/`，经 `src/config/assetBase.ts` 支持 `VITE_ASSET_BASE_URL` 与 `?v=<hash8>` 版本破缓存，`npm run verify:assets` 校验 47 文件 / 21.58 MB SHA-256 及 9 座实景 GLB Draco 压缩）；阶段验收报告与截图 `reports/`；静态资产架构评估与落地报告见 `docs/STATIC_ASSET_ARCHITECTURE_REVIEW.md`（Nginx 模板见 `docs/nginx-spatial-assets.conf.example`）。
 
 ## 关键决定及理由
 - 前端工程迁入 `src/app/frontend/` 对齐 `Agent项目模板_v1.1`，并同步全部烟测、Python 构建脚本与现行文档路径；仅保留 `reports/` 位于仓库根目录作为分阶段 Gate 交付与验收证据目录。
 - 新的建模/数据流水线放 `src/workflow/<站点>/`，中间数据放 `data/`，`reports/` 只放验收证据。
 - `src/app/frontend/src/twin-ui/` 保持 100% 独立公共层，禁止导入业务 store/API/OpenLayers/Cesium/Three.js。
 - 统一 `UnifiedSceneHost` 管理 `ol-2d` / `cesium-3d` / `three-dam` 单一活跃 WebGL 上下文；单库三态切换不卸载中央 3D 场景（`mountCount = 1`）。
-- 单库三维入口收敛为单一“进入三维场景”按钮，由 `src/data/realSceneRegistry.ts`（自动同步 `REAL_3D_MODEL_SITES`，含 `loadScenesManifest()` 后端异步预留钩子）驱动通用实景引擎 `realDemDamScene.ts`（内置离线 `DRACOLoader` WASM）自动分流至 1:1 实景模型（当前含 `jiudianxia` 与 `haidianxia`，均已统一至 `static-assets/scenes/<siteId>/` 并启用 16-bit Draco 压缩与 SHA-256 版本校验）或通用虚拟枢纽。
+- 单库三维入口收敛为单一“进入三维场景”按钮，由 `src/data/realSceneRegistry.ts`（自动同步 `REAL_3D_MODEL_SITES`，含 `loadScenesManifest()` 后端异步预留钩子）驱动通用实景引擎 `realDemDamScene.ts`（内置离线 `DRACOLoader` WASM，支持 6 种地形着色器模式、程序化拱坝裁剪上游水/弯道下游河道、两段式陡槽+挑流射流、`gateToggleNodes` 及 `anchorThree` 融合网格浮窗锚点）自动分流至 1:1 实景模型（当前含 9 座站点，均统一至 `static-assets/scenes/<siteId>/` 并启用 16-bit Draco 压缩与 SHA-256 版本校验）或通用虚拟枢纽。
 - `/overview` 支持 4 套在线底图（Esri 卫星 / EOxCloudless 哨兵 / Esri 地形 / Esri 暗色）与无限制缩放；Cesium 3D 采用椭球首帧秒开 + 异步挂载 `createWorldTerrainAsync` 流式世界地形，并隔离 `creditContainer`。
 - 本地开发端口由 `5173/5174` 迁至 `5180/5181`，避让 AnyBasin 强占的 `5173` 与 EcoTwin 的 `5179`。
 
@@ -49,6 +50,7 @@
 - CartoDB Dark Matter 瓦片在国内网络易超时，暗色底图改用 Esri Dark Gray Canvas。
 - 禁止使用 OpenFloodLab AGPL-3.0-only vendor 代码或任何未审查专有素材；禁止在 UI 中出现开发/占位元文案（如“坐标基准待核”“点击联动三维视角”“切换模式不卸载”等，已纳入 `run-smoke-route-a.mjs` 黑名单）。
 - Three.js `Reflector` 构造函数内部会 `UniformsUtils.clone(shader.uniforms)` 深拷贝 uniform，凡通过 `Reflector` 创建的水面（如 `realDemDamScene.ts` 上游库水）必须在 `new Reflector(...)` 之后按引用重绑 `time` / `uSunIntensity` / `uSkyColor`，否则水面波纹与天气光照会永久定格在 `t = 0`；同时三维水力/降水仿真时钟禁止在 `prefers-reduced-motion: reduce` 下冻结为 0（无障碍减动效仅作用于 TwinUI CSS 过渡）。
+- 新接入外部 GLB 时需遵守四项数据防踩坑检查：① 对缺少 `NORMAL` 属性的网格（如公伯峡 `Terrain_Canyon`、`Dam_CFRD_DownstreamFace`）必须在挂接自定义地形着色器前执行 `geometry.computeVertexNormals()`，否则 `mat3(modelMatrix) * normal` 会产生 `NaN` 导致山体全黑；② 共享 1K PBR 贴图在 linear 空间比部分单文件预览内置的 512px 贴图暗约 3.3 倍，三向映射采样需做 `pow(max(raw, 0.001), 0.45)` 亮度校准以免重复拷贝贴图；③ `water-data.png` 需确保上游（`z > 0`）位于图像下半区（玛尔挡、拉西瓦、李家峡原图上下颠倒需翻转）；④ 跨左右岸融合为单一网格的构件（如石头峡 `StructConcrete`、`PowerhouseFacade`）需在 `scene.meta.json` 的 `damParts` 中配置 `anchorThree`，防止局部视角下边界框中心出屏导致浮窗隐藏。
 
 ## 知识切片索引（`.agent/knowledge/`）
 | 文件 | 内容 | 何时读 |

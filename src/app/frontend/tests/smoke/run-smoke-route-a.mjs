@@ -232,7 +232,9 @@ try {
   await page.getByTestId('single-mode-simulation').click()
   await page.waitForURL(/mode=simulation/)
   await page.getByTestId('single-sim-isolation-banner').waitFor()
-  await page.locator('.twin-layout__timeline-dock').waitFor()
+  // 底部仿真时间轴已在 SingleReservoirWorkspace.vue 暂注释隐藏
+  // await page.locator('.twin-layout__timeline-dock').waitFor()
+  assert.equal(await page.locator('.twin-layout__timeline-dock').count(), 0, 'Bottom simulation timeline dock is intentionally disabled')
   assert.equal(await page.getByTestId('single-terrain-switch').count(), 0, 'Manual DSM/terrain switcher must be removed')
   assert.equal(Number(await host.getAttribute('data-scene-host-mounts')), initialMountCount, 'Switching video -> simulation must NOT remount Three.js')
   await page.getByTestId('single-gate-1').click()
@@ -260,8 +262,8 @@ try {
   await shot('07_anticlip_cliff_orbit.png')
   await popover.getByRole('button', { name: '关闭信息浮窗' }).click()
 
-  // 7. Switch to Haidianxia (second 1:1 real-DEM site!) -> verifies seamless real-to-real switching,
-  //    then switch to Longyangxia (no 1:1 model yet) -> verifies automatic procedural virtual fallback!
+  // 7. Switch to Haidianxia (1:1 real-DEM site) -> verifies seamless real-to-real switching,
+  //    then switch to Jishixia (no 1:1 model yet) -> verifies automatic procedural virtual fallback!
   await page.locator('[data-testid="single-reservoir-switcher"] .el-select__wrapper').click()
   await page.locator('.twin-select-popper .el-select-dropdown__item:has-text("海甸峡")').click()
   await page.waitForURL(/\/reservoir\/haidianxia/)
@@ -270,12 +272,12 @@ try {
   await shot('08_haidianxia_real_dem.png')
 
   await page.locator('[data-testid="single-reservoir-switcher"] .el-select__wrapper').click()
-  await page.locator('.twin-select-popper .el-select-dropdown__item:has-text("龙羊峡")').click()
-  await page.waitForURL(/\/reservoir\/longyangxia/)
+  await page.locator('.twin-select-popper .el-select-dropdown__item:has-text("积石峡")').click()
+  await page.waitForURL(/\/reservoir\/jishixia/)
   const virtualStage = page.locator('[data-testid="virtual-dam-view"][data-terrain-mode="procedural"][data-state="ready"]')
   await virtualStage.locator('canvas').waitFor({ timeout: 25000 })
   await page.waitForTimeout(600)
-  await shot('08b_longyangxia_virtual_fallback.png')
+  await shot('08b_jishixia_virtual_fallback.png')
 
   // Switch back to Jiudianxia and verify 1366x768 layout clearance in simulation mode
   await page.locator('[data-testid="single-reservoir-switcher"] .el-select__wrapper').click()
