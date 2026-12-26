@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "executedAt": "2026-12-25T04:07:13.693Z",
+  "basinExtensionMB": 5.25,
+  "basinExtensionVersioned": true,
+  "continuousWheelZoomVerified": true,
+  "fpsSamples": {
+    "fullBasin": {
+      "medianMs": 6.9,
+      "p95Ms": 7.1,
+      "medianFps": 144.9,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "fullReservoir": {
+      "medianMs": 6.9,
+      "p95Ms": 7,
+      "medianFps": 144.9,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "damCloseupWithSpill": {
+      "medianMs": 7,
+      "p95Ms": 7.1,
+      "medianFps": 142.9,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "underwaterBathymetry": {
+      "medianMs": 6.9,
+      "p95Ms": 7,
+      "medianFps": 144.9,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+  },
+  "screenshots": [
+    "01_full_basin_overview.png",
+    "02_full_reservoir_overview.png",
+    "03_dam_closeup_and_seam.png",
+    "04_underwater_bathymetry_hidden.png",
+    "05_3d_water_translucent_xray.png",
+    "06_reservoir_seam_closeup.png"
+  ],
+  "errors": []
+}

@@ -296,7 +296,7 @@ onBeforeUnmount(() => {
     >
       <template #header>
         <TwinHeader
-          :title="compact ? '黄河上游' : '黄河上游数字孪生'"
+          :title="compact ? '水库流域' : '水库流域数字孪生系统'"
           :subtitle="model ? '单库三维演示 · 枢纽模型' : overviewEngine === '3d' ? '河源至河口镇 · Cesium 三维地形' : '河源至河口镇 · 流域与水库'"
           variant="telemetry-circuit"
           fx="full"

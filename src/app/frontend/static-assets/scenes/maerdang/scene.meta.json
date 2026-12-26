@@ -7,13 +7,13 @@
   "waterDataUrl": "scenes/maerdang/water-data.png",
   "domainHalfExtentM": 1600,
   "elevationsLocalM": {
-    "wave_wall_top": 215,
+    "wave_wall_top": 214.6,
     "dam_crest": 211,
     "display_pool_level": 204,
     "downstream_tailwater": 27
   },
   "elevationsEgm2008M": {
-    "dam_crest": 3282,
+    "dam_crest": 3283,
     "display_pool_level": 3275,
     "downstream_tailwater": 3098
   },
@@ -21,9 +21,20 @@
     "nodeNames": [
       "terrain_canyon"
     ],
-    "shaderMode": "embedded-pbr",
+    "shaderMode": "triplanar-granite",
+    "useGrassLayer": false,
     "wetPoolY": 204,
-    "wetTailY": 27
+    "wetTailY": 27,
+    "rockfillMaterials": [
+      "cfrd_rockfill_slope"
+    ],
+    "weatheredConcreteMaterials": [
+      "hydraulic_concrete",
+      "spillway_chute_concrete",
+      "cfrd_concrete_face_slab",
+      "concrete_berm_wall",
+      "slope_shotcrete_concrete"
+    ]
   },
   "gateToggleNodes": {
     "hideWhenOpen": [
@@ -39,36 +50,36 @@
   "waterConfig": {
     "depthScaleM": 55,
     "plungeZoneThree": {
-      "cx": 74,
-      "cz": -530,
-      "rx": 68,
-      "rz": 82
+      "cx": 68,
+      "cz": -532,
+      "rx": 58,
+      "rz": 64
     },
     "tailraceZoneThree": {
-      "cx": 96,
-      "cz": -515,
-      "rx": 46,
-      "rz": 48
+      "cx": -102,
+      "cz": -352,
+      "rx": 54,
+      "rz": 34
     },
     "shallowColor": [
-      0.07,
-      0.34,
-      0.31
+      0.06,
+      0.39,
+      0.3
     ],
     "deepColor": [
-      0.03,
-      0.17,
-      0.19
+      0.025,
+      0.21,
+      0.18
     ],
     "riverBaseDark": [
-      0.035,
-      0.2,
-      0.21
+      0.03,
+      0.24,
+      0.19
     ],
     "riverBaseLight": [
-      0.09,
-      0.36,
-      0.33
+      0.08,
+      0.42,
+      0.31
     ],
     "wetRimAlwaysOnShore": true,
     "proceduralUpstream": {
@@ -79,12 +90,73 @@
       "centerZ": 796
     },
     "proceduralDownstream": {
-      "kind": "rect",
-      "width": 3150,
-      "length": 1340,
-      "centerX": 0,
-      "centerZ": -930,
-      "elevationY": 27
+      "kind": "ribbon",
+      "centerlineXZ": [
+        [
+          -45,
+          -318
+        ],
+        [
+          -18,
+          -385
+        ],
+        [
+          12,
+          -460
+        ],
+        [
+          16,
+          -540
+        ],
+        [
+          4,
+          -620
+        ],
+        [
+          -26,
+          -700
+        ],
+        [
+          -61,
+          -800
+        ],
+        [
+          -87,
+          -900
+        ],
+        [
+          -105,
+          -1000
+        ],
+        [
+          -131,
+          -1100
+        ],
+        [
+          -149,
+          -1200
+        ],
+        [
+          -149,
+          -1300
+        ],
+        [
+          -157,
+          -1400
+        ],
+        [
+          -131,
+          -1500
+        ],
+        [
+          -105,
+          -1600
+        ]
+      ],
+      "halfWidthStartM": 215,
+      "halfWidthEndM": 185,
+      "yStartM": 27,
+      "yEndM": 24.5
     }
   },
   "cameraConfig": {
@@ -94,113 +166,113 @@
     "presets": {
       "dam": {
         "position": [
-          -30,
-          295,
-          -945
+          28,
+          285,
+          -920
         ],
         "focus": [
-          -10,
-          128,
-          -220
+          10,
+          122,
+          -205
         ]
       },
       "reservoir": {
         "position": [
-          12,
-          345,
-          575
+          35,
+          292,
+          470
         ],
         "focus": [
-          18,
-          185,
-          -15
+          75,
+          196,
+          -12
         ]
       },
       "river": {
         "position": [
-          225,
-          265,
-          -690
+          155,
+          235,
+          -885
         ],
         "focus": [
-          70,
-          95,
-          -280
+          0,
+          75,
+          -410
         ]
       }
     },
     "partViews": {
       "spillway-chute": {
         "position": [
-          215,
-          265,
-          -620
+          225,
+          245,
+          -640
         ],
         "focus": [
-          74,
-          115,
+          76,
+          112,
           -240
         ]
       },
       "intake-tower": {
         "position": [
-          35,
-          315,
-          360
+          75,
+          290,
+          340
         ],
         "focus": [
+          188,
           195,
-          185,
-          5
+          -15
         ]
       },
       "powerhouse": {
         "position": [
-          240,
-          140,
-          -680
+          -45,
+          145,
+          -595
         ],
         "focus": [
-          105,
-          38,
-          -515
+          -100,
+          40,
+          -325
         ]
       },
       "downstream-bridge": {
         "position": [
-          140,
+          145,
           165,
-          -895
+          -955
         ],
         "focus": [
-          -25,
-          36,
-          -665
+          -35,
+          48,
+          -740
         ]
       }
     }
   },
   "collisionEnvelopes": [
     {
-      "minX": -260,
-      "maxX": 290,
+      "minX": -310,
+      "maxX": 325,
       "minZ": -330,
       "maxZ": 260,
       "floorY": 236
     },
     {
-      "minX": 25,
-      "maxX": 125,
-      "minZ": -440,
+      "minX": 35,
+      "maxX": 130,
+      "minZ": -495,
       "maxZ": -18,
       "floorY": 208
     },
     {
-      "minX": 70,
-      "maxX": 150,
-      "minZ": -560,
-      "maxZ": -470,
-      "floorY": 58
+      "minX": -145,
+      "maxX": -35,
+      "minZ": -415,
+      "maxZ": -320,
+      "floorY": 62
     }
   ],
   "gates": [
@@ -210,23 +282,29 @@
       "name": "右岸 1 号溢洪道弧门",
       "kind": "chute-and-jet",
       "portalBlender": [
-        51.5,
-        22,
-        189
+        71.5,
+        19,
+        189.8
+      ],
+      "chuteKneeBlender": [
+        60.2,
+        408,
+        62.5
       ],
       "chuteEndBlender": [
-        51.5,
-        404,
-        72
+        60.2,
+        434,
+        68
       ],
+      "chuteLipSpread": 1.06,
       "jetDirBlender": [
-        0,
-        0.86,
-        0.5
+        -0.08,
+        0.96,
+        0.26
       ],
-      "jetSpeedMps": 29,
+      "jetSpeedMps": 27.5,
       "landingY": 27,
-      "openingWidthM": 14.5,
+      "openingWidthM": 12.8,
       "openingHeightM": 16,
       "maxLiftM": 12
     },
@@ -236,23 +314,29 @@
       "name": "右岸 2 号溢洪道弧门",
       "kind": "chute-and-jet",
       "portalBlender": [
-        74,
-        22,
-        189
+        88,
+        19,
+        189.8
+      ],
+      "chuteKneeBlender": [
+        76.15,
+        408,
+        62.5
       ],
       "chuteEndBlender": [
-        74,
-        404,
-        72
+        76,
+        434,
+        68
       ],
+      "chuteLipSpread": 1.06,
       "jetDirBlender": [
-        0,
-        0.86,
-        0.5
+        -0.08,
+        0.96,
+        0.26
       ],
-      "jetSpeedMps": 29,
+      "jetSpeedMps": 27.5,
       "landingY": 27,
-      "openingWidthM": 14.5,
+      "openingWidthM": 12.8,
       "openingHeightM": 16,
       "maxLiftM": 12
     },
@@ -262,23 +346,29 @@
       "name": "右岸 3 号溢洪道弧门",
       "kind": "chute-and-jet",
       "portalBlender": [
-        96.5,
-        22,
-        189
+        104.5,
+        19,
+        189.8
+      ],
+      "chuteKneeBlender": [
+        92.1,
+        408,
+        62.5
       ],
       "chuteEndBlender": [
-        96.5,
-        404,
-        72
+        91.8,
+        434,
+        68
       ],
+      "chuteLipSpread": 1.06,
       "jetDirBlender": [
-        0,
-        0.86,
-        0.5
+        -0.08,
+        0.96,
+        0.26
       ],
-      "jetSpeedMps": 29,
+      "jetSpeedMps": 27.5,
       "landingY": 27,
-      "openingWidthM": 14.5,
+      "openingWidthM": 12.8,
       "openingHeightM": 16,
       "maxLiftM": 12
     }
@@ -301,9 +391,9 @@
     {
       "id": "dam-crest",
       "nodeName": "cfrd_crest_road",
-      "name": "3282 m 坝顶公路与防浪墙",
+      "name": "3283 m 坝顶公路与防浪墙",
       "category": "巡检交通",
-      "description": "海拔 3282.0 m 坝顶交通道路、上游防浪墙及两岸上坝衔接道路。"
+      "description": "海拔 3283.0 m 坝顶交通道路、上游防浪墙及两岸上坝衔接道路。"
     },
     {
       "id": "spillway-headworks",
@@ -336,9 +426,9 @@
     {
       "id": "switchyard",
       "nodeName": "substation_750kv_gis_hall",
-      "name": "750 kV GIS 开关站与高压出线",
+      "name": "750 kV 气体绝缘开关站与高压出线",
       "category": "变电设施",
-      "description": "高原 750 kV 室内 GIS 开关站主厂房、SF6 母线筒及 750 kV 高压输电铁塔群。"
+      "description": "国内海拔最高的 750 kV 室内气体绝缘金属封闭开关站（SF₆ 组合电器）主厂房、母线筒及高压输电铁塔群。"
     },
     {
       "id": "powerhouse",
@@ -368,7 +458,100 @@
     "Poly Haven CC0 1.0 PBR texture sets"
   ],
   "assetVersions": {
-    "model": "3189055c",
-    "waterData": "e00fd5f9"
+    "model": "c49dbc7a",
+    "waterData": "e79f40c2",
+    "basinExtension": "1c71ce40",
+    "hdBathymetry": "a0c515b7",
+    "fieldGrid": "6bdd7ced",
+    "watershedChain": "2ba80c40"
+  },
+  "coordinateSystem": {
+    "crs": "EPSG:32647",
+    "verticalDatum": "EGM2008",
+    "originUtm": {
+      "easting": 655718.2,
+      "northing": 3837892.1,
+      "datum_z_egm2008_m": 3071
+    },
+    "originWgs84": {
+      "lon": 100.69961,
+      "lat": 34.67117
+    },
+    "downstreamAzimuthDeg": 294.92,
+    "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
+    "scaleMetersPerUnit": 1,
+    "demCorrelationR": 0.8173
+  },
+  "basinExtension": {
+    "modelUrl": "scenes/maerdang/basin-extension.glb",
+    "hdBathymetryUrl": "scenes/maerdang/reservoir-bathymetry-hd.glb",
+    "fieldGridUrl": "scenes/maerdang/field-grid.json",
+    "basinCenterThree": [
+      -61343,
+      -53852
+    ],
+    "basinSpanM": 719722,
+    "maxDistance": 993216,
+    "maxTargetRadius": 647750,
+    "safeEdgeM": 899653,
+    "rimConfig": {
+      "yDnMax": 1460,
+      "rrFillet": 480,
+      "rlFillet": 480,
+      "backedRightMaxBy": 0,
+      "backedLeftMaxBy": 600
+    },
+    "presets": {
+      "basin": {
+        "position": [
+          -168438,
+          518200,
+          -500080
+        ],
+        "focus": [
+          -61343,
+          804,
+          -53852
+        ]
+      },
+      "fullReservoir": {
+        "position": [
+          -1963,
+          11280,
+          -6786
+        ],
+        "focus": [
+          3636,
+          204,
+          6545
+        ]
+      },
+      "underwater": {
+        "position": [
+          289,
+          5743,
+          -428
+        ],
+        "focus": [
+          3636,
+          92,
+          6545
+        ]
+      }
+    },
+    "bathymetryProvenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测峡谷（GLO-30 + 实测 H-A-V）",
+      "primarySource": "Copernicus GLO-30 (2022 蓄水前实测黄河峡谷) + 167 点实测 H-A-V 库容曲线 (12.17 亿m³)",
+      "impoundmentYear": 2023,
+      "hylakId": null,
+      "hdResolutionM": 35,
+      "areaKm2": 17.62,
+      "volumeMm3": 1217.1,
+      "maxDepthM": 177,
+      "minBedElevM": 3098,
+      "tributaryBranchCount": 6
+    },
+    "watershedChainUrl": "scenes/maerdang/watershed-chain.geojson"
   }
 }

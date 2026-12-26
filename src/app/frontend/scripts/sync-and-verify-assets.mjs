@@ -145,11 +145,19 @@ function syncManifest() {
     const waterPath = path.join(dir, 'water-data.png')
     const splatPath = path.join(dir, 'geo-splat.png')
     const folPath = path.join(dir, 'foliage.bin')
+    const basinExtPath = path.join(dir, 'basin-extension.glb')
+    const hdBathPath = path.join(dir, 'reservoir-bathymetry-hd.glb')
+    const fieldGridPath = path.join(dir, 'field-grid.json')
+    const watershedChainPath = path.join(dir, 'watershed-chain.geojson')
 
     const modelHash = hashFile(modelPath)
     const waterHash = hashFile(waterPath)
     const splatHash = fs.existsSync(splatPath) ? hashFile(splatPath) : null
     const folHash = fs.existsSync(folPath) ? hashFile(folPath) : null
+    const basinExtHash = fs.existsSync(basinExtPath) ? hashFile(basinExtPath) : null
+    const hdBathHash = fs.existsSync(hdBathPath) ? hashFile(hdBathPath) : null
+    const fieldGridHash = fs.existsSync(fieldGridPath) ? hashFile(fieldGridPath) : null
+    const watershedChainHash = fs.existsSync(watershedChainPath) ? hashFile(watershedChainPath) : null
     const dracoCompressed = isGlbDracoCompressed(modelPath)
 
     // Inject deterministic assetVersions into scene.meta.json so the browser cache-busts cleanly on every update
@@ -172,6 +180,22 @@ function syncManifest() {
     } else {
       delete meta.foliageBinUrl
     }
+    if (basinExtHash && meta.basinExtension) {
+      meta.basinExtension.modelUrl = `scenes/${item.siteId}/basin-extension.glb`
+      assetVersions.basinExtension = basinExtHash.shortHash
+    }
+    if (hdBathHash && meta.basinExtension) {
+      meta.basinExtension.hdBathymetryUrl = `scenes/${item.siteId}/reservoir-bathymetry-hd.glb`
+      assetVersions.hdBathymetry = hdBathHash.shortHash
+    }
+    if (fieldGridHash && meta.basinExtension) {
+      meta.basinExtension.fieldGridUrl = `scenes/${item.siteId}/field-grid.json`
+      assetVersions.fieldGrid = fieldGridHash.shortHash
+    }
+    if (watershedChainHash && meta.basinExtension) {
+      meta.basinExtension.watershedChainUrl = `scenes/${item.siteId}/watershed-chain.geojson`
+      assetVersions.watershedChain = watershedChainHash.shortHash
+    }
     meta.assetVersions = assetVersions
     fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2) + '\n', 'utf8')
     const metaHash = hashFile(metaPath)
@@ -189,6 +213,22 @@ function syncManifest() {
     if (folHash) {
       digestParts.push(folHash.sha256)
       files[`scenes/${item.siteId}/foliage.bin`] = { bytes: folHash.bytes, sha256: folHash.sha256 }
+    }
+    if (basinExtHash) {
+      digestParts.push(basinExtHash.sha256)
+      files[`scenes/${item.siteId}/basin-extension.glb`] = { bytes: basinExtHash.bytes, sha256: basinExtHash.sha256 }
+    }
+    if (hdBathHash) {
+      digestParts.push(hdBathHash.sha256)
+      files[`scenes/${item.siteId}/reservoir-bathymetry-hd.glb`] = { bytes: hdBathHash.bytes, sha256: hdBathHash.sha256 }
+    }
+    if (fieldGridHash) {
+      digestParts.push(fieldGridHash.sha256)
+      files[`scenes/${item.siteId}/field-grid.json`] = { bytes: fieldGridHash.bytes, sha256: fieldGridHash.sha256 }
+    }
+    if (watershedChainHash) {
+      digestParts.push(watershedChainHash.sha256)
+      files[`scenes/${item.siteId}/watershed-chain.geojson`] = { bytes: watershedChainHash.bytes, sha256: watershedChainHash.sha256 }
     }
 
     const bundleDigest = createHash('sha256')

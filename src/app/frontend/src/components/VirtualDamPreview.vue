@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { TwinButton, TwinFloatingInfoCard, TwinStatusTag, type TwinInfoRow } from '@twin-ui'
-import { mountVirtualDam, type DamCamera, type DamPartAnchor, type DamWeather } from '@/engines/three/virtualDam'
+import { mountVirtualDam, type DamCamera, type DamPartAnchor, type DamWeather, type ReservoirWaterMode } from '@/engines/three/virtualDam'
 import { damParts, type DamPart } from '@/engines/three/virtualDamParts'
 import { loadReservoirTerrain, type ReservoirTerrain } from '@/engines/three/reservoirTerrain'
 import { getRealSceneDescriptor } from '@/data/realSceneRegistry'
 import type { RealDemSceneInstance } from '@/engines/three/realDemDamScene'
+import type {
+  FieldProbeReading,
+  ReservoirFieldConfig,
+  ReservoirFieldGridAsset,
+} from '@/engines/three/reservoirField3D'
+import type { WatershedChainLiveValues } from '@/engines/three/watershedChain3D'
 
 const props = withDefaults(defineProps<{
   siteId?: string
@@ -14,6 +20,10 @@ const props = withDefaults(defineProps<{
   gateStates: readonly boolean[]
   weather: DamWeather
   cameraRequest: { view: DamCamera; partId?: string }
+  waterMode?: ReservoirWaterMode
+  waterLevelOffsetM?: number
+  fieldConfig?: ReservoirFieldConfig
+  watershedChainState?: WatershedChainLiveValues
   terrainSite?: string
   realDemModel?: boolean
   showTerrainNotice?: boolean
@@ -23,12 +33,16 @@ const props = withDefaults(defineProps<{
   siteId: '',
   title: '峡谷水库 · 虚拟调度',
   selectedPartId: null,
+  waterMode: 'normal',
+  waterLevelOffsetM: 0,
   realDemModel: false,
   showTerrainNotice: true,
 })
 const emit = defineEmits<{
   ready: [ready: boolean]
   'part-select': [part: DamPart | null]
+  'field-ready': [asset: ReservoirFieldGridAsset]
+  'field-probe': [reading: FieldProbeReading | null]
 }>()
 
 const host = ref<HTMLDivElement>()
@@ -103,6 +117,8 @@ async function load() {
         fail,
         (selection) => emit('part-select', selection),
         (next) => { anchor.value = next },
+        (asset) => emit('field-ready', asset),
+        (reading) => emit('field-probe', reading),
       )
       instance = demScene
       updateGates(props.gateStates)
@@ -114,6 +130,10 @@ async function load() {
       }
       applyCamera(props.cameraRequest)
       demScene.selectPart(props.selectedPartId)
+      demScene.setWaterMode?.(props.waterMode)
+      demScene.setWaterLevelOffset?.(props.waterLevelOffsetM)
+      if (props.fieldConfig) demScene.setFieldConfig?.(props.fieldConfig)
+      if (props.watershedChainState) demScene.setWatershedChain?.(props.watershedChainState)
       terrainMode.value = 'real-dem'
       terrainState.value = 'ready'
       phase.value = 'ready'
@@ -168,6 +188,26 @@ watch(() => props.gateStates, updateGates)
 watch(() => props.weather, (weather) => instance?.setWeather(weather))
 watch(() => props.cameraRequest, applyCamera)
 watch(() => props.selectedPartId, (id) => instance?.selectPart(id))
+watch(() => props.waterMode, (mode) => {
+  if (instance && 'setWaterMode' in instance) instance.setWaterMode?.(mode)
+})
+watch(() => props.waterLevelOffsetM, (offset) => {
+  if (instance && 'setWaterLevelOffset' in instance) instance.setWaterLevelOffset?.(offset)
+})
+watch(
+  () => props.fieldConfig,
+  (cfg) => {
+    if (cfg && instance && 'setFieldConfig' in instance) instance.setFieldConfig?.(cfg)
+  },
+  { deep: true },
+)
+watch(
+  () => props.watershedChainState,
+  (st) => {
+    if (st && instance && 'setWatershedChain' in instance) instance.setWatershedChain?.(st)
+  },
+  { deep: true },
+)
 watch([host, available, popover], ([stage, area, card], _, cleanup) => {
   if (!stage || !area) return
   function measure() {

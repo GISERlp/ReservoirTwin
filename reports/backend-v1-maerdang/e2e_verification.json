@@ -1,0 +1,25 @@
+{
+  "monitorChecks": {
+    "hasObservedLevelKpi": true,
+    "hasOutflowKpi": true,
+    "hasMetricBadge": true,
+    "hasRealObservedTag": true,
+    "hasTotalStorageSpec": true,
+    "runoffCanvasCount": 1,
+    "levelCanvasCount": 1
+  },
+  "simChecks": {
+    "hasHavRow": true,
+    "hasRunSelector": true,
+    "playbackAdvanced": true,
+    "snapshotIdCreated": "SNAP-MAERDANG-20261226-024901-E37F",
+    "snapshotPersisted": true
+  },
+  "lyxChecks": {
+    "showsPendingRunoff": true,
+    "showsPendingLevel": true
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}

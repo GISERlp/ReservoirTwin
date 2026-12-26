@@ -806,6 +806,116 @@
   ],
   "assetVersions": {
     "model": "2c8fa16f",
-    "waterData": "c16bb01a"
+    "waterData": "c16bb01a",
+    "basinExtension": "650b61d0",
+    "hdBathymetry": "e8429feb",
+    "fieldGrid": "d8d6ebbe"
+  },
+  "coordinateSystem": {
+    "crs": "EPSG:32647",
+    "verticalDatum": "EGM2008",
+    "originUtm": {
+      "easting": 752773.2,
+      "northing": 4000803.3,
+      "datum_z_egm2008_m": 2050
+    },
+    "originWgs84": {
+      "lon": 101.808494,
+      "lat": 36.119021
+    },
+    "downstreamAzimuthDeg": 91.55,
+    "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
+    "scaleMetersPerUnit": 1,
+    "demCorrelationR": 0.9951
+  },
+  "basinExtension": {
+    "modelUrl": "scenes/lijiaxia/basin-extension.glb",
+    "basinCenterThree": [
+      196257,
+      181955
+    ],
+    "basinSpanM": 698531,
+    "maxDistance": 963972,
+    "maxTargetRadius": 628678,
+    "safeEdgeM": 873163,
+    "rimConfig": {
+      "yDnMax": 2060,
+      "rrFillet": 560,
+      "rlFillet": 560,
+      "backedRightMaxBy": 600,
+      "backedLeftMaxBy": 0
+    },
+    "presets": {
+      "basin": {
+        "position": [
+          92316,
+          502942,
+          -251134
+        ],
+        "focus": [
+          196257,
+          730,
+          181955
+        ]
+      },
+      "fullReservoir": {
+        "position": [
+          -6250,
+          5800,
+          -2687
+        ],
+        "focus": [
+          -3520,
+          130,
+          3813
+        ]
+      },
+      "underwater": {
+        "position": [
+          -5152,
+          2800,
+          413
+        ],
+        "focus": [
+          -3520,
+          58,
+          3813
+        ]
+      }
+    },
+    "bathymetryProvenance": {
+      "tier": "tier2_3dlakes_inversion",
+      "methodLabel": "3D-LAKES (ICESat-2/Landsat) + 库容守恒反演",
+      "primarySource": "GEE 开源 3D-LAKES L1 (Hylak_id=14839) + JRC GSW 2021 + GLO-30 + 16.50 亿m³ 库容守恒",
+      "impoundmentYear": 1996,
+      "hylakId": 14839,
+      "hdResolutionM": 40,
+      "areaKm2": 34.52,
+      "volumeMm3": 1638.4,
+      "maxDepthM": 120,
+      "minBedElevM": 2060,
+      "tributaryBranchCount": 4,
+      "diagnostics": {
+        "hylakId": 14839,
+        "l1PointCount": 6,
+        "l1AreaRangeKm2": [
+          26.61,
+          28
+        ],
+        "l1ElevRangeWgs84M": [
+          2135.86,
+          2137.47
+        ],
+        "geoidOffsetAppliedM": 42.53,
+        "l1ObservedSpanM": 1.6,
+        "deepCoreScaleAlpha": 0.9999,
+        "targetVolMm3": 1650,
+        "reconstructedVolMm3": 1638.4,
+        "volErrorPct": -0.7,
+        "l1DirectPixelPct": 16
+      }
+    },
+    "hdBathymetryUrl": "scenes/lijiaxia/reservoir-bathymetry-hd.glb",
+    "fieldGridUrl": "scenes/lijiaxia/field-grid.json"
   }
 }

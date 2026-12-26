@@ -1,0 +1,54 @@
+{
+  "timestamp": "2026-12-26T18:32:21.469Z",
+  "checks": [
+    {
+      "id": "maerdang_monitor",
+      "bathBadge": "水下地形蓄水前 GLO-30 + 实测 H-A-V",
+      "hasMaquStation": true,
+      "hasJungongStation": true,
+      "hasSimBadgeInMonitor": false,
+      "hasGisText": false,
+      "maxOverflow": 0,
+      "details": [
+        {
+          "idx": 0,
+          "scrollHeight": 808,
+          "clientHeight": 808,
+          "overflowPx": 0
+        },
+        {
+          "idx": 1,
+          "scrollHeight": 808,
+          "clientHeight": 808,
+          "overflowPx": 0
+        }
+      ],
+      "canvasCount": 3,
+      "maxCanvasW": 1600
+    },
+    {
+      "id": "maerdang_fullchain",
+      "legendVisible": true,
+      "legendText": "玛曲实测526 m³/s→34子流域产流+86.5 m³/s→军功实测750 m³/sERA5降水 22.1 mm/dHBV融雪 0.00 mm/d积雪 0.0 mm产流模数 01.53.05.0+ mm/d",
+      "bannerText": "全链条孪生 玛曲→34子流域→玛尔挡→军功 · 2025-08-20",
+      "hasSubbasinMetrics": true,
+      "maxOverflowBefore": 0,
+      "maxOverflowAfter": 0
+    },
+    {
+      "id": "shitouxia_tier1a",
+      "maxOverflow": 0
+    },
+    {
+      "id": "laxiwa_tier1b",
+      "maxOverflow": 0
+    },
+    {
+      "id": "liujiaxia_tier2_3dlakes",
+      "maxOverflow": 0
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedRequests": []
+}

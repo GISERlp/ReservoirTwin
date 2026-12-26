@@ -39,7 +39,7 @@ export function createAppRoutes(extraRoutes: RouteRecordRaw[] = []): RouteRecord
       name: 'basin-overview',
       component: () => import('@/views/BasinOverviewView.vue'),
       meta: {
-        title: '流域综合态势 | ReservoirTwin',
+        title: '流域综合态势 | 水库流域数字孪生系统',
       },
     },
     {
@@ -47,7 +47,7 @@ export function createAppRoutes(extraRoutes: RouteRecordRaw[] = []): RouteRecord
       name: 'reservoir-twin',
       component: () => import('@/views/ReservoirEntry.vue'),
       meta: {
-        title: '单体水库数字孪生 | ReservoirTwin',
+        title: '单体水库数字孪生 | 水库流域数字孪生系统',
       },
     },
     ...extraRoutes,

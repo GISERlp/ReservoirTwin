@@ -5,6 +5,76 @@
   "siteName": "龙羊峡水库",
   "modelUrl": "scenes/longyangxia/model.glb",
   "waterDataUrl": "scenes/longyangxia/water-data.png",
+  "basinExtension": {
+    "modelUrl": "scenes/longyangxia/basin-extension.glb",
+    "hdBathymetryUrl": "scenes/longyangxia/reservoir-bathymetry-hd.glb",
+    "fieldGridUrl": "scenes/longyangxia/field-grid.json",
+    "maxDistance": 780000,
+    "maxTargetRadius": 500000,
+    "safeEdgeM": 700000,
+    "presets": {
+      "basin": {
+        "position": [
+          55000,
+          415000,
+          -210000
+        ],
+        "focus": [
+          155000,
+          1500,
+          190000
+        ]
+      },
+      "fullReservoir": {
+        "position": [
+          -20000,
+          31000,
+          -20000
+        ],
+        "focus": [
+          -1500,
+          136,
+          24500
+        ]
+      },
+      "underwater": {
+        "position": [
+          -12500,
+          13500,
+          -7500
+        ],
+        "focus": [
+          -1500,
+          45,
+          14500
+        ]
+      }
+    },
+    "bathymetryProvenance": {
+      "tier": "tier2_3dlakes_inversion",
+      "methodLabel": "3D-LAKES (ICESat-2/Landsat) + JRC/GLO-30 四源守恒反演",
+      "primarySource": "GEE 开源 3D-LAKES L1 (Hylak_id=1358) + JRC GSW 2021 (38 年消落带) + GLO-30 + 247 亿m³ 双点库容守恒",
+      "impoundmentYear": 1986,
+      "hylakId": 1358,
+      "hdResolutionM": 85,
+      "areaKm2": 387,
+      "volumeMm3": 24700.2,
+      "maxDepthM": 136,
+      "minBedElevM": 2456,
+      "tributaryBranchCount": 4,
+      "diagnostics": {
+        "l1PointCount": 8,
+        "l1AreaRangeKm2": [
+          313.34,
+          345.34
+        ],
+        "l1ElevRangeWgs84M": [
+          2544.99,
+          2551.1
+        ]
+      }
+    }
+  },
   "domainHalfExtentM": 1460,
   "coordinateSystem": {
     "crs": "EPSG:32647",
@@ -324,13 +394,13 @@
         213.9,
         22.8
       ],
-      "chuteLipSpread": 1.48,
+      "chuteLipSpread": 1.38,
       "jetDirBlender": [
-        -0.57,
-        0.65,
-        0.5
+        -0.66,
+        0.74,
+        0.14
       ],
-      "jetSpeedMps": 37.5,
+      "jetSpeedMps": 23,
       "landingY": 0.8,
       "openingWidthM": 11.4,
       "openingHeightM": 12,
@@ -357,13 +427,13 @@
         219.4,
         22.8
       ],
-      "chuteLipSpread": 1.48,
+      "chuteLipSpread": 1.38,
       "jetDirBlender": [
-        -0.57,
-        0.65,
-        0.5
+        -0.66,
+        0.74,
+        0.14
       ],
-      "jetSpeedMps": 37.8,
+      "jetSpeedMps": 23.5,
       "landingY": 0.8,
       "openingWidthM": 11.4,
       "openingHeightM": 12,
@@ -390,13 +460,13 @@
         180,
         28
       ],
-      "chuteLipSpread": 1.15,
+      "chuteLipSpread": 1.24,
       "jetDirBlender": [
-        0.38,
+        0.64,
         0.75,
-        0.54
+        0.16
       ],
-      "jetSpeedMps": 36.5,
+      "jetSpeedMps": 22.5,
       "landingY": 0.8,
       "openingWidthM": 11.6,
       "openingHeightM": 10.5,
@@ -423,13 +493,13 @@
         125,
         30.2
       ],
-      "chuteLipSpread": 1.08,
+      "chuteLipSpread": 1.16,
       "jetDirBlender": [
-        -0.36,
-        0.82,
-        0.44
+        -0.64,
+        0.76,
+        0.12
       ],
-      "jetSpeedMps": 31,
+      "jetSpeedMps": 21,
       "landingY": 0.8,
       "openingWidthM": 9,
       "openingHeightM": 9.5,
@@ -456,13 +526,13 @@
         131,
         24
       ],
-      "chuteLipSpread": 1.08,
+      "chuteLipSpread": 1.16,
       "jetDirBlender": [
-        -0.42,
-        0.78,
-        0.46
+        -0.72,
+        0.68,
+        0.11
       ],
-      "jetSpeedMps": 29.5,
+      "jetSpeedMps": 20.5,
       "landingY": 0.8,
       "openingWidthM": 9.4,
       "openingHeightM": 8.5,
@@ -494,9 +564,9 @@
     {
       "id": "pylons-gis",
       "nodeName": "Part__pylons-gis",
-      "name": "高压输电铁塔与厂顶 GIS 构架",
+      "name": "330 kV 高压输电铁塔与厂顶出线构架",
       "category": "变电设施",
-      "description": "两岸与坝顶高压钢格构铁塔及坝后厂房顶部两排高压出线/主变构架。"
+      "description": "两岸与坝顶 330 kV 高压钢格构铁塔及坝后厂房顶部两排高压出线与主变构架。"
     },
     {
       "id": "gravity-blocks",
@@ -531,7 +601,7 @@
       "nodeName": "Part__powerhouse",
       "name": "坝后 1,280 MW 混合式发电厂房",
       "category": "发电设施",
-      "description": "平顶混凝土平台（含右侧白色副厂房与 GIS 构架）、8 孔尾水出口与 7 座尾水闸墩。"
+      "description": "平顶混凝土平台（含右侧白色副厂房与 330 kV 高压出线构架）、8 孔尾水出口与 7 座尾水闸墩。"
     },
     {
       "id": "downstream-bridge",
@@ -605,10 +675,15 @@
   "sources": [
     "FABDEM v1-2 Bare-Earth DTM (N36E100)",
     "Copernicus Sentinel-2C L2A 10 m True-Color Mosaic",
+    "EOxCloudless Sentinel-2 2025 (CC-BY 4.0) Basin & Reservoir Satellite Mosaic",
+    "MERIT-Hydro 90 m D8 & HydroLAKES v1.0 / HydroRIVERS v1.0",
     "Poly Haven CC0 1.0 PBR texture sets"
   ],
   "assetVersions": {
     "model": "c4648340",
-    "waterData": "b84ccf2d"
+    "waterData": "b84ccf2d",
+    "basinExtension": "5b0a159e",
+    "hdBathymetry": "5bafa62d",
+    "fieldGrid": "8073e046"
   }
 }

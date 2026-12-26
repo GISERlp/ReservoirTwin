@@ -9,7 +9,8 @@ import { chuteEnd, chuteStart, downstreamLevel as riverLevel, gateSill as sill, 
 import type { ReservoirTerrain } from './reservoirTerrain'
 
 export const gateCount = virtualGateCount
-export type DamCamera = 'dam' | 'reservoir' | 'river'
+export type DamCamera = 'dam' | 'reservoir' | 'river' | 'basin' | 'fullReservoir' | 'underwater'
+export type ReservoirWaterMode = 'normal' | 'translucent' | 'hidden'
 export type { DamPartAnchor } from './damPartPicking'
 export type { DamWeather } from './virtualDamWeather'
 
@@ -736,7 +737,7 @@ function buildDam(scene: THREE.Scene, clock: { value: number }, groundHeight: Gr
   return { group, gates }
 }
 
-const cameras: Record<DamCamera, { position: THREE.Vector3; focus: THREE.Vector3 }> = {
+const cameras: Record<'dam' | 'reservoir' | 'river', { position: THREE.Vector3; focus: THREE.Vector3 }> = {
   dam: { position: new THREE.Vector3(155, 148, 279), focus: new THREE.Vector3(0, 24, -84) },
   reservoir: { position: new THREE.Vector3(-216, 253, 198), focus: new THREE.Vector3(18, 24, -248) },
   river: { position: new THREE.Vector3(98, 78, 216), focus: new THREE.Vector3(0, 10, 25) },
@@ -837,7 +838,8 @@ export function mountVirtualDam(
   }
   function preset(id: DamCamera) {
     activeCamera = id
-    const { position, focus } = cameras[id]
+    const baseKey = id === 'dam' || id === 'reservoir' || id === 'river' ? id : id === 'basin' ? 'reservoir' : 'dam'
+    const { position, focus } = cameras[baseKey]
     placeCamera(position, focus)
   }
   function placeCamera(position: THREE.Vector3, focus: THREE.Vector3) {
@@ -855,7 +857,8 @@ export function mountVirtualDam(
     parts.selectPart(partId)
     if (!parts.getAnchorPoint(partFocus)) return
     activeCamera = id
-    const { position, focus } = cameras[id]
+    const baseKey = id === 'dam' || id === 'reservoir' || id === 'river' ? id : 'dam'
+    const { position, focus } = cameras[baseKey]
     partEye.copy(position).sub(focus).setLength(id === 'river' ? 208 : 268).add(partFocus)
     placeCamera(partEye, partFocus)
   }

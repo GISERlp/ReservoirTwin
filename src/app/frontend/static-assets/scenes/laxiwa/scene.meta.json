@@ -765,9 +765,9 @@
     {
       "id": "gis-station",
       "nodeName": "ArchGlass",
-      "name": "右岸 750 kV GIS 开关站",
+      "name": "右岸 750 kV 气体绝缘开关站",
       "category": "变电设施",
-      "description": "位于右岸高台地的 4,200 MW（6×700 MW）配套 750 kV GIS 开关站厂房与玻璃幕墙建筑群。",
+      "description": "位于右岸高台地的 4,200 MW（6×700 MW）配套 750 kV 室内封闭式组合电器开关站厂房（SF₆ 气体绝缘设备）。",
       "anchorThree": [
         220,
         224,
@@ -812,7 +812,104 @@
     "Poly Haven CC0 1.0 PBR texture sets"
   ],
   "assetVersions": {
-    "model": "734c7d7e",
-    "waterData": "43961c76"
+    "model": "11819edd",
+    "waterData": "43961c76",
+    "basinExtension": "b026580c",
+    "hdBathymetry": "0fa5c3e3",
+    "fieldGrid": "bd3398b9"
+  },
+  "coordinateSystem": {
+    "crs": "EPSG:32647",
+    "verticalDatum": "EGM2008",
+    "originUtm": {
+      "easting": 696734.8,
+      "northing": 3994115.9,
+      "datum_z_egm2008_m": 2248
+    },
+    "originWgs84": {
+      "lon": 101.184664,
+      "lat": 36.071752
+    },
+    "downstreamAzimuthDeg": 77.47,
+    "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
+    "scaleMetersPerUnit": 1,
+    "demCorrelationR": 0.9958
+  },
+  "basinExtension": {
+    "modelUrl": "scenes/laxiwa/basin-extension.glb",
+    "basinCenterThree": [
+      189693,
+      177720
+    ],
+    "basinSpanM": 636040,
+    "maxDistance": 877735,
+    "maxTargetRadius": 572436,
+    "safeEdgeM": 795050,
+    "rimConfig": {
+      "yDnMax": 2060,
+      "rrFillet": 560,
+      "rlFillet": 560,
+      "backedRightMaxBy": 0,
+      "backedLeftMaxBy": 200
+    },
+    "presets": {
+      "basin": {
+        "position": [
+          95050,
+          457949,
+          -216625
+        ],
+        "focus": [
+          189693,
+          804,
+          177720
+        ]
+      },
+      "fullReservoir": {
+        "position": [
+          -6964,
+          8712,
+          -2523
+        ],
+        "focus": [
+          -2640,
+          204,
+          7773
+        ]
+      },
+      "underwater": {
+        "position": [
+          -5225,
+          4435,
+          2387
+        ],
+        "focus": [
+          -2640,
+          92,
+          7773
+        ]
+      }
+    },
+    "bathymetryProvenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测峡谷（SRTM 2000）",
+      "primarySource": "SRTM 2000 (30 m 蓄水前实测黄河峡谷) + 10.79 亿m³ 库容核校",
+      "impoundmentYear": 2009,
+      "hylakId": null,
+      "hdResolutionM": 35,
+      "areaKm2": 15.68,
+      "volumeMm3": 1077.9,
+      "maxDepthM": 204,
+      "minBedElevM": 2248,
+      "tributaryBranchCount": 1,
+      "diagnostics": {
+        "srtmToEgm2008BiasM": -1.26,
+        "rawDemVolMm3": 963.6,
+        "volScaleApplied": 1.1198,
+        "calibratedVolMm3": 1077.9
+      }
+    },
+    "hdBathymetryUrl": "scenes/laxiwa/reservoir-bathymetry-hd.glb",
+    "fieldGridUrl": "scenes/laxiwa/field-grid.json"
   }
 }

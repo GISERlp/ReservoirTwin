@@ -1,0 +1,107 @@
+# ReservoirTwin 生产统一入口 Nginx 反向代理参考模板
+# 将前端 SPA（dist/）、3D 静态空间资产（/spatial-assets/）与 FastAPI 动态后端（/api/ -> :8090）
+# 聚合在同一域名/端口下，天然同源无跨域；可直接挂接 HTTPS 证书或 Cloudflare Tunnel。
+#
+# 使用说明：
+# 1. 按实际服务器环境调整 listen 端口（如 80/443 或本机隔离端口 8091，严禁抢占已用的 80/8080-8088）；
+# 2. 将下方 Windows 路径替换为实际部署目录（Linux 服务器使用 /srv/reservoir-twin/...）；
+# 3. 生产启动后端时设置环境变量：APP_ENV=production（自动关闭 /docs），并启用 --proxy-headers。
+
+upstream reservoir_twin_api {
+    server 127.0.0.1:8090;
+    keepalive 16;
+}
+
+server {
+    # 示例端口（本机多项目隔离演示用 8091；独立线上服务器请改为 80 / 443 ssl）
+    listen 127.0.0.1:8091;
+    server_name localhost;
+
+    server_tokens off;
+    client_max_body_size 32m;
+
+    # 1. 动态业务与水文仿真 API（透传给 FastAPI :8090）
+    location /api/ {
+        proxy_pass http://reservoir_twin_api;
+        proxy_http_version 1.1;
+
+        # 透传真实客户端与协议信息（配合 Uvicorn --proxy-headers）
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $http_host;
+
+        # 预留 WebSocket / SSE 升级支持（便于后续在线推演进度推送）
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        # 超时保护（兼顾大跨度时序查询与后续水文模型计算）
+        proxy_connect_timeout 10s;
+        proxy_send_timeout 120s;
+        proxy_read_timeout 120s;
+        proxy_buffering off;
+    }
+
+    # 2. 重型三维模型与地理空间静态资产（Nginx 直接出盘，不经过 Python 后端）
+    location = /spatial-assets/scenes/manifest.json {
+        alias D:/a_lp/ReservoirTwin/src/app/frontend/static-assets/scenes/manifest.json;
+        default_type application/json;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    location ~ ^/spatial-assets/scenes/[^/]+/scene\.meta\.json$ {
+        root D:/a_lp/ReservoirTwin/src/app/frontend;
+        rewrite ^/spatial-assets/(.*)$ /static-assets/$1 break;
+        default_type application/json;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    location /spatial-assets/ {
+        alias D:/a_lp/ReservoirTwin/src/app/frontend/static-assets/;
+        autoindex off;
+
+        types {
+            model/gltf-binary glb;
+            model/gltf+json gltf;
+            application/wasm wasm;
+            application/javascript js mjs;
+            application/geo+json geojson;
+            application/json json;
+            image/png png;
+            image/jpeg jpg jpeg;
+            image/webp webp;
+            text/markdown md;
+        }
+        default_type application/octet-stream;
+
+        gzip on;
+        gzip_min_length 1024;
+        gzip_types application/json application/geo+json application/javascript application/wasm text/plain;
+
+        set $asset_cc "public, max-age=300";
+        if ($arg_v != "") {
+            set $asset_cc "public, max-age=31536000, immutable";
+        }
+        add_header Accept-Ranges "bytes" always;
+        add_header Cache-Control $asset_cc always;
+    }
+
+    # 3. 静态入口自身探活（与后端 /api/v1/health 彻底分离）
+    location = /health {
+        default_type application/json;
+        return 200 '{"status":"ok","layer":"nginx-edge","apiHealth":"/api/v1/health"}';
+    }
+
+    # 4. 前端 Vue 3 SPA 生产构建产物（dist/）
+    location / {
+        root D:/a_lp/ReservoirTwin/src/app/frontend/dist;
+        index index.html;
+        try_files $uri $uri/ /index.html;
+
+        location ~* \.(js|css|woff2?|svg|png|jpg|webp|ico)$ {
+            expires 30d;
+            add_header Cache-Control "public, max-age=2592000, immutable";
+        }
+    }
+}

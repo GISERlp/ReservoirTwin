@@ -1,0 +1,85 @@
+{
+  "calibratedParams": {
+    "jrc80ElevationM": 2565.16,
+    "jrc96ElevationM": 2521.05,
+    "coreDepthScale": 0.7341,
+    "jrcLowerExponent": 1.732,
+    "finalVolumeFineScale": 1.01001
+  },
+  "zoneCoverageKm2": {
+    "zone1_glo30_direct_2579_2592m": 21.78,
+    "zone2_jrc_drawdown_contours": 177.44,
+    "zone3_slope_thalweg_globathy_core": 187.78,
+    "total_pool_km2": 387.0,
+    "direct_satellite_constrained_pct": 51.5
+  },
+  "summary": {
+    "normalPoolAreaKm2": 387.0,
+    "designAreaKm2": 383.0,
+    "reconstructedTotalVolMm3": 24700.2,
+    "designTotalVolMm3": 24700.0,
+    "reconstructedDeadVolMm3": 5517.3,
+    "designDeadVolMm3": 5350.0,
+    "minBedElevationM": 2459.6,
+    "meanDepthM": 63.82,
+    "maxDepthM": 132.38,
+    "medianBankSlopeDeg": 12.47,
+    "p90BankSlopeDeg": 12.95
+  },
+  "havCurve": [
+    {
+      "elevationEgm2008M": 2470.0,
+      "elevationEngineeringM": 2478.0,
+      "areaKm2": 10.49,
+      "volumeMm3": 22.7
+    },
+    {
+      "elevationEgm2008M": 2495.0,
+      "elevationEngineeringM": 2503.0,
+      "areaKm2": 115.92,
+      "volumeMm3": 1536.7
+    },
+    {
+      "elevationEgm2008M": 2522.0,
+      "elevationEngineeringM": 2530.0,
+      "areaKm2": 185.01,
+      "volumeMm3": 5517.3
+    },
+    {
+      "elevationEgm2008M": 2540.0,
+      "elevationEngineeringM": 2548.0,
+      "areaKm2": 228.27,
+      "volumeMm3": 9272.0
+    },
+    {
+      "elevationEgm2008M": 2555.0,
+      "elevationEngineeringM": 2563.0,
+      "areaKm2": 253.84,
+      "volumeMm3": 12885.5
+    },
+    {
+      "elevationEgm2008M": 2569.0,
+      "elevationEngineeringM": 2577.0,
+      "areaKm2": 302.24,
+      "volumeMm3": 16699.4
+    },
+    {
+      "elevationEgm2008M": 2579.0,
+      "elevationEngineeringM": 2587.0,
+      "areaKm2": 345.68,
+      "volumeMm3": 19959.3
+    },
+    {
+      "elevationEgm2008M": 2592.0,
+      "elevationEngineeringM": 2600.0,
+      "areaKm2": 387.0,
+      "volumeMm3": 24700.2
+    }
+  ],
+  "thalwegSummary": {
+    "stationCount": 120,
+    "lengthKm": 67.892,
+    "tailBedElevM": 2575.43,
+    "damBedElevM": 2461.62
+  }
+}

@@ -166,7 +166,7 @@ function enterSingleReservoir(mode: BusinessMode = 'monitor') {
       <!-- Global Industrial HUD Header (H-11 telemetry-circuit + full fx + symmetric pulse) -->
       <template #header>
         <TwinHeader
-          title="黄河上游智慧水库数字孪生平台"
+          title="水库流域数字孪生系统"
           subtitle="流域综合态势 · A01 双侧悬浮空间态势"
           variant="telemetry-circuit"
           fx="full"

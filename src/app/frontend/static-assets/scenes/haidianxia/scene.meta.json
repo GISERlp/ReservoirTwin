@@ -553,6 +553,86 @@
     "model": "1970b0b0",
     "waterData": "76e4c732",
     "geoSplat": "928b1e2d",
-    "foliage": "6635e209"
+    "foliage": "6635e209",
+    "basinExtension": "025a690e",
+    "hdBathymetry": "8a35150b",
+    "fieldGrid": "57a4d724"
+  },
+  "basinExtension": {
+    "modelUrl": "scenes/haidianxia/basin-extension.glb",
+    "basinCenterThree": [
+      94395,
+      11037
+    ],
+    "basinSpanM": 207530,
+    "maxDistance": 286391,
+    "maxTargetRadius": 186777,
+    "safeEdgeM": 259412,
+    "rimConfig": {
+      "yDnMax": 1320,
+      "rrFillet": 438,
+      "rlFillet": 438,
+      "backedRightMaxBy": 0,
+      "backedLeftMaxBy": 882
+    },
+    "presets": {
+      "basin": {
+        "position": [
+          63515,
+          149421,
+          -117631
+        ],
+        "focus": [
+          94395,
+          622,
+          11037
+        ]
+      },
+      "fullReservoir": {
+        "position": [
+          -394,
+          5800,
+          -6208
+        ],
+        "focus": [
+          2336,
+          21.5,
+          292
+        ]
+      },
+      "underwater": {
+        "position": [
+          704,
+          2800,
+          -3108
+        ],
+        "focus": [
+          2336,
+          10,
+          292
+        ]
+      }
+    },
+    "bathymetryProvenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测河谷（SRTM 2000）",
+      "primarySource": "SRTM 2000 (30 m 蓄水前实测洮河河谷，原始高程零虚构拉伸)",
+      "impoundmentYear": 2005,
+      "hylakId": null,
+      "hdResolutionM": 25,
+      "areaKm2": 1.69,
+      "volumeMm3": 4,
+      "maxDepthM": 13.9,
+      "minBedElevM": 1984.6,
+      "tributaryBranchCount": 0,
+      "diagnostics": {
+        "srtmToEgm2008BiasM": 0.35,
+        "rawDemVolMm3": 4,
+        "volScaleApplied": 1,
+        "calibratedVolMm3": 4
+      }
+    },
+    "hdBathymetryUrl": "scenes/haidianxia/reservoir-bathymetry-hd.glb",
+    "fieldGridUrl": "scenes/haidianxia/field-grid.json"
   }
 }

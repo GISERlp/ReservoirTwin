@@ -4,8 +4,14 @@ import { TwinButton, useVisibilityPause } from '@twin-ui'
 import type { BasinFacility } from '@/data/basinCatalog'
 import type { BasemapId } from '@/engines/basemaps'
 import type { ImageryStatus } from '@/engines/openlayers/upperYellowMap'
-import type { DamCamera, DamWeather } from '@/engines/three/virtualDam'
+import type { DamCamera, DamWeather, ReservoirWaterMode } from '@/engines/three/virtualDam'
 import type { DamPart } from '@/engines/three/virtualDamParts'
+import type {
+  FieldProbeReading,
+  ReservoirFieldConfig,
+  ReservoirFieldGridAsset,
+} from '@/engines/three/reservoirField3D'
+import type { WatershedChainLiveValues } from '@/engines/three/watershedChain3D'
 import type { UnifiedEngineKind, UnifiedSceneState, UnifiedSpatialAdapter } from '@/engines/sceneTypes'
 
 const VirtualDamPreview = defineAsyncComponent(() => import('@/components/VirtualDamPreview.vue'))
@@ -28,6 +34,10 @@ const props = withDefaults(
     gateStates?: readonly boolean[]
     weather?: DamWeather
     cameraRequest?: { view: DamCamera; partId?: string }
+    waterMode?: ReservoirWaterMode
+    waterLevelOffsetM?: number
+    fieldConfig?: ReservoirFieldConfig
+    watershedChainState?: WatershedChainLiveValues
     terrainSite?: string
     realDemModel?: boolean
     showTerrainNotice?: boolean
@@ -48,6 +58,8 @@ const props = withDefaults(
     gateStates: () => [],
     weather: 'sunny',
     cameraRequest: () => ({ view: 'dam' }),
+    waterMode: 'normal',
+    waterLevelOffsetM: 0,
     realDemModel: false,
     showTerrainNotice: true,
     leftRailOpen: true,
@@ -61,6 +73,8 @@ const emit = defineEmits<{
   'select-site': [id: string]
   'dam-ready': [ready: boolean]
   'part-select': [part: DamPart | null]
+  'field-ready': [asset: ReservoirFieldGridAsset]
+  'field-probe': [reading: FieldProbeReading | null]
 }>()
 
 const mapHost = ref<HTMLDivElement>()
@@ -274,6 +288,10 @@ defineExpose({
       :gate-states="gateStates"
       :weather="weather"
       :camera-request="cameraRequest"
+      :water-mode="waterMode"
+      :water-level-offset-m="waterLevelOffsetM"
+      :field-config="fieldConfig"
+      :watershed-chain-state="watershedChainState"
       :left-rail-open="leftRailOpen"
       :right-rail-open="rightRailOpen"
       :terrain-site="terrainSite"
@@ -281,6 +299,8 @@ defineExpose({
       :show-terrain-notice="showTerrainNotice"
       @ready="onDamReady"
       @part-select="emit('part-select', $event)"
+      @field-ready="emit('field-ready', $event)"
+      @field-probe="emit('field-probe', $event)"
     />
 
     <div

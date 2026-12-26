@@ -4,7 +4,7 @@
 
 ## 目标与范围
 - 项目目标与交付：黄河上游智慧水库数字孪生平台（ReservoirTwin）与独立公共组件库（TwinUI）。提供两条正式业务主路由 `/overview`（A01 `L01` 流域总览，OpenLayers 2D ↔ Cesium 3D World Terrain）与 `/reservoir/:reservoirId`（A02 `L04` 单库三态工作台 `monitor` / `video` / `simulation`，按 `REAL_SCENE_REGISTRY` / `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景 DEM 大坝或通用虚拟枢纽），并已接入 **9 座** 1:1 实景三维模型（`jiudianxia` 九甸峡、`haidianxia` 海甸峡、`longyangxia` 龙羊峡、`laxiwa` 拉西瓦、`liujiaxia` 刘家峡、`gongboxia` 公伯峡、`lijiaxia` 李家峡、`shitouxia` 石头峡、`maerdang` 玛尔挡），其余站点继续由通用虚拟枢纽兜底。
-- 范围与不做的事：当前处于前端框架与三维场景建设阶段；不实现后端服务、水动力计算、真实设备控制、虚假监测/告警或生产视频流，不加入 AI/PTZ 越权控件；`/dev/twin-ui`（TwinUI Studio）禁止进入生产构建；正式业务端锁定深色 Industrial HUD 体系，禁止渗入浅色或 Scientific Pro 主题。
+- 范围与不做的事：已由纯前端骨架阶段正式推进至 **前后端 + 数据库垂直闭环 v1**（FastAPI + 独立 PostgreSQL 16 `:5433`，以玛尔挡为首个真实水文/调度模拟闭环站点）；仍严格禁止真实设备控制、虚假监测/告警或生产视频流，严禁对缺测补零，不加入 AI/PTZ 越权控件；`/dev/twin-ui`（TwinUI Studio）禁止进入生产构建；正式业务端锁定深色 Industrial HUD 体系，禁止渗入浅色或 Scientific Pro 主题。
 
 ## 运行环境与入口
 - 本地 Windows：
@@ -21,6 +21,8 @@
 | 本机 `127.0.0.1` | `5181` | TwinUI Studio 独立开发进程（`dev:studio`） | ReservoirTwin | 是 |
 | 本机 `127.0.0.1` | `4173` | `vite preview` 生产构建预览 | ReservoirTwin | 是 |
 | 本机 `127.0.0.1` | `8089` | ReservoirTwin 独立空间与三维静态资产 Nginx 服务（`/spatial-assets/`、`/health`） | ReservoirTwin | 是 |
+| 本机 `127.0.0.1` | `8090` | ReservoirTwin FastAPI 业务与水文仿真后端 API（`/api/v1/*`、`/docs`、`/health`） | ReservoirTwin | 是 |
+| 本机 `127.0.0.1` | `5433` | ReservoirTwin 独立 PostgreSQL 16 数据库（数据目录 `runtime/pgdata-16/`，库 `reservoir_twin`） | ReservoirTwin | 是 |
 | 本机 `127.0.0.1` | `5173` / `8081–8084` | AnyBasin 前端与服务 | AnyBasin | 否（严禁抢占） |
 | 本机 `127.0.0.1` | `5179` / `8087–8088` / `5432` | EcoTwin Wetland 前端、服务与 PostgreSQL 16 | EcoTwin | 否（严禁抢占） |
 | 本机 `127.0.0.1` | `80` / `8080` | 原有 FS 平台 Nginx 与后端 | FS 平台 | 否（严禁抢占） |
@@ -32,7 +34,7 @@
   - `data/dam-refs/`（6 处设施参考资料与 `dam-reference-manifest-20261206.json`，合计 65 文件 / 22.91 MB）
   - `reports/jiudianxia-dem-dam-v1/data_local/jiudianxia_aligned_10m.npz`（被九甸峡 v3 构建脚本直接读取，不可移删）
 - 只读资产：`docs/handoff/ReservoirTwin_Handoff_20261130/` 与 `docs/handoff/TwinUI_Scientific_Pro_Handoff_20261201/`（历史需求与视觉基准归档）、`src/app/frontend/package-lock.json`（未经确认不随意升级依赖）、Poly Haven CC0 贴图原件、版权未明现场参考照片（仅私有目视参考，严禁纳入公开发布资产）。
-- 正式成果位置：前端源码 `src/app/frontend/src/`；独立空间静态资产根目录 `src/app/frontend/static-assets/{scenes,basin-data,textures/virtual-terrain,draco}/`（脱离 `public/`，不打入 `dist/`，由 Nginx `:8089` 与 Vite 中间件直出 `/spatial-assets/`，经 `src/config/assetBase.ts` 支持 `VITE_ASSET_BASE_URL` 与 `?v=<hash8>` 版本破缓存，`npm run verify:assets` 校验 47 文件 / 21.58 MB SHA-256 及 9 座实景 GLB Draco 压缩）；阶段验收报告与截图 `reports/`；静态资产架构评估与落地报告见 `docs/STATIC_ASSET_ARCHITECTURE_REVIEW.md`（Nginx 模板见 `docs/nginx-spatial-assets.conf.example`）。
+- 正式成果位置：前端源码 `src/app/frontend/src/`；后端源码 `src/app/backend/`（`uv` + Python 3.12 + FastAPI + SQLAlchemy 2.0 + Alembic 模块化单体，含 `reservoirs` / `simulations` / `monitoring` / `snapshots` / `watershed` 五大业务模块，详见 `docs/BACKEND_ARCHITECTURE.md`）；独立空间静态资产根目录 `src/app/frontend/static-assets/{scenes,basin-data,textures/virtual-terrain,draco}/`（脱离 `public/`，不打入 `dist/`，由 Nginx `:8089` 与 Vite 中间件直出 `/spatial-assets/`，经 `src/config/assetBase.ts` 支持 `VITE_ASSET_BASE_URL` 与 `?v=<hash8>` 版本破缓存，`npm run verify:assets` 校验 75 文件 / 71.35 MB SHA-256、9 座实景 GLB + 9 站高密水下库盆与三维场网格 + 玛尔挡全链条矢量）；阶段验收报告与截图 `reports/`；静态资产架构评估与落地报告见 `docs/STATIC_ASSET_ARCHITECTURE_REVIEW.md`（Nginx 模板见 `docs/nginx-spatial-assets.conf.example`）。
 
 ## 关键决定及理由
 - 前端工程迁入 `src/app/frontend/` 对齐 `Agent项目模板_v1.1`，并同步全部烟测、Python 构建脚本与现行文档路径；仅保留 `reports/` 位于仓库根目录作为分阶段 Gate 交付与验收证据目录。
@@ -51,6 +53,8 @@
 - 禁止使用 OpenFloodLab AGPL-3.0-only vendor 代码或任何未审查专有素材；禁止在 UI 中出现开发/占位元文案（如“坐标基准待核”“点击联动三维视角”“切换模式不卸载”等，已纳入 `run-smoke-route-a.mjs` 黑名单）。
 - Three.js `Reflector` 构造函数内部会 `UniformsUtils.clone(shader.uniforms)` 深拷贝 uniform，凡通过 `Reflector` 创建的水面（如 `realDemDamScene.ts` 上游库水）必须在 `new Reflector(...)` 之后按引用重绑 `time` / `uSunIntensity` / `uSkyColor`，否则水面波纹与天气光照会永久定格在 `t = 0`；同时三维水力/降水仿真时钟禁止在 `prefers-reduced-motion: reduce` 下冻结为 0（无障碍减动效仅作用于 TwinUI CSS 过渡）。
 - 新接入外部 GLB 时需遵守四项数据防踩坑检查：① 对缺少 `NORMAL` 属性的网格（如公伯峡 `Terrain_Canyon`、`Dam_CFRD_DownstreamFace`）必须在挂接自定义地形着色器前执行 `geometry.computeVertexNormals()`，否则 `mat3(modelMatrix) * normal` 会产生 `NaN` 导致山体全黑；② 共享 1K PBR 贴图在 linear 空间比部分单文件预览内置的 512px 贴图暗约 3.3 倍，三向映射采样需做 `pow(max(raw, 0.001), 0.45)` 亮度校准以免重复拷贝贴图；③ `water-data.png` 需确保上游（`z > 0`）位于图像下半区（玛尔挡、拉西瓦、李家峡原图上下颠倒需翻转）；④ 跨左右岸融合为单一网格的构件（如石头峡 `StructConcrete`、`PowerhouseFacade`）需在 `scene.meta.json` 的 `damParts` 中配置 `anchorThree`，防止局部视角下边界框中心出屏导致浮窗隐藏。
+- 完整流域三维扩展（`src/workflow/basin_scene/` + `basin-extension.glb`）防踩坑：① 整倍谐波嵌套网格（`mid_res = domainHalfExtentM / round(domainHalfExtentM / 150)`、`outer_res = 4 * mid_res`）可与局部 `±domainHalfExtentM` 及中/外环边界零 T-junction 裂缝对齐；② Blender glTF 导出会翻转 `UV.y`，在着色器中读取编码于 `uv.y` 的水深等标量属性须取 `1.0 - uv.y`；③ 高空缩放（1.8 km -> 650 km）下 `FogExp2.density` 必须按 `1 / camDist` 反比衰减，否则中空（10–35 km）会出现乳白雾幕。
+- 全 9 站水下地形分级溯源与防踩坑（`06_build_all_reservoirs_bathymetry.py`）：① 严禁一刀切使用默认外推——2014 后蓄水站优先用蓄水前 30 m GLO-30（Tier 1A：玛尔挡、石头峡），2000–2010 蓄水站优先用蓄水前 30 m SRTM 2000（Tier 1B：拉西瓦、九甸峡、海甸峡、公伯峡），仅 2000 前老库采用 GEE 开源 3D-LAKES L1（Zenodo `15869612` + GCS JRC GSW 2021 30 m 同源直下，零 GEE 鉴权依赖）+ GLO-30 + 库容守恒联合反演（Tier 2：龙羊峡 `1358`、李家峡 `14839`、刘家峡 `1363`）；② 3D-LAKES L1 为 WGS84 椭球高，青海–甘肃段 EGM2008 大地水准面差距约 `-42 ~ -45 m`，必须以 `L1_max` 锚定 EGM2008 正常蓄水位；③ 超窄花岗岩峡谷（如拉西瓦）在 SRTM 2000 中存在 1–2 像元雷达叠掩堵口，须用蓄水后 GLO-30+JRC 仅做水平连通掩膜而水下高程严格取蓄水前 SRTM，方能使库盆连至大坝 `74 m` 内且库容误差 `< 0.1%`。
 
 ## 知识切片索引（`.agent/knowledge/`）
 | 文件 | 内容 | 何时读 |

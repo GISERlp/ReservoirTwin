@@ -52,6 +52,7 @@ src/app/frontend/blob-report/
 *.mp4
 *.mov
 *.mkv
+src/app/frontend/static-assets/scenes/*/field-grid.json
 
 # Agent template v1.1 runtime, scratch, local data & temp/backup guards
 /runtime/
@@ -62,3 +63,11 @@ vpn.yml
 *.bak
 *.tmp
 *.swp
+
+# Python backend virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/

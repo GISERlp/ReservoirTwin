@@ -13,7 +13,7 @@
       "name": "九甸峡水库",
       "bundleLayout": "self-contained",
       "version": 3,
-      "contentVersion": "b3e118d3",
+      "contentVersion": "93a16c53",
       "dracoCompressed": true,
       "metaUrl": "scenes/jiudianxia/scene.meta.json",
       "modelUrl": "scenes/jiudianxia/model.glb",
@@ -27,8 +27,8 @@
           "sha256": "0f37abcd9e8ab2e661936d13c5b2216ebbe925ddfecf7afcd5814afdaa7a7c9e"
         },
         "scenes/jiudianxia/scene.meta.json": {
-          "bytes": 7110,
-          "sha256": "adb7251894ba71e4827c70c921cf3c719da765ee02b4d6df5a85f942f29b74ea"
+          "bytes": 8938,
+          "sha256": "aabcb6cad5edaedcd9341091d84b21f864d9d607dae090d6d38138961fcde3cb"
         },
         "scenes/jiudianxia/water-data.png": {
           "bytes": 70273,
@@ -41,6 +41,18 @@
         "scenes/jiudianxia/foliage.bin": {
           "bytes": 140000,
           "sha256": "d1b7f0d2f86449bf6cb31819fa741af73ceddaf0669495f5cbe2d39d3f6f6330"
+        },
+        "scenes/jiudianxia/basin-extension.glb": {
+          "bytes": 3373076,
+          "sha256": "7786413458ed33fbec0ae2ac32aa8d05455da6a49f83681e715d24a4f9e5e509"
+        },
+        "scenes/jiudianxia/reservoir-bathymetry-hd.glb": {
+          "bytes": 278664,
+          "sha256": "0d0422a503abb82f62ae969e7b34f8a8904885985288baa3cc946795ada6a389"
+        },
+        "scenes/jiudianxia/field-grid.json": {
+          "bytes": 598861,
+          "sha256": "253bfeb6cd0ebdd75a642a156e7a353ebe99d3d9f8ac7f6640d61cfa8b185feb"
         }
       }
     },
@@ -49,7 +61,7 @@
       "name": "海甸峡水电站",
       "bundleLayout": "self-contained",
       "version": 2,
-      "contentVersion": "c7f1e78c",
+      "contentVersion": "1e9b5121",
       "dracoCompressed": true,
       "metaUrl": "scenes/haidianxia/scene.meta.json",
       "modelUrl": "scenes/haidianxia/model.glb",
@@ -63,8 +75,8 @@
           "sha256": "1970b0b0b7d6c2196d97d2b5d87290389476a29ffa066b493333dfa2adc0cb6f"
         },
         "scenes/haidianxia/scene.meta.json": {
-          "bytes": 13249,
-          "sha256": "2c355f50ba355c47cbb54c2160a9349c225ad784b083cfb5cff14d576b9ac615"
+          "bytes": 15072,
+          "sha256": "27afd71ae76809babc40fc92bcdb3c81f0900c39c8b7d7ba94c5d465f30503fd"
         },
         "scenes/haidianxia/water-data.png": {
           "bytes": 28525,
@@ -77,6 +89,18 @@
         "scenes/haidianxia/foliage.bin": {
           "bytes": 168000,
           "sha256": "6635e209d753786fcf958a59f4a44ea616bc08e1f42c4ed98e67e3380a075294"
+        },
+        "scenes/haidianxia/basin-extension.glb": {
+          "bytes": 3269456,
+          "sha256": "025a690e5a1e8a86ceca316eeeb681ac100c3b70043ddfb16dfe10b8fd6a029f"
+        },
+        "scenes/haidianxia/reservoir-bathymetry-hd.glb": {
+          "bytes": 120976,
+          "sha256": "8a35150b994fb347647b06e212c03d8d81a82b72c42caedcfe0c7b9eeff96046"
+        },
+        "scenes/haidianxia/field-grid.json": {
+          "bytes": 223638,
+          "sha256": "57a4d724d6165c5540d11617b3f302bddc1c039e112987f416186010bb0d2611"
         }
       }
     },
@@ -85,7 +109,7 @@
       "name": "龙羊峡水库",
       "bundleLayout": "self-contained",
       "version": 6,
-      "contentVersion": "46e74858",
+      "contentVersion": "79b0ec0b",
       "dracoCompressed": true,
       "metaUrl": "scenes/longyangxia/scene.meta.json",
       "modelUrl": "scenes/longyangxia/model.glb",
@@ -99,12 +123,24 @@
           "sha256": "c46483409f68c5a9292a5508b94196264a9b3bee7a72d2960eb0ccf330629a26"
         },
         "scenes/longyangxia/scene.meta.json": {
-          "bytes": 13387,
-          "sha256": "05b7e60c8b4e2874814cfa633c817ef689a3ce3342c8a30965231ed9062c6f88"
+          "bytes": 15287,
+          "sha256": "ee42f6be084066c2dc423e79b16fa9d668fca3381d03591266e0050aed545e8c"
         },
         "scenes/longyangxia/water-data.png": {
           "bytes": 60093,
           "sha256": "b84ccf2dec1b99efd9acf56abf9dc25ffd03270d502383c0177fa11bdaa572de"
+        },
+        "scenes/longyangxia/basin-extension.glb": {
+          "bytes": 6478932,
+          "sha256": "5b0a159e965af957ab59fb25c8af91db668af229dc7f928e2a23ced0befbacf6"
+        },
+        "scenes/longyangxia/reservoir-bathymetry-hd.glb": {
+          "bytes": 627184,
+          "sha256": "5bafa62db873b14aea88f1c3c7ef3d53f66e5ae6b7e03921cbd4b7500487f547"
+        },
+        "scenes/longyangxia/field-grid.json": {
+          "bytes": 492837,
+          "sha256": "8073e046c0ab893d390ed7fa26a40c131596afc73a7a6280b61ae93509896329"
         }
       }
     },
@@ -113,7 +149,7 @@
       "name": "拉西瓦水电站",
       "bundleLayout": "self-contained",
       "version": 3,
-      "contentVersion": "e1e852ce",
+      "contentVersion": "a54596a2",
       "dracoCompressed": true,
       "metaUrl": "scenes/laxiwa/scene.meta.json",
       "modelUrl": "scenes/laxiwa/model.glb",
@@ -123,16 +159,28 @@
       "note": "GLO-30 DEM 4.4 km · 250 m 双曲薄拱坝、三表两深分层泄洪与 750 kV GIS 枢纽（16-bit Draco + 三向花岗岩着色）",
       "files": {
         "scenes/laxiwa/model.glb": {
-          "bytes": 1652640,
-          "sha256": "734c7d7e154847e0db0ea0084071c9ab49b58a724017c01c09fc1d16d618cb6c"
+          "bytes": 1848816,
+          "sha256": "11819edd573fbf3f0ff61365e655bbd106ef30ce77ea675d2cfa93b7361297ce"
         },
         "scenes/laxiwa/scene.meta.json": {
-          "bytes": 14028,
-          "sha256": "00bf0a13bd98311bb6b016107ccf2d7d6ba522e437d09e3e925e1055b215264f"
+          "bytes": 16359,
+          "sha256": "efa0c04336dad5ac3b2e1e3eb39c0bb4c0411ebaead96a3fb39285c6367d471f"
         },
         "scenes/laxiwa/water-data.png": {
           "bytes": 15657,
           "sha256": "43961c7660bcb36fcd43913eacf534f91cb5f79f5dafece47ce7bc4db5b34667"
+        },
+        "scenes/laxiwa/basin-extension.glb": {
+          "bytes": 4772168,
+          "sha256": "b026580cfd1b458f1f8d7ac109199cb3a60473b1dfceb2b7d6973e1733288fda"
+        },
+        "scenes/laxiwa/reservoir-bathymetry-hd.glb": {
+          "bytes": 274416,
+          "sha256": "0fa5c3e3e88b4be9a411815d6ee9bd3c383b99eb6ddb4d9db888e51e5628c886"
+        },
+        "scenes/laxiwa/field-grid.json": {
+          "bytes": 899459,
+          "sha256": "bd3398b93c558ffba7b0c427cb06c5c97b4ffbcf4ff730db42c08d003c4dcec8"
         }
       }
     },
@@ -141,7 +189,7 @@
       "name": "刘家峡水库",
       "bundleLayout": "self-contained",
       "version": 2,
-      "contentVersion": "7015cde6",
+      "contentVersion": "ea300e8f",
       "dracoCompressed": true,
       "metaUrl": "scenes/liujiaxia/scene.meta.json",
       "modelUrl": "scenes/liujiaxia/model.glb",
@@ -155,12 +203,24 @@
           "sha256": "8298fdcb37fc70e6a71fb1b67d82ec236af0491c395f394bd7f62e30004d6cae"
         },
         "scenes/liujiaxia/scene.meta.json": {
-          "bytes": 10834,
-          "sha256": "1892d8726c14d3263977450d41901789b5261ba1270026cf6fa5389c490e4520"
+          "bytes": 13067,
+          "sha256": "2a9db0a76a21eea447b45693bc5adec82cc174c33cb5d8c7a62f6ca10ba0aeaa"
         },
         "scenes/liujiaxia/water-data.png": {
           "bytes": 52090,
           "sha256": "701ecc7dfc34e498d912cc9da4e8c7967a55fda3cb365d1ae872ad44f419a98a"
+        },
+        "scenes/liujiaxia/basin-extension.glb": {
+          "bytes": 6200312,
+          "sha256": "da6b8a00b2bde187e250b95dc3a2a0e3b2d75e91edf786db44f2f1650245edf5"
+        },
+        "scenes/liujiaxia/reservoir-bathymetry-hd.glb": {
+          "bytes": 393060,
+          "sha256": "9533bf4758bab19b4b195c5c055e7a99386fa011ec2591baafa60a028be46d16"
+        },
+        "scenes/liujiaxia/field-grid.json": {
+          "bytes": 881636,
+          "sha256": "79cbe6495bf8ea0f707de743a3b5b2d649550ad6f4e6aad96c61db2802e3f83a"
         }
       }
     },
@@ -169,7 +229,7 @@
       "name": "公伯峡水电站",
       "bundleLayout": "self-contained",
       "version": 4,
-      "contentVersion": "92fca17d",
+      "contentVersion": "50665d37",
       "dracoCompressed": true,
       "metaUrl": "scenes/gongboxia/scene.meta.json",
       "modelUrl": "scenes/gongboxia/model.glb",
@@ -183,12 +243,24 @@
           "sha256": "32af9863bda660d5c8be86eb9cf21673713ef45d4bf30077fc74d3da13563f5e"
         },
         "scenes/gongboxia/scene.meta.json": {
-          "bytes": 7656,
-          "sha256": "ff896bff06ca07e98907ca488bb02654cf68631e93bc24dd418caf5539cba5c1"
+          "bytes": 10187,
+          "sha256": "9e240e4cc07435b1e57d8a21923c92703432a2adf1e5e2815c1cc9f95ab5afe9"
         },
         "scenes/gongboxia/water-data.png": {
           "bytes": 25003,
           "sha256": "744c2e4954e7c362fd3642aaa21ab9c9cbe2e4bc6fe5df311651e3db147418b3"
+        },
+        "scenes/gongboxia/basin-extension.glb": {
+          "bytes": 5342932,
+          "sha256": "d55a67c3523dab9ae77a7b48ca11fcbcda63bc4c6df6e4ec36ba37cac6f7184d"
+        },
+        "scenes/gongboxia/reservoir-bathymetry-hd.glb": {
+          "bytes": 295312,
+          "sha256": "7b8ea797048614fe4fafcf166f2d2514ad5373a0c5f5a84068646917e76228f2"
+        },
+        "scenes/gongboxia/field-grid.json": {
+          "bytes": 989111,
+          "sha256": "1ac49654e66768ab7c919360540f54a7be164ef1c5aa7eb89bd28cef9977750e"
         }
       }
     },
@@ -197,7 +269,7 @@
       "name": "李家峡水库",
       "bundleLayout": "self-contained",
       "version": 2,
-      "contentVersion": "c7e31903",
+      "contentVersion": "805bf4a2",
       "dracoCompressed": true,
       "metaUrl": "scenes/lijiaxia/scene.meta.json",
       "modelUrl": "scenes/lijiaxia/model.glb",
@@ -211,12 +283,24 @@
           "sha256": "2c8fa16f259811cb31ee34e1d477f254fa0d2b8ae0ad82387b0a5b6c4ac5cb5b"
         },
         "scenes/lijiaxia/scene.meta.json": {
-          "bytes": 13674,
-          "sha256": "5c53c675998ceb7e58a7c18bcb43f2e723445efa419de651b7a612aeebf0632c"
+          "bytes": 16301,
+          "sha256": "e2b56f46b35890b3353315c916cf0e931accb31cfedec549ecd98b23ea08e4d2"
         },
         "scenes/lijiaxia/water-data.png": {
           "bytes": 16095,
           "sha256": "c16bb01accf878bdd5afbf286a77a95ce79e5456a11cd9b2c3af9d672d3fb7bc"
+        },
+        "scenes/lijiaxia/basin-extension.glb": {
+          "bytes": 4490852,
+          "sha256": "650b61d093e4132ae12502d6f75fa46e3a685e6eb83393ee4f4519b2870e7d47"
+        },
+        "scenes/lijiaxia/reservoir-bathymetry-hd.glb": {
+          "bytes": 269236,
+          "sha256": "e8429feb36e278e30704fa01862907e8044c44c8b36ad5396dab030f6928e88d"
+        },
+        "scenes/lijiaxia/field-grid.json": {
+          "bytes": 433681,
+          "sha256": "d8d6ebbebd3cf9724857c1440ca2daf661037dd5efc4a8cd9fa7c5e8cad50d2c"
         }
       }
     },
@@ -225,7 +309,7 @@
       "name": "石头峡水电站",
       "bundleLayout": "self-contained",
       "version": 4,
-      "contentVersion": "96a5951a",
+      "contentVersion": "2cccce4e",
       "dracoCompressed": true,
       "metaUrl": "scenes/shitouxia/scene.meta.json",
       "modelUrl": "scenes/shitouxia/model.glb",
@@ -239,12 +323,24 @@
           "sha256": "2f1e4b2102f1ae20f09eada7b6b339b64189c25154567f0b94b9edc65a9c80b8"
         },
         "scenes/shitouxia/scene.meta.json": {
-          "bytes": 15999,
-          "sha256": "0dd0f7831248ec6c3238c4dc590c04eb1982acf24ee4a8cff5c14105cd6d917a"
+          "bytes": 18297,
+          "sha256": "9490ce98ae5d7c1eaf92c73d13281ecb543e042a16cf2c2d5134b65c57e5d12d"
         },
         "scenes/shitouxia/water-data.png": {
           "bytes": 17485,
           "sha256": "8a66bbfb7641442991ee7c100f0c217c027f6bf584a3fc677780b46d41f648ae"
+        },
+        "scenes/shitouxia/basin-extension.glb": {
+          "bytes": 2579140,
+          "sha256": "11e10ed5d0a9032d55afaf8bd25078e4019f085ed92e7e016362cf9e0bc6d1e3"
+        },
+        "scenes/shitouxia/reservoir-bathymetry-hd.glb": {
+          "bytes": 243052,
+          "sha256": "25b0eac7e8ea3d53dc97d474ef6eecc8d027103db0aaadcd0fcf24750915d104"
+        },
+        "scenes/shitouxia/field-grid.json": {
+          "bytes": 559730,
+          "sha256": "6f73d40b778513f4effe26bc7c7eddfd11c0958992b69e5f6260393348e991b2"
         }
       }
     },
@@ -253,7 +349,7 @@
       "name": "玛尔挡水电站",
       "bundleLayout": "self-contained",
       "version": 1,
-      "contentVersion": "43d6e865",
+      "contentVersion": "8b0568b0",
       "dracoCompressed": true,
       "metaUrl": "scenes/maerdang/scene.meta.json",
       "modelUrl": "scenes/maerdang/model.glb",
@@ -263,16 +359,32 @@
       "note": "GLO-30 DEM 3.2 km · 211 m 高原面板堆石坝、430 m 三孔陡槽溢洪与 2,320 MW 地下厂房（16-bit Draco）",
       "files": {
         "scenes/maerdang/model.glb": {
-          "bytes": 1806128,
-          "sha256": "3189055c603788771bf56117e30b7f79e837eefa70872cb2c05cf4ed8d523de2"
+          "bytes": 1094964,
+          "sha256": "c49dbc7a603ddbf18744829ca12b0fbe57253771d5a29d3615d0de8874ed6450"
         },
         "scenes/maerdang/scene.meta.json": {
-          "bytes": 8194,
-          "sha256": "274148003710e64d8f83665a80211b39d6c276b27e6ef1a614833d0aba0d0198"
+          "bytes": 11968,
+          "sha256": "028753b552df043c171fa529aa8a5b3e842b8231a812ab45aaaf2cf735c16af3"
         },
         "scenes/maerdang/water-data.png": {
-          "bytes": 2967,
-          "sha256": "e00fd5f98742b0f0d0fdfcf92b997b17cb0f131ba4ce4b343fab6c183a469a55"
+          "bytes": 233330,
+          "sha256": "e79f40c201aaed87c293a81cf60c466f47537b9707593d369640b03090e5f40a"
+        },
+        "scenes/maerdang/basin-extension.glb": {
+          "bytes": 5033388,
+          "sha256": "1c71ce40d009927075b6927e86380d74b3b85adb1ad7e4535aa8bee8951ef001"
+        },
+        "scenes/maerdang/reservoir-bathymetry-hd.glb": {
+          "bytes": 589616,
+          "sha256": "a0c515b775eed196b673fa1c8ce7daad8619806647e4e1eaec0693a56da4f1ba"
+        },
+        "scenes/maerdang/field-grid.json": {
+          "bytes": 1081355,
+          "sha256": "6bdd7cede0daf1afe61678498201af8364e84403aa9c177bafc982e646168999"
+        },
+        "scenes/maerdang/watershed-chain.geojson": {
+          "bytes": 228369,
+          "sha256": "2ba80c40e4e83fd3f03f5e043de16ac70d2f513a40a371735f8dc49eb9fb68b1"
         }
       }
     }

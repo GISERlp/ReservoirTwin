@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "hasProfileCanvas": true,
+    "hasLegendBar": true,
+    "switchedToVelocity": true,
+    "probeSwitchedToTail": true
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}

@@ -469,7 +469,7 @@ function handleSimReset() {
     <!-- Global Header Bar (H-11 telemetry-circuit + full fx + symmetric pulse; Studio runs in :5181) -->
     <template #header>
       <TwinHeader
-        title="黄河上游智慧水库数字孪生平台"
+        title="水库流域数字孪生系统"
         :subtitle="
           reservoir
             ? `${reservoir.name} · ${modeMeta[activeMode].label} · ${sceneMeta[activeScene].short}`

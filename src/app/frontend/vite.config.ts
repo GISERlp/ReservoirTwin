@@ -158,11 +158,31 @@ export default defineConfig(({ mode, command }) => {
       host: '127.0.0.1',
       port: target === 'studio' ? 5181 : 5180,
       strictPort: false,
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:8090',
+          changeOrigin: true,
+        },
+        '/health': {
+          target: 'http://127.0.0.1:8090',
+          changeOrigin: true,
+        },
+      },
     },
     preview: {
       host: '127.0.0.1',
       port: 4173,
       strictPort: false,
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:8090',
+          changeOrigin: true,
+        },
+        '/health': {
+          target: 'http://127.0.0.1:8090',
+          changeOrigin: true,
+        },
+      },
     },
     build: {
       target: 'es2022',

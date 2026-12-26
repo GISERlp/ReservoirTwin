@@ -10,8 +10,11 @@ import {
   ChevronRight,
   ChevronsRight,
   Droplets,
+  Eye,
   Gauge,
+  Globe,
   Landmark,
+  Layers,
   LocateFixed,
   MapPin,
   PanelTopClose,
@@ -29,7 +32,6 @@ import {
   TwinDivider,
   TwinHeader,
   TwinLayout,
-  TwinMapToolbar,
   TwinModuleSwitcher,
   TwinPanel,
   TwinSegmented,
@@ -40,13 +42,34 @@ import {
   TwinTable,
   // 暂隐藏底部仿真时间轴（需要恢复时取消注释）
   // TwinTimeController,
-  type TwinMapAction,
   type TwinSelectOption,
   type TwinSwitcherOption,
   type TwinTableColumn,
 } from '@twin-ui'
 import BasinWeather from '@/components/BasinWeather.vue'
 import UnifiedSceneHost from '@/components/UnifiedSceneHost.vue'
+import {
+  createSiteSnapshot,
+  fetchReservoirHav,
+  fetchReservoirSummary,
+  fetchSiteMonitoringChannels,
+  fetchSiteSimulationRuns,
+  fetchSiteSnapshots,
+  fetchSimulationTimeseries,
+  fetchWatershedDaily,
+  fetchWatershedDaySnapshot,
+  fetchWatershedSummary,
+  interpolateHavLocal,
+  type HavCurveResponse,
+  type MonitoringChannelLatest,
+  type ReservoirSummaryResponse,
+  type SimulationDailyPoint,
+  type SimulationRunRecord,
+  type SimulationTimeseriesResponse,
+  type SnapshotRecord,
+  type WatershedDailyPoint,
+  type WatershedSummaryResponse,
+} from '@/api/reservoirApi'
 import {
   fetchBasinCatalog,
   getRealReservoirCameras,
@@ -64,7 +87,16 @@ import {
   type SingleSceneKind,
   type UnifiedSceneState,
 } from '@/engines/sceneTypes'
-import type { DamCamera, DamWeather } from '@/engines/three/virtualDam'
+import type { DamCamera, DamWeather, ReservoirWaterMode } from '@/engines/three/virtualDam'
+import {
+  DEFAULT_FIELD_CONFIG,
+  type FieldProbeReading,
+  type ReservoirFieldConfig,
+  type ReservoirFieldGridAsset,
+  type ReservoirFieldVariable,
+  type ReservoirFieldViewMode,
+} from '@/engines/three/reservoirField3D'
+import type { WatershedChainLiveValues } from '@/engines/three/watershedChain3D'
 import { damParts, virtualGateCount, type DamPart } from '@/engines/three/virtualDamParts'
 import { getRealSceneDescriptor } from '@/data/realSceneRegistry'
 import { useAppShellStore, type VideoPresentationKind } from '@/stores/appShell'
@@ -87,7 +119,45 @@ const facilityFilter = ref('')
 const selectedPartId = ref<string | null>(null)
 const cameraRequest = ref<{ view: DamCamera; partId?: string }>({ view: 'dam' })
 const weather = ref<DamWeather>('sunny')
+const waterMode = ref<ReservoirWaterMode>('normal')
 const gateStates = ref(new Array<boolean>(virtualGateCount).fill(false))
+
+// 后端业务与水文仿真数据状态（按当前水库异步加载，无数据时保持“待接入”空态）
+const apiSummary = ref<ReservoirSummaryResponse | null>(null)
+const apiHav = ref<HavCurveResponse | null>(null)
+const apiRuns = ref<SimulationRunRecord[]>([])
+const selectedRunId = ref<string | null>(null)
+const apiTimeseries = ref<SimulationTimeseriesResponse | null>(null)
+const apiChannels = ref<MonitoringChannelLatest[]>([])
+const apiSnapshots = ref<SnapshotRecord[]>([])
+const apiWatershedSummary = ref<WatershedSummaryResponse | null>(null)
+const apiWatershedDaily = ref<WatershedDailyPoint[]>([])
+const watershedChainActive = ref(false)
+const activeDaySubbasinQ = ref<Record<string, number> | null>(null)
+const watershedDayCache = new Map<string, Record<string, number>>()
+const monitorRangeMode = ref<'recent' | 'all'>('recent')
+const simCursorIdx = ref<number>(-1)
+const simChartTab = ref<'level' | 'runoff' | 'watershed'>('level')
+const simIsManualLevel = ref<boolean>(false)
+const simSpeedMultiplier = ref<1 | 2 | 4>(1)
+const snapshotSaving = ref(false)
+let simReplayTimer: ReturnType<typeof setInterval> | null = null
+
+const hasWatershedDaily = computed(() => apiWatershedDaily.value.length > 0)
+const watershedDailyByDate = computed(() => new Map(apiWatershedDaily.value.map((pt) => [pt.obs_date, pt])))
+
+const simChartTabOptions = computed(() =>
+  hasWatershedDaily.value
+    ? ([
+        { value: 'level', label: '水位' },
+        { value: 'runoff', label: '径流' },
+        { value: 'watershed', label: '产汇流' },
+      ] as const)
+    : ([
+        { value: 'level', label: '水位' },
+        { value: 'runoff', label: '径流' },
+      ] as const),
+)
 
 const reservoirId = computed(() => String(route.params.reservoirId ?? ''))
 const activeSite = computed(() => sites.value.find((s) => s.id === reservoirId.value) ?? null)
@@ -99,6 +169,148 @@ const fromOverviewEngine = computed(() => normalizeOverviewEngine(route.query.fr
 
 const isRealDemActive = computed(() => activeScene.value === 'engineering' && activeTerrain.value === 'real-dem')
 const activeRealDescriptor = computed(() => (isRealDemActive.value ? getRealSceneDescriptor(reservoirId.value) : undefined))
+const hasBasinExtension = computed(() => Boolean(activeRealDescriptor.value?.hasBasinExtension))
+const hasFieldVisualization = computed(() => Boolean(activeRealDescriptor.value?.hasFieldVisualization))
+const hasWatershedChain = computed(() => Boolean(activeRealDescriptor.value?.hasWatershedChain))
+
+// 水库三维场可视化状态（仅在具备 field-grid.json 的站点且虚拟仿真模式下启用）
+const fieldAsset = ref<ReservoirFieldGridAsset | null>(null)
+const fieldMode = ref<ReservoirFieldViewMode>('off')
+const fieldVariable = ref<ReservoirFieldVariable>('temperature')
+const fieldMonth = ref<number>(7)
+const fieldLiftM = ref<number>(1800)
+const fieldLiftMaxM = ref<number>(3200)
+const fieldZExag = ref<number>(7)
+const fieldZExagMax = ref<number>(12)
+const fieldDepthSliceM = ref<number>(0)
+const fieldActiveProbeId = ref<string | null>('probe-mid')
+const fieldProbeReading = ref<FieldProbeReading | null>(null)
+
+const fieldModeOptions = [
+  { value: 'off', label: '关闭' },
+  { value: 'volume', label: '立体场' },
+  { value: 'plan', label: '平面场' },
+  { value: 'section', label: '纵剖面' },
+] as const
+
+const fieldVariableOptions = [
+  { value: 'temperature', label: '水温场 (°C)' },
+  { value: 'velocity', label: '流速场 (m/s)' },
+] as const
+
+const activeFieldConfig = computed<ReservoirFieldConfig>(() => ({
+  mode: activeMode.value === 'simulation' && hasFieldVisualization.value ? fieldMode.value : 'off',
+  variable: fieldVariable.value,
+  month: fieldMonth.value,
+  liftM: fieldLiftM.value,
+  zExaggeration: fieldZExag.value,
+  depthSliceM: fieldDepthSliceM.value,
+  waterLevelM: shellStore.simulation.virtualLevelM ?? defaultSimLevelM.value,
+  activeProbeId: fieldActiveProbeId.value,
+}))
+
+const isFieldActive = computed(() => activeFieldConfig.value.mode !== 'off')
+
+const fieldSeasonLabel = computed(() => {
+  const m = fieldMonth.value
+  if (m >= 6 && m <= 8) return `${m}月 · 盛夏强温跃层`
+  if (m >= 9 && m <= 11) return `${m}月 · 秋季降温翻混合`
+  if (m >= 3 && m <= 5) return `${m}月 · 春季表层回暖建层`
+  return `${m}月 · 冬季弱分层低温期`
+})
+
+const fieldProfileChartOption = computed(() => {
+  const reading = fieldProbeReading.value
+  if (!reading || !reading.profile.length) return null
+  const isTemp = fieldVariable.value === 'temperature'
+  const pts = reading.profile
+  const xData = pts.map((p) => (isTemp ? p.temperatureC : p.velocityMps))
+  const yData = pts.map((p) => p.depthM)
+  const lineColor = isTemp ? '#FF8B2E' : '#00E5FF'
+
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: 'rgba(6, 19, 34, 0.95)',
+      borderColor: 'rgba(0, 229, 255, 0.45)',
+      borderWidth: 1,
+      textStyle: { color: '#E6F1FF', fontSize: 11 },
+      formatter: (params: unknown) => {
+        const arr = Array.isArray(params) ? params : [params]
+        const item = arr[0] as { dataIndex?: number } | undefined
+        const idx = item?.dataIndex ?? 0
+        const sample = pts[idx]
+        if (!sample) return ''
+        return `水深 ${sample.depthM.toFixed(1)} m（高程 ${sample.elevationM.toFixed(1)} m）<br/>水温：${sample.temperatureC.toFixed(2)} °C<br/>流速：${sample.velocityMps.toFixed(3)} m/s`
+      },
+    },
+    grid: { left: 42, right: 20, top: 14, bottom: 24 },
+    xAxis: {
+      type: 'value',
+      name: isTemp ? '°C' : 'm/s',
+      nameLocation: 'end',
+      nameGap: 4,
+      nameTextStyle: { color: '#8EA8C7', fontSize: 9.5 },
+      min: isTemp ? 4 : 0,
+      max: isTemp ? 24 : 0.6,
+      splitNumber: 4,
+      axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+      splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+      axisLabel: { color: '#8EA8C7', fontSize: 9.5 },
+    },
+    yAxis: {
+      type: 'value',
+      inverse: true,
+      min: 0,
+      max: Math.ceil(reading.totalDepthM / 10) * 10,
+      splitNumber: 4,
+      axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+      splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+      axisLabel: { color: '#8EA8C7', fontSize: 9.5, formatter: (v: number) => `-${v}m` },
+    },
+    series: [
+      {
+        name: isTemp ? '水温' : '流速',
+        type: 'line',
+        smooth: true,
+        showSymbol: false,
+        lineStyle: { color: lineColor, width: 2.2 },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 1,
+            y2: 0,
+            colorStops: [
+              { offset: 0, color: isTemp ? 'rgba(0, 140, 255, 0.08)' : 'rgba(0, 229, 255, 0.05)' },
+              { offset: 1, color: isTemp ? 'rgba(255, 110, 30, 0.30)' : 'rgba(0, 229, 255, 0.28)' },
+            ],
+          },
+        },
+        markLine:
+          isTemp && reading.thermoclineDepthM != null
+            ? {
+                symbol: 'none',
+                silent: true,
+                lineStyle: { color: '#00E5FF', type: 'dashed', width: 1.2 },
+                label: {
+                  position: 'insideEndTop',
+                  formatter: `温跃层 ${reading.thermoclineDepthM.toFixed(0)}m`,
+                  color: '#7CF3FF',
+                  fontSize: 9.5,
+                },
+                data: [{ yAxis: reading.thermoclineDepthM }],
+              }
+            : undefined,
+        data: pts.map((_, idx) => [xData[idx], yData[idx]]),
+      },
+    ],
+  }
+})
 
 const modeMeta: Record<BusinessMode, { label: string; statusLabel: string }> = {
   monitor: { label: '运行监测', statusLabel: '运行监测' },
@@ -128,26 +340,22 @@ const weatherOptions = [
 ] as const
 
 const cameraViews = [
-  { id: 'dam', label: '枢纽定位', icon: LocateFixed },
-  { id: 'reservoir', label: '库区定位', icon: MapPin },
-  { id: 'river', label: '下游定位', icon: ChevronsRight },
+  { id: 'dam', label: '枢纽', icon: LocateFixed },
+  { id: 'reservoir', label: '库区', icon: MapPin },
+  { id: 'river', label: '下游', icon: ChevronsRight },
 ] as const
 
-const toolbarActions = computed<readonly TwinMapAction[]>(() => {
-  if (activeScene.value === 'reservoir') {
-    return [
-      { id: 'zoom-in', label: '放大视图', icon: 'zoom-in' },
-      { id: 'zoom-out', label: '缩小视图', icon: 'zoom-out' },
-      { id: 'reset-view', label: '复位视角', icon: 'reset-view' },
-    ]
-  }
-  return [
-    { id: 'cam-dam', label: '枢纽定位', icon: LocateFixed },
-    { id: 'cam-reservoir', label: '库区定位', icon: MapPin },
-    { id: 'cam-river', label: '下游定位', icon: ChevronsRight },
-    { id: 'reset-view', label: '复位视角', icon: RotateCcw },
-  ]
-})
+const basinCameraViews = [
+  { id: 'basin', label: '全流域', icon: Globe },
+  { id: 'fullReservoir', label: '全库区', icon: Layers },
+  { id: 'underwater', label: '水下库盆', icon: Eye },
+] as const
+
+const waterModeOptions = [
+  { value: 'normal', label: '正常水面' },
+  { value: 'translucent', label: '半透明' },
+  { value: 'hidden', label: '隐藏水体' },
+]
 
 const facilityOrder = new Map(
   [
@@ -200,9 +408,25 @@ const engineeringSpecs = computed(() => {
       })
     }
   } else {
-    items.push({ label: '所属流域', value: site.river || '黄河上游' })
-    items.push({ label: '所在区域', value: site.region || '—' })
-    items.push({ label: '工程类别', value: site.kind || '水利枢纽' })
+    const resMeta = apiSummary.value?.reservoir
+    if (resMeta?.dam_type) {
+      items.push({ label: '坝型', value: resMeta.dam_type })
+    } else {
+      items.push({ label: '所属流域', value: site.river || '黄河上游' })
+    }
+    if (resMeta?.regulation_type) {
+      items.push({ label: '调节能力', value: resMeta.regulation_type })
+    } else {
+      items.push({ label: '所在区域', value: site.region || '—' })
+    }
+    if (resMeta?.total_storage_mm3 != null) {
+      items.push({
+        label: '总库容',
+        value: `${(resMeta.total_storage_mm3 / 100).toFixed(2)} 亿m³`,
+      })
+    } else {
+      items.push({ label: '工程类别', value: site.kind || '水利枢纽' })
+    }
   }
   items.push({
     label: '坝址坐标',
@@ -210,6 +434,8 @@ const engineeringSpecs = computed(() => {
   })
   return items
 })
+
+const bathymetryTierBadge = computed(() => activeRealDescriptor.value?.bathymetryBadge ?? null)
 
 const damFacilities = computed(() => {
   const source = activeRealDescriptor.value ? activeRealDescriptor.value.fallbackParts : damParts
@@ -246,15 +472,673 @@ const matchingDamFacilities = computed(() =>
   damFacilities.value.filter((item) => item.searchText.includes(facilityFilter.value.trim())),
 )
 
-const monitoringChannels = computed(() =>
-  activeSite.value ? getRealReservoirMonitoringChannels(activeSite.value) : [],
-)
+const monitoringChannels = computed(() => {
+  const base = activeSite.value ? getRealReservoirMonitoringChannels(activeSite.value) : []
+  if (!apiChannels.value.length) return base
+  // 运行监测严格只认真实观测（source === 'observed'），绝不混入任何模拟值
+  const observedByCode = new Map(
+    apiChannels.value
+      .filter((ch) => ch.source === 'observed' && ch.latest_value != null)
+      .map((ch) => [ch.channel_code, ch]),
+  )
+  return base.map((ch) => {
+    let matched: MonitoringChannelLatest | undefined
+    if (ch.id.endsWith('-ch-level')) matched = observedByCode.get('level_obs')
+    else if (ch.id.endsWith('-ch-inflow')) matched = observedByCode.get('maqu_q_obs')
+    else if (ch.id.endsWith('-ch-outflow')) matched = observedByCode.get('jungong_q_obs')
+    if (!matched || matched.latest_value == null) return ch
+    const decimals = matched.metric_unit === 'm' ? 1 : 0
+    return {
+      ...ch,
+      readingLabel: `${matched.latest_value.toFixed(decimals)}`,
+      status: 'normal' as const,
+      statusLabel: '历史实测',
+    }
+  })
+})
 const monitorChannelColumns: readonly TwinTableColumn[] = [
   { key: 'name', label: '测点' },
   { key: 'readingLabel', label: '当前值', width: '54px', align: 'center' },
-  { key: 'statusLabel', label: '状态', width: '80px', align: 'center' },
+  { key: 'statusLabel', label: '状态', width: '90px', align: 'center' },
 ]
 const monitorChannelRows = computed(() => monitoringChannels.value.map((ch) => ({ ...ch })))
+
+const monitorKpiLevel = computed(() => {
+  const s = apiSummary.value
+  if (s?.latest_observed_level_m != null) {
+    return {
+      value: s.latest_observed_level_m.toFixed(1),
+      status: 'normal' as const,
+      label: '历史实测',
+      title: s.latest_observed_level_date
+        ? `历史实测归档（最近日期 ${s.latest_observed_level_date}）`
+        : '坝前库水位历史实测',
+    }
+  }
+  return { value: '—', status: 'offline' as const, label: '未连接', title: '实时水位测点未连接' }
+})
+
+const monitorKpiOutflow = computed(() => {
+  const obsFlow = apiChannels.value.find(
+    (ch) => ch.channel_code === 'jungong_q_obs' && ch.source === 'observed' && ch.latest_value != null,
+  )
+  if (obsFlow?.latest_value != null) {
+    const dt = obsFlow.latest_observed_at ? obsFlow.latest_observed_at.slice(0, 10) : ''
+    return {
+      value: obsFlow.latest_value.toFixed(0),
+      status: 'normal' as const,
+      label: '历史实测',
+      title: dt ? `下游军功水文站历史实测（最近日期 ${dt}）` : '下游军功水文站实测流量',
+    }
+  }
+  return { value: '—', status: 'offline' as const, label: '未连接', title: '实时流量测点未连接' }
+})
+
+const monitorRangeOptions = [
+  { value: 'recent', label: '投产期' },
+  { value: 'all', label: '全期' },
+] as const
+
+const activeRun = computed<SimulationRunRecord | null>(
+  () => apiRuns.value.find((r) => r.run_id === selectedRunId.value) ?? apiRuns.value[0] ?? null,
+)
+
+const simRunSelectOptions = computed<readonly TwinSelectOption[]>(() =>
+  apiRuns.value.map((run) => {
+    const overall = run.metrics_json?.overall ?? {}
+    const nse = typeof overall.Q_NSE === 'number' ? overall.Q_NSE.toFixed(3) : null
+    return {
+      value: run.run_id,
+      label: `${run.model_code} ${run.display_name.replace(new RegExp(`^${run.model_code}\\s*`), '')}`,
+      badge: nse ? `NSE ${nse}` : `${run.total_days}天`,
+    }
+  }),
+)
+
+const activeRunMetricBadge = computed(() => {
+  const overall = activeRun.value?.metrics_json?.overall
+  if (!overall) return ''
+  const parts: string[] = []
+  if (typeof overall.Q_NSE === 'number') parts.push(`NSE ${overall.Q_NSE.toFixed(3)}`)
+  if (typeof overall.H_RMSE_m === 'number') parts.push(`RMSE ${overall.H_RMSE_m.toFixed(2)}m`)
+  return parts.join(' · ')
+})
+
+const filteredMonitorPoints = computed<SimulationDailyPoint[]>(() => {
+  const pts = apiTimeseries.value?.points ?? []
+  if (!pts.length) return []
+  if (monitorRangeMode.value === 'all') return pts
+  const operational = pts.filter((p) => p.obs_date >= '2024-04-01')
+  return operational.length >= 30 ? operational : pts
+})
+
+// 运行监测·实测径流（严禁混入模拟曲线，仅绘制上游玛曲与下游军功真实水文站观测序列）
+const runoffChartOption = computed(() => {
+  const pts = filteredMonitorPoints.value.filter(
+    (p) => p.downstream_obs_m3s != null || watershedDailyByDate.value.get(p.obs_date)?.upstream_obs_m3s != null,
+  )
+  if (!pts.length) return null
+  const dates = pts.map((p) => p.obs_date)
+  const wsMap = watershedDailyByDate.value
+  const hasUpstreamObs = pts.some((p) => wsMap.get(p.obs_date)?.upstream_obs_m3s != null)
+  const series: Record<string, unknown>[] = []
+  if (hasUpstreamObs) {
+    series.push({
+      name: '上游玛曲实测',
+      type: 'line',
+      showSymbol: false,
+      connectNulls: false,
+      lineStyle: { color: '#38F2D2', width: 1.5 },
+      itemStyle: { color: '#38F2D2' },
+      data: pts.map((p) => {
+        const v = wsMap.get(p.obs_date)?.upstream_obs_m3s
+        return v != null ? Number(v.toFixed(1)) : null
+      }),
+    })
+  }
+  series.push({
+    name: '下游军功实测',
+    type: 'line',
+    showSymbol: false,
+    connectNulls: false,
+    lineStyle: { color: '#F59E0B', width: 1.6 },
+    itemStyle: { color: '#F59E0B' },
+    areaStyle: {
+      color: {
+        type: 'linear',
+        x: 0,
+        y: 0,
+        x2: 0,
+        y2: 1,
+        colorStops: [
+          { offset: 0, color: 'rgba(245, 158, 11, 0.22)' },
+          { offset: 1, color: 'rgba(245, 158, 11, 0.02)' },
+        ],
+      },
+    },
+    data: pts.map((p) => (p.downstream_obs_m3s != null ? Number(p.downstream_obs_m3s.toFixed(1)) : null)),
+  })
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: 'rgba(8, 22, 39, 0.94)',
+      borderColor: 'rgba(245, 158, 11, 0.45)',
+      borderWidth: 1,
+      textStyle: { color: '#E6F1FF', fontSize: 11 },
+    },
+    legend: {
+      top: 0,
+      left: 4,
+      itemWidth: 10,
+      itemHeight: 3,
+      itemGap: 8,
+      textStyle: { color: '#94ACC9', fontSize: 10 },
+    },
+    grid: { left: 40, right: 8, top: 24, bottom: 20 },
+    xAxis: {
+      type: 'category',
+      data: dates,
+      axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+      axisTick: { show: false },
+      axisLabel: {
+        color: '#8EA8C7',
+        fontSize: 9.5,
+        formatter: (v: string) => v.slice(2, 7),
+      },
+    },
+    yAxis: [
+      {
+        type: 'value',
+        splitNumber: 3,
+        splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+        axisLabel: { color: '#8EA8C7', fontSize: 9.5 },
+      },
+      { show: false },
+    ],
+    series,
+  }
+})
+
+// 运行监测·实测水位（仅绘制实测库水位归档，彻底剥离模拟水位与模型率定指标）
+const observedLevelPoints = computed<SimulationDailyPoint[]>(() =>
+  (apiTimeseries.value?.points ?? []).filter((p) => p.level_obs_m != null),
+)
+
+const observedLevelRangeTag = computed(() => {
+  const pts = observedLevelPoints.value
+  if (!pts.length) return ''
+  const first = pts[0].obs_date.slice(2, 7)
+  const last = pts[pts.length - 1].obs_date.slice(2, 7)
+  return `${first}~${last} · ${pts.length}天`
+})
+
+const levelChartOption = computed(() => {
+  const pts = observedLevelPoints.value
+  if (!pts.length) return null
+  const dates = pts.map((p) => p.obs_date)
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: 'rgba(8, 22, 39, 0.94)',
+      borderColor: 'rgba(0, 216, 255, 0.42)',
+      borderWidth: 1,
+      textStyle: { color: '#E6F1FF', fontSize: 11 },
+    },
+    legend: {
+      top: 0,
+      left: 4,
+      itemWidth: 10,
+      itemHeight: 3,
+      itemGap: 8,
+      textStyle: { color: '#94ACC9', fontSize: 10 },
+    },
+    grid: { left: 42, right: 8, top: 24, bottom: 20 },
+    xAxis: {
+      type: 'category',
+      data: dates,
+      axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+      axisTick: { show: false },
+      axisLabel: {
+        color: '#8EA8C7',
+        fontSize: 9.5,
+        formatter: (v: string) => v.slice(2, 7),
+      },
+    },
+    yAxis: {
+      type: 'value',
+      scale: true,
+      splitNumber: 3,
+      splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+      axisLabel: { color: '#8EA8C7', fontSize: 9.5 },
+    },
+    series: [
+      {
+        name: '坝前实测水位',
+        type: 'line',
+        showSymbol: false,
+        connectNulls: false,
+        lineStyle: { color: '#00D8FF', width: 1.7 },
+        itemStyle: { color: '#00D8FF' },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(0, 216, 255, 0.24)' },
+              { offset: 1, color: 'rgba(0, 216, 255, 0.02)' },
+            ],
+          },
+        },
+        data: pts.map((p) => Number((p.level_obs_m as number).toFixed(2))),
+      },
+    ],
+  }
+})
+
+const simPlaybackPoints = computed<SimulationDailyPoint[]>(() => {
+  const pts = apiTimeseries.value?.points ?? []
+  if (!pts.length) return []
+  const op = pts.filter((p) => p.obs_date >= '2024-04-01')
+  return op.length >= 30 ? op : pts
+})
+
+const simProgressMax = computed(() => Math.max(0, simPlaybackPoints.value.length - 1))
+
+const simCurrentIdx = computed(() => {
+  const len = simPlaybackPoints.value.length
+  if (!len) return 0
+  if (simCursorIdx.value >= 0 && simCursorIdx.value < len) return simCursorIdx.value
+  return len - 1
+})
+
+const simProgressPct = computed(() =>
+  simProgressMax.value > 0 ? Math.round((simCurrentIdx.value / simProgressMax.value) * 1000) / 10 : 0,
+)
+
+const activeSimPoint = computed<SimulationDailyPoint | null>(() => {
+  const pts = simPlaybackPoints.value
+  if (!pts.length) return null
+  return pts[simCurrentIdx.value] ?? pts[pts.length - 1]
+})
+
+const activeWatershedDay = computed<WatershedDailyPoint | null>(() => {
+  const dt = activeSimPoint.value?.obs_date
+  if (dt && watershedDailyByDate.value.has(dt)) {
+    return watershedDailyByDate.value.get(dt) ?? null
+  }
+  return apiWatershedDaily.value[apiWatershedDaily.value.length - 1] ?? null
+})
+
+const activeWatershedChainState = computed<WatershedChainLiveValues>(() => {
+  const show =
+    activeMode.value === 'simulation' &&
+    hasWatershedChain.value &&
+    watershedChainActive.value &&
+    !isFieldActive.value
+  const day = activeWatershedDay.value
+  const simPt = activeSimPoint.value
+  return {
+    visible: show,
+    obsDate: day?.obs_date ?? simPt?.obs_date ?? null,
+    subbasinQ: activeDaySubbasinQ.value,
+    upstreamObsM3s: day?.upstream_obs_m3s ?? null,
+    lateralToReservoirM3s: day?.lateral_to_reservoir_m3s ?? null,
+    downstreamObsM3s: simPt?.downstream_obs_m3s ?? day?.downstream_obs_m3s ?? null,
+    waterLevelM: shellStore.simulation.virtualLevelM ?? defaultSimLevelM.value,
+  }
+})
+
+// 虚拟仿真·右侧水文过程线（水位对比 / 径流对比 / 34子流域产汇流 + 推演日期游标同步）
+const simHydroChartOption = computed(() => {
+  const pts = simPlaybackPoints.value
+  if (!pts.length) return null
+  const dates = pts.map((p) => p.obs_date)
+  const curDate = !simIsManualLevel.value ? activeSimPoint.value?.obs_date : undefined
+  const manualLevel = simIsManualLevel.value ? (shellStore.simulation.virtualLevelM ?? defaultSimLevelM.value) : null
+
+  const cursorMarkLine = curDate
+    ? {
+        symbol: ['none', 'none'],
+        silent: true,
+        animation: false,
+        lineStyle: { color: '#7CF3FF', width: 1.4, type: 'dashed' },
+        label: { show: false },
+        data: [{ xAxis: curDate }],
+      }
+    : undefined
+
+  if (simChartTab.value === 'level') {
+    const markData: Record<string, unknown>[] = []
+    if (curDate) markData.push({ xAxis: curDate })
+    if (manualLevel != null) {
+      markData.push({
+        yAxis: manualLevel,
+        lineStyle: { color: '#38F2D2', width: 1.3, type: 'dashed' },
+        label: {
+          show: true,
+          position: 'insideEndTop',
+          formatter: `情景 ${manualLevel.toFixed(1)}m`,
+          color: '#7CF3FF',
+          fontSize: 9.5,
+        },
+      })
+    }
+    return {
+      backgroundColor: 'transparent',
+      animation: false,
+      tooltip: {
+        trigger: 'axis',
+        confine: true,
+        backgroundColor: 'rgba(8, 22, 39, 0.94)',
+        borderColor: 'rgba(0, 216, 255, 0.42)',
+        borderWidth: 1,
+        textStyle: { color: '#E6F1FF', fontSize: 11 },
+      },
+      legend: {
+        top: 0,
+        left: 4,
+        itemWidth: 10,
+        itemHeight: 3,
+        itemGap: 8,
+        textStyle: { color: '#94ACC9', fontSize: 10 },
+      },
+      grid: { left: 42, right: 8, top: 24, bottom: 20 },
+      xAxis: {
+        type: 'category',
+        data: dates,
+        axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+        axisTick: { show: false },
+        axisLabel: {
+          color: '#8EA8C7',
+          fontSize: 9.5,
+          formatter: (v: string) => v.slice(2, 7),
+        },
+      },
+      yAxis: [
+        {
+          type: 'value',
+          scale: true,
+          splitNumber: 3,
+          splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+          axisLabel: { color: '#8EA8C7', fontSize: 9.5 },
+        },
+        { show: false },
+      ],
+      series: [
+        {
+          name: '模拟水位',
+          type: 'line',
+          showSymbol: false,
+          connectNulls: false,
+          lineStyle: { color: '#00D8FF', width: 1.6 },
+          itemStyle: { color: '#00D8FF' },
+          areaStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: 'rgba(0, 216, 255, 0.22)' },
+                { offset: 1, color: 'rgba(0, 216, 255, 0.02)' },
+              ],
+            },
+          },
+          markLine: markData.length
+            ? {
+                symbol: ['none', 'none'],
+                silent: true,
+                animation: false,
+                lineStyle: { color: '#7CF3FF', width: 1.4, type: 'dashed' },
+                label: { show: false },
+                data: markData,
+              }
+            : undefined,
+          data: pts.map((p) => (p.level_sim_m != null ? Number(p.level_sim_m.toFixed(2)) : null)),
+        },
+        {
+          name: '实测水位',
+          type: 'line',
+          showSymbol: false,
+          connectNulls: false,
+          lineStyle: { color: '#F59E0B', width: 1.5 },
+          itemStyle: { color: '#F59E0B' },
+          data: pts.map((p) => (p.level_obs_m != null ? Number(p.level_obs_m.toFixed(2)) : null)),
+        },
+      ],
+    }
+  }
+
+  if (simChartTab.value === 'watershed' && hasWatershedDaily.value) {
+    const wsMap = watershedDailyByDate.value
+    const precipVals = dates.map((d) => {
+      const v = wsMap.get(d)?.precip_mmday
+      return v != null ? Number(v.toFixed(2)) : null
+    })
+    const snowVals = dates.map((d) => {
+      const v = wsMap.get(d)?.snowmelt_mmday
+      return v != null ? Number(v.toFixed(2)) : null
+    })
+    const lateralVals = dates.map((d) => {
+      const v = wsMap.get(d)?.lateral_to_reservoir_m3s
+      return v != null ? Number(v.toFixed(1)) : null
+    })
+    return {
+      backgroundColor: 'transparent',
+      animation: false,
+      tooltip: {
+        trigger: 'axis',
+        confine: true,
+        backgroundColor: 'rgba(8, 22, 39, 0.94)',
+        borderColor: 'rgba(56, 242, 210, 0.48)',
+        borderWidth: 1,
+        textStyle: { color: '#E6F1FF', fontSize: 11 },
+      },
+      legend: {
+        top: 0,
+        left: 'center',
+        itemWidth: 9,
+        itemHeight: 3,
+        itemGap: 7,
+        textStyle: { color: '#94ACC9', fontSize: 9.5 },
+      },
+      grid: { left: 34, right: 38, top: 30, bottom: 20 },
+      xAxis: {
+        type: 'category',
+        data: dates,
+        axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+        axisTick: { show: false },
+        axisLabel: {
+          color: '#8EA8C7',
+          fontSize: 9.5,
+          formatter: (v: string) => v.slice(2, 7),
+        },
+      },
+      yAxis: [
+        {
+          type: 'value',
+          name: 'mm/d',
+          nameGap: 6,
+          nameTextStyle: { color: '#8EA8C7', fontSize: 8.5 },
+          splitNumber: 3,
+          splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+          axisLabel: { color: '#8EA8C7', fontSize: 9 },
+        },
+        {
+          type: 'value',
+          name: 'm³/s',
+          nameGap: 6,
+          nameTextStyle: { color: '#38F2D2', fontSize: 8.5 },
+          splitNumber: 3,
+          splitLine: { show: false },
+          axisLabel: { color: '#38F2D2', fontSize: 9 },
+        },
+      ],
+      series: [
+        {
+          name: 'ERA5降水',
+          type: 'bar',
+          yAxisIndex: 0,
+          barMaxWidth: 3,
+          itemStyle: { color: 'rgba(56, 189, 248, 0.65)' },
+          data: precipVals,
+        },
+        {
+          name: 'HBV融雪',
+          type: 'line',
+          yAxisIndex: 0,
+          showSymbol: false,
+          lineStyle: { color: '#E2E8F0', width: 1.2 },
+          itemStyle: { color: '#E2E8F0' },
+          data: snowVals,
+        },
+        {
+          name: '34子流域产流',
+          type: 'line',
+          yAxisIndex: 1,
+          showSymbol: false,
+          lineStyle: { color: '#38F2D2', width: 1.6 },
+          itemStyle: { color: '#38F2D2' },
+          areaStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: 'rgba(56, 242, 210, 0.24)' },
+                { offset: 1, color: 'rgba(56, 242, 210, 0.02)' },
+              ],
+            },
+          },
+          markLine: cursorMarkLine,
+          data: lateralVals,
+        },
+      ],
+    }
+  }
+
+  const wsMap = watershedDailyByDate.value
+  const hasMaquObs = pts.some((p) => wsMap.get(p.obs_date)?.upstream_obs_m3s != null)
+  const runoffSeries: Record<string, unknown>[] = [
+    {
+      name: '入库模拟',
+      type: 'line',
+      showSymbol: false,
+      connectNulls: false,
+      lineStyle: { color: '#00D8FF', width: 1.5 },
+      itemStyle: { color: '#00D8FF' },
+      markLine: cursorMarkLine,
+      data: pts.map((p) => (p.inflow_eff_m3s != null ? Number(p.inflow_eff_m3s.toFixed(1)) : null)),
+    },
+    {
+      name: '出库模拟',
+      type: 'line',
+      showSymbol: false,
+      connectNulls: false,
+      lineStyle: { color: '#38BDF8', width: 1.3, type: 'dashed' },
+      itemStyle: { color: '#38BDF8' },
+      data: pts.map((p) => (p.outflow_total_m3s != null ? Number(p.outflow_total_m3s.toFixed(1)) : null)),
+    },
+    {
+      name: '军功实测',
+      type: 'line',
+      showSymbol: false,
+      connectNulls: false,
+      lineStyle: { color: '#F59E0B', width: 1.3 },
+      itemStyle: { color: '#F59E0B' },
+      data: pts.map((p) => (p.downstream_obs_m3s != null ? Number(p.downstream_obs_m3s.toFixed(1)) : null)),
+    },
+  ]
+  if (hasMaquObs) {
+    runoffSeries.push({
+      name: '玛曲实测',
+      type: 'line',
+      showSymbol: false,
+      connectNulls: false,
+      lineStyle: { color: '#38F2D2', width: 1.2 },
+      itemStyle: { color: '#38F2D2' },
+      data: pts.map((p) => {
+        const v = wsMap.get(p.obs_date)?.upstream_obs_m3s
+        return v != null ? Number(v.toFixed(1)) : null
+      }),
+    })
+  }
+
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: 'rgba(8, 22, 39, 0.94)',
+      borderColor: 'rgba(0, 216, 255, 0.42)',
+      borderWidth: 1,
+      textStyle: { color: '#E6F1FF', fontSize: 11 },
+    },
+    legend: {
+      top: 0,
+      left: 'center',
+      itemWidth: 8,
+      itemHeight: 3,
+      itemGap: 6,
+      textStyle: { color: '#94ACC9', fontSize: 9.5 },
+    },
+    grid: { left: 40, right: 8, top: 26, bottom: 20 },
+    xAxis: {
+      type: 'category',
+      data: dates,
+      axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+      axisTick: { show: false },
+      axisLabel: {
+        color: '#8EA8C7',
+        fontSize: 9.5,
+        formatter: (v: string) => v.slice(2, 7),
+      },
+    },
+    yAxis: [
+      {
+        type: 'value',
+        splitNumber: 3,
+        splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+        axisLabel: { color: '#8EA8C7', fontSize: 9.5 },
+      },
+      { show: false },
+    ],
+    series: runoffSeries,
+  }
+})
+
+const liveHavEstimate = computed(() => {
+  const pts = apiHav.value?.points
+  if (!pts?.length) return null
+  const level = shellStore.simulation.virtualLevelM ?? defaultSimLevelM.value
+  return interpolateHavLocal(
+    pts,
+    level,
+    apiSummary.value?.reservoir.dead_storage_mm3,
+    apiSummary.value?.reservoir.total_storage_mm3,
+  )
+})
+
+const snapshotSelectOptions = computed<readonly TwinSelectOption[]>(() =>
+  apiSnapshots.value.map((snap) => ({
+    value: snap.snapshot_id,
+    label: snap.title,
+    badge: `${snap.water_level_m.toFixed(1)}m`,
+  })),
+)
 
 const reservoirCameras = computed(() => (activeSite.value ? getRealReservoirCameras(activeSite.value) : []))
 const videoGroupOptions = [
@@ -312,13 +1196,108 @@ const showVideoFloat = computed(
 const showBottomTimeline = false
 
 const defaultSimLevelM = computed(() => activeRealDescriptor.value?.defaultSimLevelM ?? 2100.0)
-const simLevelMinM = computed(() => activeRealDescriptor.value?.simLevelMinM ?? 2060.0)
-const simLevelMaxM = computed(() => activeRealDescriptor.value?.simLevelMaxM ?? 2120.0)
+const simLevelMinM = computed(() => {
+  const lower = activeRun.value?.storage_bounds_json?.H_lower_m
+  if (typeof lower === 'number' && Number.isFinite(lower)) {
+    return Math.floor(lower * 2) / 2
+  }
+  return activeRealDescriptor.value?.simLevelMinM ?? 2060.0
+})
+const simLevelMaxM = computed(() => {
+  const upper = activeRun.value?.storage_bounds_json?.H_upper_m
+  if (typeof upper === 'number' && Number.isFinite(upper)) {
+    return Math.ceil(upper * 2) / 2
+  }
+  return activeRealDescriptor.value?.simLevelMaxM ?? 2120.0
+})
+const waterLevelOffsetM = computed(() => {
+  if (!hasBasinExtension.value || activeMode.value !== 'simulation') return 0
+  const cur = shellStore.simulation.virtualLevelM ?? defaultSimLevelM.value
+  return Number((cur - defaultSimLevelM.value).toFixed(2))
+})
 
-function toStatusKind(val: unknown): 'unknown' | 'offline' | 'demo' {
-  if (val === 'offline' || val === 'demo') return val
+function toStatusKind(val: unknown): 'normal' | 'unknown' | 'offline' | 'demo' {
+  if (val === 'normal' || val === 'offline' || val === 'demo') return val
   return 'unknown'
 }
+
+function stopSimReplayTimer() {
+  if (simReplayTimer !== null) {
+    clearInterval(simReplayTimer)
+    simReplayTimer = null
+  }
+}
+
+function applySimulationDayPoint(pt: SimulationDailyPoint) {
+  if (pt.level_sim_m != null && Number.isFinite(pt.level_sim_m)) {
+    shellStore.simulation.virtualLevelM = Number(pt.level_sim_m.toFixed(1))
+  }
+  const spillFlow = (pt.outflow_gate_m3s ?? 0) + (pt.outflow_spill_m3s ?? 0)
+  const totalFlow = pt.outflow_total_m3s ?? 0
+  const count = activeGateCount.value
+  let openNum = 0
+  if (spillFlow > 160 || totalFlow > 1100) openNum = Math.min(count, 3)
+  else if (spillFlow > 45 || totalFlow > 750) openNum = Math.min(count, 2)
+  else if (spillFlow > 10 || totalFlow > 500) openNum = Math.min(count, 1)
+  gateStates.value = Array.from({ length: Math.max(virtualGateCount, count) }, (_, idx) => idx < openNum)
+}
+
+function startSimReplayInterval() {
+  stopSimReplayTimer()
+  const intervalMs = Math.max(55, Math.round(240 / simSpeedMultiplier.value))
+  simReplayTimer = setInterval(() => {
+    const list = simPlaybackPoints.value
+    if (!list.length || !shellStore.simulation.playing) {
+      stopSimReplayTimer()
+      return
+    }
+    simCursorIdx.value = (simCursorIdx.value + 1) % list.length
+    applySimulationDayPoint(list[simCursorIdx.value])
+  }, intervalMs)
+}
+
+function handleSimProgressScrub(event: Event) {
+  const target = event.target as HTMLInputElement | null
+  if (!target) return
+  const pts = simPlaybackPoints.value
+  if (!pts.length) return
+  const idx = Math.max(0, Math.min(pts.length - 1, Number(target.value)))
+  simIsManualLevel.value = false
+  simCursorIdx.value = idx
+  applySimulationDayPoint(pts[idx])
+}
+
+function handleManualLevelChange(nextLevel: number) {
+  stopSimReplayTimer()
+  shellStore.simulation.playing = false
+  simIsManualLevel.value = true
+  shellStore.simulation.virtualLevelM = nextLevel
+}
+
+function cycleSimSpeed() {
+  simSpeedMultiplier.value = simSpeedMultiplier.value === 1 ? 2 : simSpeedMultiplier.value === 2 ? 4 : 1
+  if (shellStore.simulation.playing) {
+    startSimReplayInterval()
+  }
+}
+
+watch(
+  () => shellStore.simulation.playing,
+  (playing) => {
+    stopSimReplayTimer()
+    if (!playing) return
+    const pts = simPlaybackPoints.value
+    if (!pts.length) return
+    simIsManualLevel.value = false
+    if (simCursorIdx.value < 0 || simCursorIdx.value >= pts.length - 1) {
+      // 从有连续实测对比的时段或运营初期起步
+      const firstObsIdx = pts.findIndex((p) => p.level_obs_m != null)
+      simCursorIdx.value = firstObsIdx >= 0 ? Math.max(0, firstObsIdx - 30) : 0
+    }
+    applySimulationDayPoint(pts[simCursorIdx.value])
+    startSimReplayInterval()
+  },
+)
 
 watch(
   catalogRetry,
@@ -340,31 +1319,148 @@ watch(
 
 watch(
   [reservoirId, activeSite],
-  ([nextId, site]) => {
+  ([nextId, site], _, cleanup) => {
+    stopSimReplayTimer()
     selectedPartId.value = null
     facilityFilter.value = ''
     cameraRequest.value = { view: 'dam' }
     const siteDesc = getRealSceneDescriptor(nextId)
     gateStates.value = new Array<boolean>(Math.max(virtualGateCount, siteDesc?.gateCount ?? virtualGateCount)).fill(false)
     weather.value = 'sunny'
+    waterMode.value = 'normal'
     shellStore.resetReservoirContext(nextId)
     shellStore.simulation.virtualLevelM = siteDesc?.defaultSimLevelM ?? 2100.0
     if (site) {
       const cams = getRealReservoirCameras(site)
       shellStore.selectedCameraId = cams[0]?.id ?? null
     }
+
+    apiSummary.value = null
+    apiHav.value = null
+    apiRuns.value = []
+    selectedRunId.value = null
+    apiTimeseries.value = null
+    apiChannels.value = []
+    apiSnapshots.value = []
+    apiWatershedSummary.value = null
+    apiWatershedDaily.value = []
+    watershedChainActive.value = false
+    activeDaySubbasinQ.value = null
+    watershedDayCache.clear()
+    simCursorIdx.value = -1
+    simIsManualLevel.value = false
+    simChartTab.value = 'level'
+    simSpeedMultiplier.value = 1
+    fieldAsset.value = null
+    fieldMode.value = DEFAULT_FIELD_CONFIG.mode
+    fieldVariable.value = DEFAULT_FIELD_CONFIG.variable
+    fieldMonth.value = DEFAULT_FIELD_CONFIG.month
+    fieldLiftM.value = DEFAULT_FIELD_CONFIG.liftM
+    fieldZExag.value = DEFAULT_FIELD_CONFIG.zExaggeration
+    fieldDepthSliceM.value = DEFAULT_FIELD_CONFIG.depthSliceM
+    fieldActiveProbeId.value = DEFAULT_FIELD_CONFIG.activeProbeId
+    fieldProbeReading.value = null
+
+    if (!nextId) return
+    const controller = new AbortController()
+    cleanup(() => controller.abort())
+    void (async () => {
+      const [summary, hav, runs, channels, snaps, wsSummary, wsDaily] = await Promise.all([
+        fetchReservoirSummary(nextId, controller.signal),
+        fetchReservoirHav(nextId, controller.signal),
+        fetchSiteSimulationRuns(nextId, controller.signal),
+        fetchSiteMonitoringChannels(nextId, controller.signal),
+        fetchSiteSnapshots(nextId, controller.signal),
+        fetchWatershedSummary(nextId, controller.signal),
+        fetchWatershedDaily(nextId, undefined, controller.signal),
+      ])
+      if (controller.signal.aborted) return
+      apiSummary.value = summary
+      apiHav.value = hav
+      apiRuns.value = runs
+      apiChannels.value = channels
+      apiSnapshots.value = snaps
+      apiWatershedSummary.value = wsSummary
+      apiWatershedDaily.value = wsDaily?.points ?? []
+      if (snaps.length > 0) {
+        shellStore.simulation.initialSnapshotId = snaps[0].snapshot_id
+      }
+      if (runs.length > 0) {
+        selectedRunId.value = runs.find((r) => r.is_default)?.run_id ?? runs[0].run_id
+      }
+    })()
   },
   { immediate: true },
+)
+
+watch(
+  selectedRunId,
+  (runId, _, cleanup) => {
+    stopSimReplayTimer()
+    shellStore.simulation.playing = false
+    simCursorIdx.value = -1
+    simIsManualLevel.value = false
+    if (!runId) {
+      apiTimeseries.value = null
+      return
+    }
+    const controller = new AbortController()
+    cleanup(() => controller.abort())
+    void (async () => {
+      const ts = await fetchSimulationTimeseries(runId, undefined, controller.signal)
+      if (controller.signal.aborted) return
+      apiTimeseries.value = ts
+    })()
+  },
 )
 
 watch(activeMode, (nextMode, prevMode) => {
   if (prevMode === 'simulation' && nextMode !== 'simulation') {
     shellStore.stopSimulationAndResetVisual()
+    fieldMode.value = 'off'
+    watershedChainActive.value = false
   }
   if (prevMode === 'video' && nextMode !== 'video') {
     shellStore.videoPlaying = false
   }
 })
+
+watch(fieldMode, (nextField) => {
+  if (nextField !== 'off') {
+    watershedChainActive.value = false
+  }
+})
+
+watch(
+  [watershedChainActive, () => activeWatershedDay.value?.obs_date, reservoirId, activeMode],
+  ([active, obsDate, siteId, mode], _, cleanup) => {
+    if (!active || mode !== 'simulation' || !obsDate || !siteId) return
+    const cached = watershedDayCache.get(obsDate)
+    if (cached) {
+      activeDaySubbasinQ.value = cached
+      return
+    }
+    const controller = new AbortController()
+    cleanup(() => controller.abort())
+    void fetchWatershedDaySnapshot(siteId, obsDate, controller.signal).then((snap) => {
+      if (controller.signal.aborted || !snap?.subbasin_q_json) return
+      watershedDayCache.set(obsDate, snap.subbasin_q_json)
+      activeDaySubbasinQ.value = snap.subbasin_q_json
+    })
+  },
+)
+
+function toggleWatershedChain() {
+  if (!hasWatershedChain.value) return
+  const next = !watershedChainActive.value
+  watershedChainActive.value = next
+  if (next) {
+    fieldMode.value = 'off'
+    if (hasWatershedDaily.value && simChartTab.value === 'level') {
+      simChartTab.value = 'watershed'
+    }
+  }
+}
 
 let narrowScreen: MediaQueryList | undefined
 function syncCompact() {
@@ -382,6 +1478,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  stopSimReplayTimer()
   narrowScreen?.removeEventListener('change', syncCompact)
   shellStore.stopSimulationAndResetVisual()
   shellStore.videoPlaying = false
@@ -451,7 +1548,27 @@ function locatePart(part: DamPart) {
 }
 
 function setCamera(view: DamCamera) {
+  if (fieldMode.value !== 'off') fieldMode.value = 'off'
+  if (view === 'underwater' && waterMode.value === 'normal') {
+    waterMode.value = 'translucent'
+  }
   cameraRequest.value = { view }
+}
+
+function handleFieldReady(asset: ReservoirFieldGridAsset) {
+  fieldAsset.value = asset
+  fieldLiftM.value = asset.defaults?.liftM ?? 1800
+  fieldLiftMaxM.value = asset.defaults?.liftMaxM ?? 3200
+  fieldZExag.value = asset.defaults?.zExaggeration ?? 7
+  fieldZExagMax.value = asset.defaults?.zExagMax ?? 12
+  if (asset.probes.length) {
+    fieldActiveProbeId.value = asset.probes[Math.min(1, asset.probes.length - 1)].id
+  }
+}
+
+function handleFieldProbe(reading: FieldProbeReading | null) {
+  fieldProbeReading.value = reading
+  if (reading) fieldActiveProbeId.value = reading.id
 }
 
 function toggleGate(index: number) {
@@ -465,11 +1582,64 @@ function closeAllGates() {
 }
 
 function handleSimReset() {
+  stopSimReplayTimer()
+  simCursorIdx.value = -1
+  simIsManualLevel.value = false
   closeAllGates()
   weather.value = 'sunny'
+  waterMode.value = 'normal'
   cameraRequest.value = { view: 'dam' }
   shellStore.resetSimulationParams()
   shellStore.simulation.virtualLevelM = defaultSimLevelM.value
+}
+
+async function handleCreateSnapshot() {
+  if (!activeSite.value || snapshotSaving.value) return
+  snapshotSaving.value = true
+  try {
+    const level = shellStore.simulation.virtualLevelM ?? defaultSimLevelM.value
+    const saved = await createSiteSnapshot(activeSite.value.id, {
+      run_id: selectedRunId.value,
+      sim_date: activeSimPoint.value?.obs_date ?? null,
+      water_level_m: level,
+      gate_states: [...visibleGateStates.value],
+      weather: weather.value,
+      water_mode: waterMode.value,
+      camera_view: cameraRequest.value.view,
+    })
+    if (saved) {
+      apiSnapshots.value = [saved, ...apiSnapshots.value]
+      shellStore.simulation.initialSnapshotId = saved.snapshot_id
+      shellStore.simulation.snapshotCreatedAt = saved.created_at
+    } else {
+      shellStore.createSimulationSnapshot(activeSite.value.id)
+    }
+  } finally {
+    snapshotSaving.value = false
+  }
+}
+
+function handleRestoreSnapshot(nextVal: string | number | null) {
+  if (!nextVal) return
+  const snap = apiSnapshots.value.find((s) => s.snapshot_id === String(nextVal))
+  if (!snap) return
+  stopSimReplayTimer()
+  shellStore.simulation.playing = false
+  shellStore.simulation.initialSnapshotId = snap.snapshot_id
+  shellStore.simulation.virtualLevelM = snap.water_level_m
+  if (snap.gate_states_json.length) {
+    gateStates.value = Array.from(
+      { length: Math.max(virtualGateCount, activeGateCount.value) },
+      (_, idx) => Boolean(snap.gate_states_json[idx]),
+    )
+  }
+  if (snap.weather === 'sunny' || snap.weather === 'overcast' || snap.weather === 'rain' || snap.weather === 'fog') {
+    weather.value = snap.weather
+  }
+  if (snap.water_mode === 'normal' || snap.water_mode === 'translucent' || snap.water_mode === 'hidden') {
+    waterMode.value = snap.water_mode
+  }
+  setCamera(snap.camera_view as DamCamera)
 }
 
 function onMonitorChannelSelect(key: string | number) {
@@ -492,19 +1662,6 @@ function onCameraSelect(key: string | number) {
     }
   }
 }
-
-function onToolbarAction(id: string) {
-  if (activeScene.value === 'reservoir') {
-    if (id === 'zoom-in') sceneHostRef.value?.zoom(1)
-    else if (id === 'zoom-out') sceneHostRef.value?.zoom(-1)
-    else if (id === 'reset-view') sceneHostRef.value?.fit()
-    return
-  }
-  if (id === 'cam-dam') setCamera('dam')
-  else if (id === 'cam-reservoir') setCamera('reservoir')
-  else if (id === 'cam-river') setCamera('river')
-  else if (id === 'reset-view') setCamera(cameraRequest.value.view)
-}
 </script>
 
 <template>
@@ -525,7 +1682,7 @@ function onToolbarAction(id: string) {
     >
       <template #header>
         <TwinHeader
-          :title="compact ? '黄河上游' : '黄河上游数字孪生'"
+          :title="compact ? '水库流域' : '水库流域数字孪生系统'"
           :subtitle="
             activeSite
               ? `${activeSite.name} · ${modeMeta[activeMode].label} · ${isRealDemActive ? '1:1 实景大坝' : '通用虚拟场景'}`
@@ -593,6 +1750,10 @@ function onToolbarAction(id: string) {
           :gate-states="visibleGateStates"
           :weather="weather"
           :camera-request="cameraRequest"
+          :water-mode="waterMode"
+          :water-level-offset-m="waterLevelOffsetM"
+          :field-config="activeFieldConfig"
+          :watershed-chain-state="activeWatershedChainState"
           :left-rail-open="!shellStore.reservoirLeftCollapsed"
           :right-rail-open="!shellStore.reservoirRightCollapsed"
           :real-dem-model="isRealDemActive"
@@ -601,6 +1762,8 @@ function onToolbarAction(id: string) {
           @select-site="handleSwitchReservoir"
           @dam-ready="damReady = $event"
           @part-select="selectPart($event?.id ?? null)"
+          @field-ready="handleFieldReady"
+          @field-probe="handleFieldProbe"
         />
       </template>
 
@@ -611,8 +1774,73 @@ function onToolbarAction(id: string) {
           data-testid="single-sim-visual-badge"
           role="status"
         >
-          <TwinStatusTag status="demo" label="虚拟仿真" compact />
-          <span>已开启闸门 {{ openGateCount }}/{{ activeGateCount }}</span>
+          <TwinStatusTag
+            status="demo"
+            :label="isFieldActive ? '三维场演示' : activeWatershedChainState.visible ? '全链条孪生' : '虚拟仿真'"
+            compact
+          />
+          <span v-if="isFieldActive">
+            {{ fieldVariable === 'temperature' ? '水温分层场' : '流速分布场' }} · {{ fieldSeasonLabel }}
+          </span>
+          <span v-else-if="activeWatershedChainState.visible" class="twin-tabular">
+            玛曲→34子流域→玛尔挡→军功 · {{ activeWatershedDay?.obs_date ?? '全期' }}
+          </span>
+          <span v-else>已开启闸门 {{ openGateCount }}/{{ activeGateCount }}</span>
+        </div>
+
+        <div
+          v-if="activeWatershedChainState.visible"
+          class="ws-chain-legend"
+          data-testid="single-watershed-chain-legend"
+        >
+          <div class="ws-chain-legend__flow twin-tabular">
+            <div class="ws-chain-node">
+              <span>玛曲实测</span>
+              <strong>{{ activeWatershedDay?.upstream_obs_m3s != null ? `${activeWatershedDay.upstream_obs_m3s.toFixed(0)}` : '—' }} <small>m³/s</small></strong>
+            </div>
+            <span class="ws-chain-arrow">→</span>
+            <div class="ws-chain-node ws-chain-node--accent">
+              <span>34子流域产流</span>
+              <strong>+{{ activeWatershedDay?.lateral_to_reservoir_m3s != null ? `${activeWatershedDay.lateral_to_reservoir_m3s.toFixed(1)}` : '—' }} <small>m³/s</small></strong>
+            </div>
+            <span class="ws-chain-arrow">→</span>
+            <div class="ws-chain-node">
+              <span>军功实测</span>
+              <strong>{{ activeWatershedChainState.downstreamObsM3s != null ? `${activeWatershedChainState.downstreamObsM3s.toFixed(0)}` : '—' }} <small>m³/s</small></strong>
+            </div>
+          </div>
+          <div class="ws-chain-legend__meta twin-tabular">
+            <span>ERA5降水 {{ activeWatershedDay?.precip_mmday != null ? activeWatershedDay.precip_mmday.toFixed(1) : '—' }} mm/d</span>
+            <span>HBV融雪 {{ activeWatershedDay?.snowmelt_mmday != null ? activeWatershedDay.snowmelt_mmday.toFixed(2) : '—' }} mm/d</span>
+            <span>积雪 {{ activeWatershedDay?.snow_storage_mm != null ? activeWatershedDay.snow_storage_mm.toFixed(1) : '—' }} mm</span>
+          </div>
+          <div class="ws-chain-legend__ramp" />
+          <div class="ws-chain-legend__ticks twin-tabular">
+            <span>产流模数 0</span><span>1.5</span><span>3.0</span><span>5.0+ mm/d</span>
+          </div>
+        </div>
+
+        <div
+          v-if="isFieldActive"
+          class="field-legend-bar"
+          data-testid="single-field-legend"
+        >
+          <div class="field-legend-bar__head">
+            <span>{{ fieldVariable === 'temperature' ? '水体温度 (°C)' : '断面流速 (m/s)' }}</span>
+            <span class="field-legend-bar__hint">点击三维水体实时取样</span>
+          </div>
+          <div
+            class="field-legend-bar__ramp"
+            :class="fieldVariable === 'temperature' ? 'field-legend-bar__ramp--temp' : 'field-legend-bar__ramp--vel'"
+          />
+          <div class="field-legend-bar__ticks twin-tabular">
+            <template v-if="fieldVariable === 'temperature'">
+              <span>4°C</span><span>9°C</span><span>13°C</span><span>17°C</span><span>22°C</span>
+            </template>
+            <template v-else>
+              <span>0.00</span><span>0.13</span><span>0.26</span><span>0.39</span><span>0.52 m/s</span>
+            </template>
+          </div>
         </div>
 
         <div
@@ -686,10 +1914,6 @@ function onToolbarAction(id: string) {
         </TwinPanel>
       </template>
 
-      <template v-if="activeSite && (sceneState === 'ready' || damReady)" #toolbar>
-        <TwinMapToolbar :actions="toolbarActions" @action="onToolbarAction" />
-      </template>
-
       <!-- A02 Left Rail (Zero Outer Scrollbar) -->
       <template v-if="activeSite" #left>
         <div :key="activeMode" class="mode-content twin-mode-enter">
@@ -703,25 +1927,29 @@ function onToolbarAction(id: string) {
               class="panel-fixed"
             >
               <div class="kpi-strip">
-                <div class="kpi-cell">
+                <div class="kpi-cell" :title="monitorKpiLevel.title">
                   <div class="kpi-cell__head">
-                    <span>当前水位</span>
-                    <TwinStatusTag status="unknown" label="待接入" compact />
+                    <span>库水位</span>
+                    <TwinStatusTag :status="monitorKpiLevel.status" :label="monitorKpiLevel.label" compact />
                   </div>
-                  <div class="kpi-cell__val twin-tabular">— <small>m</small></div>
+                  <div class="kpi-cell__val twin-tabular">{{ monitorKpiLevel.value }} <small>m</small></div>
                 </div>
-                <div class="kpi-cell">
+                <div class="kpi-cell" :title="monitorKpiOutflow.title">
                   <div class="kpi-cell__head">
-                    <span>出库流量</span>
-                    <TwinStatusTag status="unknown" label="待接入" compact />
+                    <span>下游流</span>
+                    <TwinStatusTag :status="monitorKpiOutflow.status" :label="monitorKpiOutflow.label" compact />
                   </div>
-                  <div class="kpi-cell__val twin-tabular">— <small>m³/s</small></div>
+                  <div class="kpi-cell__val twin-tabular">{{ monitorKpiOutflow.value }} <small>m³/s</small></div>
                 </div>
               </div>
               <dl class="spec-grid">
                 <div v-for="spec in engineeringSpecs" :key="spec.label" class="spec-item">
                   <dt>{{ spec.label }}</dt>
                   <dd class="twin-tabular">{{ spec.value }}</dd>
+                </div>
+                <div v-if="bathymetryTierBadge" class="spec-item spec-item--wide" data-testid="single-bathymetry-tier">
+                  <dt>水下地形</dt>
+                  <dd class="twin-tabular">{{ bathymetryTierBadge }}</dd>
                 </div>
               </dl>
             </TwinPanel>
@@ -732,6 +1960,19 @@ function onToolbarAction(id: string) {
               class="panel-fill"
               data-testid="single-monitor-facilities"
             >
+              <template #extra>
+                <TwinButton
+                  size="sm"
+                  variant="wireframe"
+                  :disabled="!damReady"
+                  title="复位大坝全景视角"
+                  data-testid="single-monitor-reset-cam"
+                  @click="setCamera('dam')"
+                >
+                  <template #icon><RotateCcw :size="12" aria-hidden="true" /></template>
+                  复位
+                </TwinButton>
+              </template>
               <label class="hud-search-wrap">
                 <Search :size="14" class="search-icon" aria-hidden="true" />
                 <span class="sr-only">搜索本库构筑物</span>
@@ -766,6 +2007,18 @@ function onToolbarAction(id: string) {
               class="panel-fixed"
               data-testid="single-video-directory"
             >
+              <template #extra>
+                <TwinButton
+                  size="sm"
+                  variant="wireframe"
+                  :disabled="!damReady"
+                  title="复位大坝全景视角"
+                  @click="setCamera('dam')"
+                >
+                  <template #icon><RotateCcw :size="12" aria-hidden="true" /></template>
+                  复位
+                </TwinButton>
+              </template>
               <div class="search-stack">
                 <div class="hud-search-wrap">
                   <Search :size="13" class="search-icon" aria-hidden="true" />
@@ -787,12 +2040,14 @@ function onToolbarAction(id: string) {
                   </button>
                 </div>
 
-                <TwinSegmented
-                  v-model="shellStore.videoGroupFilter"
-                  :options="videoGroupOptions"
-                  size="sm"
-                  aria-label="摄像头分区筛选"
-                />
+                <div class="seg-full">
+                  <TwinSegmented
+                    v-model="shellStore.videoGroupFilter"
+                    :options="videoGroupOptions"
+                    size="sm"
+                    aria-label="摄像头分区筛选"
+                  />
+                </div>
 
                 <TwinTable
                   :columns="cameraColumns"
@@ -817,12 +2072,12 @@ function onToolbarAction(id: string) {
           <template v-else>
             <TwinPanel
               title="场景控制"
-              badge="DEMO"
               variant="highlight"
               frame-style="P04"
               class="panel-fixed"
               data-testid="single-sim-scene-panel"
             >
+              <div class="sim-section-label">观察视角</div>
               <div class="sim-camera-grid" role="group" aria-label="观察视角">
                 <TwinButton
                   v-for="view in cameraViews"
@@ -835,21 +2090,53 @@ function onToolbarAction(id: string) {
                   :disabled="!damReady"
                   @click="setCamera(view.id)"
                 >
-                  <template #icon><component :is="view.icon" :size="15" aria-hidden="true" /></template>
+                  <template #icon><component :is="view.icon" :size="13" aria-hidden="true" /></template>
                   {{ view.label }}
                 </TwinButton>
                 <TwinButton size="sm" variant="wireframe" block :disabled="!damReady" @click="setCamera(cameraRequest.view)">
-                  <template #icon><RotateCcw :size="15" aria-hidden="true" /></template>
+                  <template #icon><RotateCcw :size="13" aria-hidden="true" /></template>
                   复位
                 </TwinButton>
               </div>
 
-              <div class="sim-weather-grid" role="group" aria-label="模拟天气">
+              <template v-if="hasBasinExtension">
+                <div class="sim-basin-grid" role="group" aria-label="流域多尺度视角">
+                  <TwinButton
+                    v-for="view in basinCameraViews"
+                    :key="view.id"
+                    size="sm"
+                    variant="wireframe"
+                    block
+                    :data-testid="`single-camera-${view.id}`"
+                    :selected="cameraRequest.view === view.id"
+                    :disabled="!damReady"
+                    @click="setCamera(view.id)"
+                  >
+                    <template #icon><component :is="view.icon" :size="13" aria-hidden="true" /></template>
+                    {{ view.label }}
+                  </TwinButton>
+                </div>
+
+                <div class="sim-section-label">{{ isFieldActive ? '水体模式' : '水体与气象' }}</div>
+                <div class="sim-water-mode-row seg-full">
+                  <TwinSegmented
+                    :model-value="waterMode"
+                    :options="waterModeOptions"
+                    size="sm"
+                    aria-label="库区水体显示模式"
+                    data-testid="single-water-mode"
+                    @update:model-value="(v) => { waterMode = v as ReservoirWaterMode }"
+                  />
+                </div>
+              </template>
+
+              <div v-if="!isFieldActive" class="sim-weather-grid" role="group" aria-label="模拟天气">
                 <TwinButton
                   v-for="opt in weatherOptions"
                   :key="opt.value"
                   size="sm"
                   variant="wireframe"
+                  block
                   :data-testid="`single-weather-${opt.value}`"
                   :selected="weather === opt.value"
                   :aria-pressed="weather === opt.value"
@@ -860,22 +2147,144 @@ function onToolbarAction(id: string) {
                 </TwinButton>
               </div>
 
+              <div v-if="hasFieldVisualization" class="field-mode-row">
+                <div class="sim-section-label">水库三维场可视化</div>
+                <div class="seg-full">
+                  <TwinSegmented
+                    :model-value="fieldMode"
+                    :options="fieldModeOptions"
+                    size="sm"
+                    aria-label="水库三维场可视化模式"
+                    data-testid="single-field-mode"
+                    @update:model-value="(v) => { fieldMode = v as ReservoirFieldViewMode }"
+                  />
+                </div>
+              </div>
+
+              <div v-if="hasWatershedChain" class="ws-chain-toggle-row">
+                <TwinButton
+                  size="sm"
+                  :variant="watershedChainActive ? 'armor' : 'wireframe'"
+                  block
+                  :selected="watershedChainActive"
+                  :aria-pressed="watershedChainActive"
+                  :disabled="!damReady"
+                  data-testid="single-watershed-chain-toggle"
+                  @click="toggleWatershedChain"
+                >
+                  <template #icon><Globe :size="13" aria-hidden="true" /></template>
+                  {{ watershedChainActive ? '关闭 34 子流域产汇流热力' : '全流域产汇流链条（34子流域）' }}
+                </TwinButton>
+              </div>
+
               <TwinDivider style-id="D01" />
 
               <div class="sim-snapshot-row" data-testid="single-sim-isolation-banner">
-                <span class="sim-snapshot-id twin-tabular">{{ shellStore.simulation.initialSnapshotId }}</span>
+                <div v-if="snapshotSelectOptions.length > 0" class="sim-snapshot-select-wrap">
+                  <TwinSelect
+                    :model-value="shellStore.simulation.initialSnapshotId"
+                    :options="snapshotSelectOptions"
+                    size="small"
+                    aria-label="恢复已保存仿真快照"
+                    data-testid="single-sim-snapshot-select"
+                    @update:model-value="handleRestoreSnapshot"
+                  />
+                </div>
                 <TwinButton
                   size="sm"
                   variant="chamfer"
+                  :block="snapshotSelectOptions.length === 0"
+                  :disabled="snapshotSaving"
                   data-testid="single-sim-snapshot-btn"
-                  @click="shellStore.createSimulationSnapshot(activeSite.id)"
+                  @click="handleCreateSnapshot"
                 >
-                  新建快照
+                  {{ snapshotSaving ? '保存中…' : snapshotSelectOptions.length > 0 ? '保存快照' : '保存当前情景快照' }}
                 </TwinButton>
               </div>
             </TwinPanel>
 
             <TwinPanel
+              v-if="isFieldActive"
+              title="三维场调控"
+              status="demo"
+              status-label="演示场"
+              frame-style="P04"
+              class="panel-fixed"
+              data-testid="single-field-control-panel"
+            >
+              <div class="seg-full">
+                <TwinSegmented
+                  :model-value="fieldVariable"
+                  :options="fieldVariableOptions"
+                  size="sm"
+                  aria-label="三维物理场变量"
+                  data-testid="single-field-variable"
+                  @update:model-value="(v) => { fieldVariable = v as ReservoirFieldVariable }"
+                />
+              </div>
+              <div class="field-sliders-stack">
+                <TwinSlider
+                  :model-value="fieldMonth"
+                  label="季节月份"
+                  unit="月"
+                  :min="1"
+                  :max="12"
+                  :step="1"
+                  data-testid="single-field-month"
+                  @update:model-value="(v) => { fieldMonth = v }"
+                />
+                <TwinSlider
+                  v-if="fieldMode === 'volume'"
+                  :model-value="fieldLiftM"
+                  label="悬浮高度"
+                  unit="m"
+                  :min="0"
+                  :max="fieldLiftMaxM"
+                  :step="100"
+                  data-testid="single-field-lift"
+                  @update:model-value="(v) => { fieldLiftM = v }"
+                />
+                <TwinSlider
+                  v-if="fieldMode === 'volume' || fieldMode === 'section'"
+                  :model-value="fieldZExag"
+                  label="垂向夸大"
+                  unit="×"
+                  :min="1"
+                  :max="fieldZExagMax"
+                  :step="1"
+                  data-testid="single-field-zexag"
+                  @update:model-value="(v) => { fieldZExag = v }"
+                />
+                <TwinSlider
+                  v-if="fieldMode === 'plan'"
+                  :model-value="fieldDepthSliceM"
+                  label="切片水深"
+                  unit="m"
+                  :min="0"
+                  :max="120"
+                  :step="5"
+                  data-testid="single-field-depth"
+                  @update:model-value="(v) => { fieldDepthSliceM = v }"
+                />
+              </div>
+              <div v-if="fieldAsset?.probes.length" class="field-probes-row">
+                <TwinButton
+                  v-for="pr in fieldAsset.probes"
+                  :key="pr.id"
+                  size="sm"
+                  variant="wireframe"
+                  block
+                  :selected="fieldActiveProbeId === pr.id"
+                  :data-testid="`single-field-probe-${pr.id}`"
+                  @click="fieldActiveProbeId = pr.id"
+                >
+                  {{ pr.label.replace('断面', '') }}
+                </TwinButton>
+              </div>
+            </TwinPanel>
+
+            <TwinPanel
+              v-else
               title="闸门控制"
               status="demo"
               status-label="演示"
@@ -883,7 +2292,12 @@ function onToolbarAction(id: string) {
               class="panel-fixed"
               data-testid="single-sim-gate-panel"
             >
-              <div class="sim-gate-grid" role="group" aria-label="逐孔启闭">
+              <div
+                class="sim-gate-grid"
+                :class="activeGateCount === 3 || activeGateCount === 5 ? 'sim-gate-grid--3' : 'sim-gate-grid--2'"
+                role="group"
+                aria-label="逐孔启闭"
+              >
                 <TwinButton
                   v-for="(open, index) in visibleGateStates"
                   :key="index"
@@ -897,11 +2311,23 @@ function onToolbarAction(id: string) {
                   :disabled="!damReady"
                   @click="toggleGate(index)"
                 >
-                  <span>{{ index + 1 }} 号闸</span>
-                  <small :class="{ 'gate-open': open }">{{ open ? '开启' : '关闭' }}</small>
+                  <span>{{ index + 1 }}号闸</span>
+                  <small :class="{ 'gate-open': open }">{{ open ? '开' : '关' }}</small>
+                </TwinButton>
+                <TwinButton
+                  v-if="activeGateCount === 5"
+                  size="sm"
+                  variant="wireframe"
+                  tone="warning"
+                  block
+                  :disabled="!damReady || !visibleGateStates.some(Boolean)"
+                  @click="closeAllGates"
+                >
+                  全关
                 </TwinButton>
               </div>
               <TwinButton
+                v-if="activeGateCount !== 5"
                 size="sm"
                 variant="wireframe"
                 block
@@ -936,7 +2362,7 @@ function onToolbarAction(id: string) {
         </TwinPanel>
 
         <div :key="activeMode" class="mode-content twin-mode-enter">
-          <!-- MODE 1 RIGHT: MONITOR -->
+          <!-- MODE 1 RIGHT: MONITOR (STRICTLY OBSERVED OR UNCONNECTED) -->
           <template v-if="activeMode === 'monitor'">
             <TwinPanel title="监测通道" frame-style="P04" class="panel-fixed">
               <div class="table-full">
@@ -957,15 +2383,40 @@ function onToolbarAction(id: string) {
               </div>
             </TwinPanel>
 
-            <TwinPanel title="径流监测" unit="m³/s" frame-style="P04" class="panel-fill">
+            <TwinPanel title="实测径流" unit="m³/s" frame-style="P04" class="panel-fill" data-testid="single-monitor-runoff-panel">
+              <template v-if="runoffChartOption" #extra>
+                <TwinSegmented
+                  v-model="monitorRangeMode"
+                  :options="monitorRangeOptions"
+                  size="sm"
+                  aria-label="实测径流时段范围"
+                />
+              </template>
               <div class="chart-fill">
-                <TwinChart kind="C02" height="100%" empty empty-text="径流监测待接入" />
+                <TwinChart
+                  v-if="runoffChartOption"
+                  kind="C03"
+                  :option="runoffChartOption"
+                  height="100%"
+                  :animate="false"
+                />
+                <TwinChart v-else kind="C02" height="100%" empty empty-text="实测径流未连接" />
               </div>
             </TwinPanel>
 
-            <TwinPanel title="历史水位" unit="m" frame-style="P04" class="panel-fill">
+            <TwinPanel title="实测水位" unit="m" frame-style="P04" class="panel-fill" data-testid="single-monitor-level-panel">
+              <template v-if="observedLevelRangeTag" #extra>
+                <span class="metric-mini-tag twin-tabular">{{ observedLevelRangeTag }}</span>
+              </template>
               <div class="chart-fill">
-                <TwinChart kind="C02" height="100%" empty empty-text="历史水位待接入" />
+                <TwinChart
+                  v-if="levelChartOption"
+                  kind="C03"
+                  :option="levelChartOption"
+                  height="100%"
+                  :animate="false"
+                />
+                <TwinChart v-else kind="C02" height="100%" empty empty-text="实测水位未连接" />
               </div>
             </TwinPanel>
           </template>
@@ -973,13 +2424,15 @@ function onToolbarAction(id: string) {
           <!-- MODE 2 RIGHT: VIDEO -->
           <template v-else-if="activeMode === 'video'">
             <TwinPanel title="画面排布" frame-style="P04" class="panel-fixed">
-              <TwinSegmented
-                v-model="shellStore.videoPresentation"
-                :options="videoPresentationOptions"
-                size="sm"
-                aria-label="视频监控画面排布方式"
-                data-testid="single-video-presentation"
-              />
+              <div class="seg-full">
+                <TwinSegmented
+                  v-model="shellStore.videoPresentation"
+                  :options="videoPresentationOptions"
+                  size="sm"
+                  aria-label="视频监控画面排布方式"
+                  data-testid="single-video-presentation"
+                />
+              </div>
               <TwinDivider style-id="D01" />
               <dl v-if="selectedCamera" class="kv-list">
                 <div class="kv-list__row">
@@ -1001,64 +2454,256 @@ function onToolbarAction(id: string) {
           <!-- MODE 3 RIGHT: SIMULATION -->
           <template v-else>
             <TwinPanel title="仿真参数" frame-style="P04" variant="structural" class="panel-fixed">
-              <dl class="kv-list">
-                <div class="kv-list__row">
-                  <dt>实测水位</dt>
-                  <dd class="twin-tabular">—</dd>
-                </div>
-                <div class="kv-list__row">
-                  <dt>模拟水位</dt>
-                  <dd class="twin-tabular highlight-val">
-                    {{ (shellStore.simulation.virtualLevelM ?? defaultSimLevelM).toFixed(1) }} m
-                  </dd>
-                </div>
-                <div class="kv-list__row">
-                  <dt>开启闸门</dt>
-                  <dd class="twin-tabular highlight-val">{{ openGateCount }} / {{ activeGateCount }}</dd>
-                </div>
-              </dl>
-              <TwinDivider style-id="D01" />
-              <TwinSlider
-                :model-value="shellStore.simulation.virtualLevelM ?? defaultSimLevelM"
-                label="模拟水位"
-                unit="m"
-                :min="simLevelMinM"
-                :max="simLevelMaxM"
-                :step="0.5"
-                data-testid="single-sim-level-slider"
-                @update:model-value="(v) => { shellStore.simulation.virtualLevelM = v }"
-              />
-            </TwinPanel>
+              <div v-if="simRunSelectOptions.length > 0 && !isFieldActive" class="sim-run-picker">
+                <TwinSelect
+                  :model-value="selectedRunId"
+                  :options="simRunSelectOptions"
+                  size="small"
+                  aria-label="切换水库模拟方案"
+                  data-testid="single-sim-run-select"
+                  @update:model-value="(v) => { if (v) selectedRunId = String(v) }"
+                />
+              </div>
 
-            <TwinPanel title="推演控制" frame-style="P04" class="panel-fixed">
-              <div class="sim-controls-row">
-                <TwinButton
-                  size="sm"
-                  :variant="shellStore.simulation.playing ? 'wireframe' : 'armor'"
-                  data-testid="single-sim-play-toggle"
-                  @click="shellStore.simulation.playing = !shellStore.simulation.playing"
-                >
-                  <template #icon>
-                    <Pause v-if="shellStore.simulation.playing" :size="13" />
-                    <Play v-else :size="13" />
-                  </template>
-                  {{ shellStore.simulation.playing ? '暂停' : '开始' }}
-                </TwinButton>
-                <TwinButton size="sm" variant="wireframe" data-testid="single-sim-reset-btn" @click="handleSimReset">
-                  <template #icon><RotateCcw :size="13" /></template>
-                  复位
-                </TwinButton>
-                <TwinButton
-                  size="sm"
-                  variant="wireframe"
-                  tone="warning"
-                  @click="shellStore.stopSimulationAndResetVisual()"
-                >
-                  <template #icon><Square :size="13" /></template>
-                  停止
-                </TwinButton>
+              <div class="sim-kpi-grid twin-tabular">
+                <div class="sim-kpi-card">
+                  <div class="sim-kpi-card__head">
+                    <span>模拟水位</span>
+                    <small v-if="!isFieldActive && activeSimPoint?.level_obs_m != null">
+                      实测 {{ activeSimPoint.level_obs_m.toFixed(1) }}
+                    </small>
+                  </div>
+                  <strong class="highlight-val">
+                    {{ (shellStore.simulation.virtualLevelM ?? defaultSimLevelM).toFixed(1) }} <small>m</small>
+                  </strong>
+                </div>
+                <div class="sim-kpi-card" data-testid="single-sim-hav-row">
+                  <div class="sim-kpi-card__head">
+                    <span>库容 / 水面</span>
+                  </div>
+                  <strong v-if="liveHavEstimate">
+                    {{ liveHavEstimate.storageMm3.toFixed(1) }} <small>Mm³</small>
+                    <span class="sim-kpi-sub">· {{ liveHavEstimate.areaKm2.toFixed(1) }} km²</span>
+                  </strong>
+                  <strong v-else>—</strong>
+                </div>
+                <div v-if="!isFieldActive" class="sim-kpi-card">
+                  <div class="sim-kpi-card__head">
+                    <span>入库 / 出库</span>
+                  </div>
+                  <strong v-if="activeSimPoint">
+                    {{ activeSimPoint.inflow_eff_m3s != null ? activeSimPoint.inflow_eff_m3s.toFixed(0) : '—' }}
+                    /
+                    {{ activeSimPoint.outflow_total_m3s != null ? activeSimPoint.outflow_total_m3s.toFixed(0) : '—' }}
+                    <small>m³/s</small>
+                  </strong>
+                  <strong v-else>—</strong>
+                </div>
+                <div v-if="!isFieldActive" class="sim-kpi-card">
+                  <div class="sim-kpi-card__head">
+                    <span>开启闸门</span>
+                    <small v-if="activeSimPoint?.stage_label">
+                      {{ activeSimPoint.stage_label.replace('期', '') }}
+                    </small>
+                  </div>
+                  <strong class="highlight-val">{{ openGateCount }} / {{ activeGateCount }} <small>孔</small></strong>
+                </div>
+              </div>
+
+              <div class="sim-level-slider-wrap">
+                <TwinSlider
+                  :model-value="shellStore.simulation.virtualLevelM ?? defaultSimLevelM"
+                  label="模拟水位"
+                  unit="m"
+                  :min="simLevelMinM"
+                  :max="simLevelMaxM"
+                  :step="0.5"
+                  data-testid="single-sim-level-slider"
+                  @update:model-value="handleManualLevelChange"
+                />
               </div>
             </TwinPanel>
+
+            <TwinPanel
+              v-if="isFieldActive && fieldProbeReading"
+              title="垂向剖面分布"
+              :subtitle="fieldProbeReading.label"
+              :unit="fieldVariable === 'temperature' ? '°C' : 'm/s'"
+              frame-style="P04"
+              class="panel-fill"
+              data-testid="single-field-profile-panel"
+            >
+              <div class="field-probe-kpis twin-tabular">
+                <div class="field-probe-kpi">
+                  <span>表层</span>
+                  <strong>
+                    {{
+                      fieldVariable === 'temperature'
+                        ? `${fieldProbeReading.surfaceTempC.toFixed(1)} °C`
+                        : `${fieldProbeReading.surfaceVelocityMps.toFixed(3)} m/s`
+                    }}
+                  </strong>
+                </div>
+                <div class="field-probe-kpi">
+                  <span>库底</span>
+                  <strong>
+                    {{
+                      fieldVariable === 'temperature'
+                        ? `${fieldProbeReading.bottomTempC.toFixed(1)} °C`
+                        : `${fieldProbeReading.bottomVelocityMps.toFixed(3)} m/s`
+                    }}
+                  </strong>
+                </div>
+                <div class="field-probe-kpi">
+                  <span>水深</span>
+                  <strong>{{ fieldProbeReading.totalDepthM.toFixed(0) }} m</strong>
+                </div>
+              </div>
+              <div class="chart-fill">
+                <TwinChart
+                  v-if="fieldProfileChartOption"
+                  kind="C01"
+                  :option="fieldProfileChartOption"
+                  height="100%"
+                  :animate="false"
+                />
+              </div>
+            </TwinPanel>
+
+            <template v-else>
+              <TwinPanel title="推演控制" frame-style="P04" class="panel-fixed" data-testid="single-sim-timeline-panel">
+                <template #extra>
+                  <span class="sim-date-badge twin-tabular">
+                    {{
+                      simIsManualLevel
+                        ? '自定义水位情景'
+                        : activeSimPoint
+                          ? activeSimPoint.obs_date
+                          : '手动情景演示'
+                    }}
+                  </span>
+                </template>
+
+                <div class="sim-progress-block" data-testid="single-sim-progress-bar">
+                  <div class="sim-progress-track">
+                    <input
+                      type="range"
+                      class="sim-progress-range"
+                      :min="0"
+                      :max="simProgressMax"
+                      :step="1"
+                      :value="simCurrentIdx"
+                      :disabled="simPlaybackPoints.length <= 1"
+                      :style="{ '--sim-pct': `${simProgressPct}%` }"
+                      aria-label="仿真推演时间进度"
+                      @input="handleSimProgressScrub"
+                    />
+                  </div>
+                  <div class="sim-progress-meta twin-tabular">
+                    <span>{{ simPlaybackPoints[0]?.obs_date ?? '无序列' }}</span>
+                    <span>
+                      {{
+                        simPlaybackPoints.length > 1
+                          ? `第 ${simCurrentIdx + 1} / ${simPlaybackPoints.length} 天`
+                          : '可手动调节水位与闸门'
+                      }}
+                    </span>
+                    <span>{{ simPlaybackPoints[simPlaybackPoints.length - 1]?.obs_date ?? '' }}</span>
+                  </div>
+                </div>
+
+                <div class="sim-controls-row">
+                  <TwinButton
+                    size="sm"
+                    :variant="shellStore.simulation.playing ? 'wireframe' : 'armor'"
+                    block
+                    :disabled="simPlaybackPoints.length <= 1"
+                    data-testid="single-sim-play-toggle"
+                    @click="shellStore.simulation.playing = !shellStore.simulation.playing"
+                  >
+                    <template #icon>
+                      <Pause v-if="shellStore.simulation.playing" :size="13" />
+                      <Play v-else :size="13" />
+                    </template>
+                    {{ shellStore.simulation.playing ? '暂停' : '开始' }}
+                  </TwinButton>
+                  <TwinButton
+                    size="sm"
+                    variant="wireframe"
+                    block
+                    :disabled="simPlaybackPoints.length <= 1"
+                    title="切换推演播放倍速"
+                    data-testid="single-sim-speed-btn"
+                    @click="cycleSimSpeed"
+                  >
+                    {{ simSpeedMultiplier }}×
+                  </TwinButton>
+                  <TwinButton size="sm" variant="wireframe" block data-testid="single-sim-reset-btn" @click="handleSimReset">
+                    <template #icon><RotateCcw :size="12" /></template>
+                    复位
+                  </TwinButton>
+                  <TwinButton
+                    size="sm"
+                    variant="wireframe"
+                    tone="warning"
+                    block
+                    @click="shellStore.stopSimulationAndResetVisual()"
+                  >
+                    <template #icon><Square :size="12" /></template>
+                    停止
+                  </TwinButton>
+                </div>
+              </TwinPanel>
+
+              <TwinPanel
+                :title="
+                  hasWatershedDaily
+                    ? simChartTab === 'level'
+                      ? '水位'
+                      : simChartTab === 'watershed'
+                        ? '产汇流'
+                        : '径流'
+                    : simChartTab === 'level'
+                      ? '水位过程线'
+                      : '径流过程线'
+                "
+                :unit="hasWatershedDaily ? undefined : simChartTab === 'level' ? 'm' : 'm³/s'"
+                frame-style="P04"
+                class="panel-fill"
+                data-testid="single-sim-hydro-chart-panel"
+              >
+                <template v-if="simHydroChartOption" #extra>
+                  <TwinSegmented
+                    v-model="simChartTab"
+                    :options="simChartTabOptions"
+                    size="sm"
+                    aria-label="切换水位、径流或产汇流仿真曲线"
+                    data-testid="single-sim-chart-tab"
+                  />
+                </template>
+                <div v-if="simChartTab === 'watershed' && apiWatershedSummary" class="sim-chart-metrics-strip twin-tabular">
+                  <span>{{ apiWatershedSummary.subbasin_count }}子流域 · {{ Math.round(apiWatershedSummary.total_area_km2).toLocaleString() }} km²</span>
+                  <strong>
+                    降水 {{ activeWatershedDay?.precip_mmday != null ? activeWatershedDay.precip_mmday.toFixed(1) : '—' }} ·
+                    融雪 {{ activeWatershedDay?.snowmelt_mmday != null ? activeWatershedDay.snowmelt_mmday.toFixed(2) : '—' }}
+                  </strong>
+                </div>
+                <div v-else-if="simHydroChartOption && activeRunMetricBadge" class="sim-chart-metrics-strip twin-tabular">
+                  <span>{{ activeRun?.model_code }} 率定指标</span>
+                  <strong>{{ activeRunMetricBadge }}</strong>
+                </div>
+                <div class="chart-fill">
+                  <TwinChart
+                    v-if="simHydroChartOption"
+                    kind="C03"
+                    :option="simHydroChartOption"
+                    height="100%"
+                    :animate="false"
+                  />
+                  <TwinChart v-else kind="C02" height="100%" empty empty-text="水文模拟序列待接入" />
+                </div>
+              </TwinPanel>
+            </template>
           </template>
         </div>
       </template>
@@ -1166,9 +2811,13 @@ function onToolbarAction(id: string) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  font-size: 11px;
+  gap: 2px;
+  font-size: 10.5px;
   color: var(--twin-color-muted);
+}
+
+.kpi-cell__head > span {
+  white-space: nowrap;
 }
 
 .kpi-cell__val {
@@ -1213,6 +2862,25 @@ function onToolbarAction(id: string) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.spec-item--wide {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 7px;
+}
+
+.spec-item--wide dt {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.spec-item--wide dd {
+  color: var(--twin-color-accent);
+  font-size: 11px;
 }
 
 .scope-note {
@@ -1327,8 +2995,7 @@ function onToolbarAction(id: string) {
 
 .table-full :deep(.twin-table th),
 .table-full :deep(.twin-table td) {
-  padding-top: 5px;
-  padding-bottom: 5px;
+  padding: 5px 4px;
 }
 
 .chart-fill {
@@ -1381,38 +3048,105 @@ function onToolbarAction(id: string) {
   pointer-events: auto;
 }
 
+/* Full-width equal-column TwinSegmented wrapper (zero edits to twin-ui) */
+.seg-full :deep(.twin-segmented) {
+  display: block;
+  width: 100%;
+}
+
+.seg-full :deep(.twin-switcher) {
+  display: grid;
+  width: 100%;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.seg-full :deep(.twin-switcher__btn) {
+  width: 100%;
+  justify-content: center;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+.sim-section-label {
+  font-size: 10.5px;
+  color: var(--twin-color-muted);
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
 .sim-snapshot-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  width: 100%;
 }
 
-.sim-snapshot-id {
-  font-size: 11.5px;
-  color: var(--twin-color-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
+.sim-snapshot-select-wrap {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.sim-run-picker {
+  margin-bottom: 6px;
+}
+
+.metric-mini-tag {
+  font-size: 10.5px;
+  color: var(--twin-color-accent);
   white-space: nowrap;
 }
 
 .sim-camera-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.sim-camera-grid :deep(.twin-btn) {
+  padding-inline: 4px;
+  gap: 3px;
+}
+
+.sim-basin-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
   margin-bottom: 8px;
+}
+
+.sim-basin-grid :deep(.twin-btn) {
+  padding-inline: 4px;
+  gap: 3px;
+}
+
+.sim-water-mode-row {
+  margin-bottom: 6px;
 }
 
 .sim-weather-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
+  margin-bottom: 8px;
 }
 
 .sim-gate-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
+}
+
+.sim-gate-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.sim-gate-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sim-gate-grid :deep(.twin-btn) {
+  padding-inline: 6px;
 }
 
 .sim-gate-grid :deep(.twin-btn__content),
@@ -1424,7 +3158,7 @@ function onToolbarAction(id: string) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .sim-gate-grid small {
@@ -1435,10 +3169,333 @@ function onToolbarAction(id: string) {
   color: #8afaed;
 }
 
+/* Compact 2x2 KPI cards in Simulation Parameters */
+.sim-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.sim-kpi-card {
+  padding: 5px 7px;
+  background: rgba(var(--twin-color-canvas-rgb), 0.62);
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.88);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sim-kpi-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--twin-color-muted);
+}
+
+.sim-kpi-card__head small {
+  color: #f59e0b;
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.sim-kpi-card strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--twin-color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-kpi-card strong small {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--twin-color-muted);
+}
+
+.sim-kpi-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--twin-color-muted);
+}
+
+.sim-level-slider-wrap {
+  padding-top: 2px;
+}
+
+/* Right-rail Simulation Time Progress Bar */
+.sim-date-badge {
+  font-size: 11px;
+  color: var(--twin-color-accent);
+  font-weight: 600;
+}
+
+.sim-chart-metrics-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 6px;
+  margin-bottom: 3px;
+  background: rgba(var(--twin-color-canvas-rgb), 0.56);
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.72);
+  font-size: 10px;
+  color: var(--twin-color-muted);
+}
+
+.sim-chart-metrics-strip strong {
+  color: var(--twin-color-accent);
+  font-weight: 600;
+}
+
+.sim-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 7px;
+}
+
+.sim-progress-track {
+  display: flex;
+  align-items: center;
+}
+
+.sim-progress-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--twin-color-accent) 0%,
+    var(--twin-color-accent) var(--sim-pct, 0%),
+    rgba(var(--twin-color-structure-rgb), 0.85) var(--sim-pct, 0%),
+    rgba(var(--twin-color-structure-rgb), 0.85) 100%
+  );
+  border: 1px solid rgba(0, 216, 255, 0.32);
+  outline: none;
+  cursor: pointer;
+}
+
+.sim-progress-range:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sim-progress-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 14px;
+  background: #e6fbff;
+  border: 1.5px solid var(--twin-color-accent);
+  box-shadow: 0 0 8px rgba(0, 216, 255, 0.65);
+  cursor: pointer;
+}
+
+.sim-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--twin-color-muted);
+}
+
 .sim-controls-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1.3fr 0.72fr 1fr 1fr;
+  gap: 5px;
+}
+
+.sim-controls-row :deep(.twin-btn) {
+  padding-inline: 4px;
+  gap: 3px;
+}
+
+.field-mode-row {
+  margin-bottom: 2px;
+}
+
+.ws-chain-toggle-row {
+  margin-top: 6px;
+}
+
+.ws-chain-legend {
+  position: absolute;
+  left: calc(var(--twin-gap) + var(--twin-sidebar-width) + 20px);
+  bottom: 18px;
+  width: 344px;
+  padding: 8px 10px;
+  background: rgba(6, 19, 34, 0.9);
+  border: 1px solid rgba(56, 242, 210, 0.5);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.ws-chain-legend__flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.ws-chain-node {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px 6px;
+  background: rgba(12, 34, 58, 0.72);
+  border: 1px solid rgba(92, 138, 184, 0.35);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ws-chain-node--accent {
+  border-color: rgba(56, 242, 210, 0.55);
+}
+
+.ws-chain-node span {
+  font-size: 9.5px;
+  color: var(--twin-color-muted);
+  white-space: nowrap;
+}
+
+.ws-chain-node strong {
+  font-size: 12px;
+  color: var(--twin-color-text);
+  white-space: nowrap;
+}
+
+.ws-chain-node--accent strong {
+  color: #38f2d2;
+}
+
+.ws-chain-node strong small {
+  font-size: 9.5px;
+  font-weight: 400;
+  color: var(--twin-color-muted);
+}
+
+.ws-chain-arrow {
+  color: #38f2d2;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ws-chain-legend__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #a6c4e2;
+  margin-bottom: 5px;
+}
+
+.ws-chain-legend__ramp {
+  height: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(90deg, #14478f 0%, #0d9ecc 26%, #29d694 52%, #f5b829 78%, #f54d29 100%);
+}
+
+.ws-chain-legend__ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-size: 9.5px;
+  color: var(--twin-color-muted);
+}
+
+.field-sliders-stack {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+  margin-top: 8px;
+}
+
+.field-probes-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.field-probe-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.field-probe-kpi {
+  padding: 4px 6px;
+  background: rgba(var(--twin-color-canvas-rgb), 0.62);
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.field-probe-kpi span {
+  font-size: 10px;
+  color: var(--twin-color-muted);
+}
+
+.field-probe-kpi strong {
+  font-size: 12px;
+  color: var(--twin-color-accent);
+}
+
+.field-legend-bar {
+  position: absolute;
+  left: calc(var(--twin-gap) + var(--twin-sidebar-width) + 20px);
+  bottom: 18px;
+  width: 248px;
+  padding: 8px 10px;
+  background: rgba(6, 19, 34, 0.88);
+  border: 1px solid rgba(0, 216, 255, 0.45);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.field-legend-bar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--twin-color-text);
+  margin-bottom: 5px;
+}
+
+.field-legend-bar__hint {
+  font-size: 10px;
+  color: var(--twin-color-muted);
+}
+
+.field-legend-bar__ramp {
+  height: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.field-legend-bar__ramp--temp {
+  background: linear-gradient(90deg, #17298f 0%, #0a5cdc 22%, #05b8e6 42%, #75e65c 62%, #fca624 82%, #eb1f14 100%);
+}
+
+.field-legend-bar__ramp--vel {
+  background: linear-gradient(90deg, #0d2457 0%, #0575ad 28%, #0fd1b8 55%, #f5d138 80%, #fa471f 100%);
+}
+
+.field-legend-bar__ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--twin-color-muted);
 }
 
 .video-placeholder-frame {

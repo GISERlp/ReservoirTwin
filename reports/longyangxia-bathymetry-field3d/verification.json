@@ -1,0 +1,16 @@
+{
+  "fps": {
+    "dam": 144.2,
+    "fullReservoir": 144,
+    "junctionCloseup": 144.1
+  },
+  "checks": {
+    "hasProfileCanvas": true,
+    "hasLegendBar": true,
+    "switchedToVelocity": true,
+    "probeSwitchedToDam": true
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}

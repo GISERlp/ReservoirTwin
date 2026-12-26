@@ -1,0 +1,256 @@
+{
+  "checks": [
+    {
+      "tag": "maerdang_monitor_1600x900",
+      "toolbarCount": 0,
+      "sidebars": [
+        {
+          "idx": 0,
+          "scrollH": 808,
+          "clientH": 808,
+          "overflowPx": 0
+        },
+        {
+          "idx": 1,
+          "scrollH": 808,
+          "clientH": 808,
+          "overflowPx": 0
+        }
+      ],
+      "rowFillChecks": [],
+      "hasGisText": false,
+      "hasSimBadgeInMonitor": false
+    },
+    {
+      "tag": "maerdang_simulation_level_1600x900",
+      "toolbarCount": 0,
+      "sidebars": [
+        {
+          "idx": 0,
+          "scrollH": 808,
+          "clientH": 808,
+          "overflowPx": 0
+        },
+        {
+          "idx": 1,
+          "scrollH": 808,
+          "clientH": 808,
+          "overflowPx": 0
+        }
+      ],
+      "rowFillChecks": [
+        {
+          "sel": ".sim-camera-grid",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-basin-grid",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-water-mode-row .twin-switcher",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-weather-grid",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".field-mode-row .twin-switcher",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-snapshot-row",
+          "width": 288,
+          "ratio": 0.97
+        }
+      ],
+      "hasGisText": false,
+      "hasSimBadgeInMonitor": false
+    },
+    {
+      "tag": "maerdang_simulation_field3d_1600x900",
+      "toolbarCount": 0,
+      "sidebars": [
+        {
+          "idx": 0,
+          "scrollH": 808,
+          "clientH": 808,
+          "overflowPx": 0
+        },
+        {
+          "idx": 1,
+          "scrollH": 808,
+          "clientH": 808,
+          "overflowPx": 0
+        }
+      ],
+      "rowFillChecks": [
+        {
+          "sel": ".sim-camera-grid",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-basin-grid",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-water-mode-row .twin-switcher",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".field-mode-row .twin-switcher",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-snapshot-row",
+          "width": 288,
+          "ratio": 0.97
+        }
+      ],
+      "hasGisText": false,
+      "hasSimBadgeInMonitor": false
+    },
+    {
+      "tag": "longyangxia_monitor_1600x900",
+      "toolbarCount": 0,
+      "sidebars": [
+        {
+          "idx": 0,
+          "scrollH": 808,
+          "clientH": 808,
+          "overflowPx": 0
+        },
+        {
+          "idx": 1,
+          "scrollH": 808,
+          "clientH": 808,
+          "overflowPx": 0
+        }
+      ],
+      "rowFillChecks": [],
+      "hasGisText": false,
+      "hasSimBadgeInMonitor": false
+    },
+    {
+      "tag": "longyangxia_simulation_1600x900",
+      "toolbarCount": 0,
+      "sidebars": [
+        {
+          "idx": 0,
+          "scrollH": 808,
+          "clientH": 808,
+          "overflowPx": 0
+        },
+        {
+          "idx": 1,
+          "scrollH": 808,
+          "clientH": 808,
+          "overflowPx": 0
+        }
+      ],
+      "rowFillChecks": [
+        {
+          "sel": ".sim-camera-grid",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-basin-grid",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-water-mode-row .twin-switcher",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-weather-grid",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".field-mode-row .twin-switcher",
+          "width": 288,
+          "ratio": 0.97
+        },
+        {
+          "sel": ".sim-snapshot-row",
+          "width": 288,
+          "ratio": 0.97
+        }
+      ],
+      "hasGisText": false,
+      "hasSimBadgeInMonitor": false
+    },
+    {
+      "tag": "maerdang_simulation_1920x1080",
+      "toolbarCount": 0,
+      "sidebars": [
+        {
+          "idx": 0,
+          "scrollH": 988,
+          "clientH": 988,
+          "overflowPx": 0
+        },
+        {
+          "idx": 1,
+          "scrollH": 988,
+          "clientH": 988,
+          "overflowPx": 0
+        }
+      ],
+      "rowFillChecks": [
+        {
+          "sel": ".sim-camera-grid",
+          "width": 327,
+          "ratio": 0.98
+        },
+        {
+          "sel": ".sim-basin-grid",
+          "width": 327,
+          "ratio": 0.98
+        },
+        {
+          "sel": ".sim-water-mode-row .twin-switcher",
+          "width": 327,
+          "ratio": 0.98
+        },
+        {
+          "sel": ".sim-weather-grid",
+          "width": 327,
+          "ratio": 0.98
+        },
+        {
+          "sel": ".field-mode-row .twin-switcher",
+          "width": 327,
+          "ratio": 0.98
+        },
+        {
+          "sel": ".sim-snapshot-row",
+          "width": 327,
+          "ratio": 0.98
+        }
+      ],
+      "hasGisText": false,
+      "hasSimBadgeInMonitor": false
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "simScrub": {
+    "dateBefore": "2026-05-31",
+    "dateAfter": "2025-08-28"
+  }
+}

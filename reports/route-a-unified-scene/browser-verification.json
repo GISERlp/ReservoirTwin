@@ -1,7 +1,7 @@
 {
   "status": "PASS",
-  "executedAt": "2026-12-22T08:47:53.042Z",
-  "browser": "159.0.8154.108",
+  "executedAt": "2026-12-24T12:02:35.570Z",
+  "browser": "159.0.8154.113",
   "checks": {
     "overviewSingleEntryAndCleanBottomDock": true,
     "overview2DTo3DAndBack": true,
@@ -22,11 +22,11 @@
   },
   "threeJsFrameSample": {
     "frames": 20,
-    "medianMs": 6.9,
+    "medianMs": 7,
     "p95Ms": 7,
     "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
   },
   "cesiumLocalTileCount": 13,
-  "cesiumWorldTerrainTileCount": 120,
+  "cesiumWorldTerrainTileCount": 125,
   "errors": []
 }

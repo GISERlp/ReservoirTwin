@@ -388,9 +388,9 @@
     {
       "id": "gis-halls",
       "nodeName": "Part__gis-halls",
-      "name": "330 kV & 220 kV GIS 开关站与高压出线",
+      "name": "330/220 kV 气体绝缘开关站与高压出线",
       "category": "变电设施",
-      "description": "甘肃首座 330 kV GIS 开关站、220 kV GIS、银灰 SF6 母线筒与高压铁塔弧垂导线。",
+      "description": "甘肃首座 330 kV 室内封闭式气体绝缘开关站、220 kV 开关站、银灰 SF₆ 母线筒与高压铁塔弧垂导线。",
       "anchorThree": [
         245,
         96,
@@ -471,6 +471,99 @@
   ],
   "assetVersions": {
     "model": "8298fdcb",
-    "waterData": "701ecc7d"
+    "waterData": "701ecc7d",
+    "basinExtension": "da6b8a00",
+    "hdBathymetry": "9533bf47",
+    "fieldGrid": "79cbe649"
+  },
+  "basinExtension": {
+    "modelUrl": "scenes/liujiaxia/basin-extension.glb",
+    "basinCenterThree": [
+      -205496,
+      -260698
+    ],
+    "basinSpanM": 768781,
+    "maxDistance": 1060918,
+    "maxTargetRadius": 691903,
+    "safeEdgeM": 960976,
+    "rimConfig": {
+      "yDnMax": 1320,
+      "rrFillet": 438,
+      "rlFillet": 438,
+      "backedRightMaxBy": 882,
+      "backedLeftMaxBy": 320
+    },
+    "presets": {
+      "basin": {
+        "position": [
+          -319891,
+          553522,
+          -737342
+        ],
+        "focus": [
+          -205496,
+          710,
+          -260698
+        ]
+      },
+      "fullReservoir": {
+        "position": [
+          -22186,
+          14695,
+          -27587
+        ],
+        "focus": [
+          -14892,
+          110.5,
+          -10220
+        ]
+      },
+      "underwater": {
+        "position": [
+          -19252,
+          7481,
+          -19304
+        ],
+        "focus": [
+          -14892,
+          50,
+          -10220
+        ]
+      }
+    },
+    "bathymetryProvenance": {
+      "tier": "tier2_3dlakes_inversion",
+      "methodLabel": "3D-LAKES (ICESat-2/Landsat) + 库容守恒反演",
+      "primarySource": "GEE 开源 3D-LAKES L1 (Hylak_id=1363) + JRC GSW 2021 + GLO-30 + 57.00 亿m³ 库容守恒",
+      "impoundmentYear": 1968,
+      "hylakId": 1363,
+      "hdResolutionM": 65,
+      "areaKm2": 142.11,
+      "volumeMm3": 5641,
+      "maxDepthM": 76.9,
+      "minBedElevM": 1658.1,
+      "tributaryBranchCount": 4,
+      "diagnostics": {
+        "hylakId": 1363,
+        "l1PointCount": 11,
+        "l1AreaRangeKm2": [
+          116.71,
+          124.64
+        ],
+        "l1ElevRangeWgs84M": [
+          1683.18,
+          1690.1
+        ],
+        "geoidOffsetAppliedM": 44.9,
+        "l1ObservedSpanM": 6.92,
+        "deepCoreScaleAlpha": 0.676,
+        "targetVolMm3": 5700,
+        "reconstructedVolMm3": 5641,
+        "volErrorPct": -1.04,
+        "l1DirectPixelPct": 8.9
+      }
+    },
+    "hdBathymetryUrl": "scenes/liujiaxia/reservoir-bathymetry-hd.glb",
+    "fieldGridUrl": "scenes/liujiaxia/field-grid.json"
   }
 }

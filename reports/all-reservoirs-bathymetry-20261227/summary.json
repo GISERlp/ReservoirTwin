@@ -1,0 +1,260 @@
+[
+  {
+    "siteId": "maerdang",
+    "name": "玛尔挡水电站",
+    "provenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测峡谷（GLO-30 + 实测 H-A-V）",
+      "primarySource": "Copernicus GLO-30 (2022 蓄水前实测黄河峡谷) + 167 点实测 H-A-V 库容曲线 (12.17 亿m³)",
+      "impoundmentYear": 2023,
+      "hylakId": null,
+      "hdResolutionM": 35.0,
+      "areaKm2": 17.62,
+      "volumeMm3": 1217.1,
+      "maxDepthM": 177.0,
+      "minBedElevM": 3098.0,
+      "tributaryBranchCount": 6
+    }
+  },
+  {
+    "siteId": "longyangxia",
+    "name": "龙羊峡水库",
+    "provenance": {
+      "tier": "tier2_3dlakes_inversion",
+      "methodLabel": "3D-LAKES (ICESat-2/Landsat) + JRC/GLO-30 四源守恒反演",
+      "primarySource": "GEE 开源 3D-LAKES L1 (Hylak_id=1358) + JRC GSW 2021 (38 年消落带) + GLO-30 + 247 亿m³ 双点库容守恒",
+      "impoundmentYear": 1986,
+      "hylakId": 1358,
+      "hdResolutionM": 85.0,
+      "areaKm2": 387.0,
+      "volumeMm3": 24700.2,
+      "maxDepthM": 136.0,
+      "minBedElevM": 2456.0,
+      "tributaryBranchCount": 4,
+      "diagnostics": {
+        "l1PointCount": 8,
+        "l1AreaRangeKm2": [
+          313.34,
+          345.34
+        ],
+        "l1ElevRangeWgs84M": [
+          2544.99,
+          2551.1
+        ]
+      }
+    }
+  },
+  {
+    "siteId": "shitouxia",
+    "name": "石头峡水电站",
+    "glbMb": 0.243,
+    "fieldKb": 546.6,
+    "aboveWaterVerts": 0,
+    "provenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测河谷（GLO-30）",
+      "primarySource": "Copernicus GLO-30 (2011–2014 蓄水前实测河谷) + 9.76 亿m³ 库容核校",
+      "impoundmentYear": 2014,
+      "hylakId": null,
+      "hdResolutionM": 35.0,
+      "areaKm2": 32.72,
+      "volumeMm3": 976.0,
+      "maxDepthM": 100.5,
+      "minBedElevM": 2985.5,
+      "tributaryBranchCount": 4,
+      "diagnostics": {
+        "srtmToEgm2008BiasM": 0.0,
+        "rawDemVolMm3": 871.2,
+        "volScaleApplied": 1.1202,
+        "calibratedVolMm3": 976.0
+      }
+    }
+  },
+  {
+    "siteId": "laxiwa",
+    "name": "拉西瓦水电站",
+    "glbMb": 0.274,
+    "fieldKb": 878.4,
+    "aboveWaterVerts": 0,
+    "provenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测峡谷（SRTM 2000）",
+      "primarySource": "SRTM 2000 (30 m 蓄水前实测黄河峡谷) + 10.79 亿m³ 库容核校",
+      "impoundmentYear": 2009,
+      "hylakId": null,
+      "hdResolutionM": 35.0,
+      "areaKm2": 15.68,
+      "volumeMm3": 1077.9,
+      "maxDepthM": 204.0,
+      "minBedElevM": 2248.0,
+      "tributaryBranchCount": 1,
+      "diagnostics": {
+        "srtmToEgm2008BiasM": -1.26,
+        "rawDemVolMm3": 963.6,
+        "volScaleApplied": 1.1198,
+        "calibratedVolMm3": 1077.9
+      }
+    }
+  },
+  {
+    "siteId": "jiudianxia",
+    "name": "九甸峡水库",
+    "glbMb": 0.279,
+    "fieldKb": 584.8,
+    "aboveWaterVerts": 0,
+    "provenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测峡谷（SRTM 2000）",
+      "primarySource": "SRTM 2000 (30 m 蓄水前实测洮河峡谷) + 工程水位-库容核校",
+      "impoundmentYear": 2008,
+      "hylakId": null,
+      "hdResolutionM": 35.0,
+      "areaKm2": 17.71,
+      "volumeMm3": 707.2,
+      "maxDepthM": 90.0,
+      "minBedElevM": 2104.0,
+      "tributaryBranchCount": 2,
+      "diagnostics": {
+        "srtmToEgm2008BiasM": 0.0,
+        "rawDemVolMm3": 620.0,
+        "volScaleApplied": 1.1613,
+        "calibratedVolMm3": 707.2
+      }
+    }
+  },
+  {
+    "siteId": "haidianxia",
+    "name": "海甸峡水电站",
+    "glbMb": 0.121,
+    "fieldKb": 218.4,
+    "aboveWaterVerts": 0,
+    "provenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测河谷（SRTM 2000）",
+      "primarySource": "SRTM 2000 (30 m 蓄水前实测洮河河谷，原始高程零虚构拉伸)",
+      "impoundmentYear": 2005,
+      "hylakId": null,
+      "hdResolutionM": 25.0,
+      "areaKm2": 1.69,
+      "volumeMm3": 4.0,
+      "maxDepthM": 13.9,
+      "minBedElevM": 1984.6,
+      "tributaryBranchCount": 0,
+      "diagnostics": {
+        "srtmToEgm2008BiasM": 0.35,
+        "rawDemVolMm3": 4.0,
+        "volScaleApplied": 1.0,
+        "calibratedVolMm3": 4.0
+      }
+    }
+  },
+  {
+    "siteId": "gongboxia",
+    "name": "公伯峡水电站",
+    "glbMb": 0.295,
+    "fieldKb": 965.9,
+    "aboveWaterVerts": 0,
+    "provenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测峡谷（SRTM 2000）",
+      "primarySource": "SRTM 2000 (30 m 蓄水前实测黄河峡谷) + 6.20 亿m³ 核校（3D-LAKES 14861 交叉验核）",
+      "impoundmentYear": 2004,
+      "hylakId": 14861,
+      "hdResolutionM": 35.0,
+      "areaKm2": 20.43,
+      "volumeMm3": 616.2,
+      "maxDepthM": 105.5,
+      "minBedElevM": 1899.5,
+      "tributaryBranchCount": 1,
+      "diagnostics": {
+        "srtmToEgm2008BiasM": 1.19,
+        "rawDemVolMm3": 490.0,
+        "volScaleApplied": 1.2654,
+        "calibratedVolMm3": 616.2,
+        "crossCheck3dLakesL1": {
+          "hylakId": 14861,
+          "l1MaxAreaKm2": 20.2,
+          "preImpoundmentAreaKm2": 20.43
+        }
+      }
+    }
+  },
+  {
+    "siteId": "lijiaxia",
+    "name": "李家峡水库",
+    "glbMb": 0.269,
+    "fieldKb": 423.5,
+    "aboveWaterVerts": 0,
+    "provenance": {
+      "tier": "tier2_3dlakes_inversion",
+      "methodLabel": "3D-LAKES (ICESat-2/Landsat) + 库容守恒反演",
+      "primarySource": "GEE 开源 3D-LAKES L1 (Hylak_id=14839) + JRC GSW 2021 + GLO-30 + 16.50 亿m³ 库容守恒",
+      "impoundmentYear": 1996,
+      "hylakId": 14839,
+      "hdResolutionM": 40.0,
+      "areaKm2": 34.52,
+      "volumeMm3": 1638.4,
+      "maxDepthM": 120.0,
+      "minBedElevM": 2060.0,
+      "tributaryBranchCount": 4,
+      "diagnostics": {
+        "hylakId": 14839,
+        "l1PointCount": 6,
+        "l1AreaRangeKm2": [
+          26.61,
+          28.0
+        ],
+        "l1ElevRangeWgs84M": [
+          2135.86,
+          2137.47
+        ],
+        "geoidOffsetAppliedM": 42.53,
+        "l1ObservedSpanM": 1.6,
+        "deepCoreScaleAlpha": 0.9999,
+        "targetVolMm3": 1650.0,
+        "reconstructedVolMm3": 1638.4,
+        "volErrorPct": -0.7,
+        "l1DirectPixelPct": 16.0
+      }
+    }
+  },
+  {
+    "siteId": "liujiaxia",
+    "name": "刘家峡水库",
+    "glbMb": 0.393,
+    "fieldKb": 861.0,
+    "aboveWaterVerts": 0,
+    "provenance": {
+      "tier": "tier2_3dlakes_inversion",
+      "methodLabel": "3D-LAKES (ICESat-2/Landsat) + 库容守恒反演",
+      "primarySource": "GEE 开源 3D-LAKES L1 (Hylak_id=1363) + JRC GSW 2021 + GLO-30 + 57.00 亿m³ 库容守恒",
+      "impoundmentYear": 1968,
+      "hylakId": 1363,
+      "hdResolutionM": 65.0,
+      "areaKm2": 142.11,
+      "volumeMm3": 5641.0,
+      "maxDepthM": 76.9,
+      "minBedElevM": 1658.1,
+      "tributaryBranchCount": 4,
+      "diagnostics": {
+        "hylakId": 1363,
+        "l1PointCount": 11,
+        "l1AreaRangeKm2": [
+          116.71,
+          124.64
+        ],
+        "l1ElevRangeWgs84M": [
+          1683.18,
+          1690.1
+        ],
+        "geoidOffsetAppliedM": 44.9,
+        "l1ObservedSpanM": 6.92,
+        "deepCoreScaleAlpha": 0.676,
+        "targetVolMm3": 5700.0,
+        "reconstructedVolMm3": 5641.0,
+        "volErrorPct": -1.04,
+        "l1DirectPixelPct": 8.9
+      }
+    }
+  }
+]

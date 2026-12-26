@@ -1,0 +1,181 @@
+{
+  "status": "PASS",
+  "executedAt": "2026-12-25T09:13:27.105Z",
+  "totalSitesVerified": 9,
+  "siteMetrics": [
+    {
+      "site": "longyangxia",
+      "modelGlbMB": 3.11,
+      "basinExtGlbMB": 5.25,
+      "localReadyMs": 6841,
+      "basinExtArrivedMs": 6928,
+      "fpsBasin": 142.9,
+      "fpsReservoir": 144.9,
+      "fpsDamSeam": 144.9,
+      "p95MsBasin": 7,
+      "jsHeapMB": 78.6,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "maerdang",
+      "modelGlbMB": 1.14,
+      "basinExtGlbMB": 4.13,
+      "localReadyMs": 1990,
+      "basinExtArrivedMs": 2049,
+      "fpsBasin": 142.9,
+      "fpsReservoir": 144.9,
+      "fpsDamSeam": 142.9,
+      "p95MsBasin": 7.1,
+      "jsHeapMB": 138.9,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "laxiwa",
+      "modelGlbMB": 1.76,
+      "basinExtGlbMB": 4.5,
+      "localReadyMs": 2090,
+      "basinExtArrivedMs": 2164,
+      "fpsBasin": 142.9,
+      "fpsReservoir": 144.9,
+      "fpsDamSeam": 144.9,
+      "p95MsBasin": 7.1,
+      "jsHeapMB": 106.3,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "lijiaxia",
+      "modelGlbMB": 0.94,
+      "basinExtGlbMB": 4.22,
+      "localReadyMs": 1645,
+      "basinExtArrivedMs": 1708,
+      "fpsBasin": 142.9,
+      "fpsReservoir": 142.9,
+      "fpsDamSeam": 142.9,
+      "p95MsBasin": 7.1,
+      "jsHeapMB": 80.9,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "gongboxia",
+      "modelGlbMB": 3.12,
+      "basinExtGlbMB": 4.92,
+      "localReadyMs": 1390,
+      "basinExtArrivedMs": 1461,
+      "fpsBasin": 142.9,
+      "fpsReservoir": 142.9,
+      "fpsDamSeam": 144.9,
+      "p95MsBasin": 7.1,
+      "jsHeapMB": 99.8,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "liujiaxia",
+      "modelGlbMB": 1.75,
+      "basinExtGlbMB": 5.69,
+      "localReadyMs": 1214,
+      "basinExtArrivedMs": 1297,
+      "fpsBasin": 142.9,
+      "fpsReservoir": 144.9,
+      "fpsDamSeam": 142.9,
+      "p95MsBasin": 7,
+      "jsHeapMB": 159.3,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "jiudianxia",
+      "modelGlbMB": 1.74,
+      "basinExtGlbMB": 3.23,
+      "localReadyMs": 1682,
+      "basinExtArrivedMs": 1730,
+      "fpsBasin": 144.9,
+      "fpsReservoir": 142.9,
+      "fpsDamSeam": 142.9,
+      "p95MsBasin": 7.1,
+      "jsHeapMB": 85.9,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "haidianxia",
+      "modelGlbMB": 1.2,
+      "basinExtGlbMB": 3.06,
+      "localReadyMs": 1591,
+      "basinExtArrivedMs": 1635,
+      "fpsBasin": 144.9,
+      "fpsReservoir": 144.9,
+      "fpsDamSeam": 144.9,
+      "p95MsBasin": 7,
+      "jsHeapMB": 115.8,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "shitouxia",
+      "modelGlbMB": 1.48,
+      "basinExtGlbMB": 2.43,
+      "localReadyMs": 2016,
+      "basinExtArrivedMs": 2053,
+      "fpsBasin": 144.9,
+      "fpsReservoir": 142.9,
+      "fpsDamSeam": 144.9,
+      "p95MsBasin": 7.1,
+      "jsHeapMB": 58.6,
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Ti Laptop GPU (0x00002F58) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+  ],
+  "spaSwitchTrace": [
+    {
+      "site": "maerdang",
+      "switchMs": 1133,
+      "extLoaded": true,
+      "jsHeapMB": 148.7
+    },
+    {
+      "site": "laxiwa",
+      "switchMs": 1065,
+      "extLoaded": true,
+      "jsHeapMB": 92.7
+    },
+    {
+      "site": "lijiaxia",
+      "switchMs": 1141,
+      "extLoaded": true,
+      "jsHeapMB": 82.8
+    },
+    {
+      "site": "gongboxia",
+      "switchMs": 1176,
+      "extLoaded": true,
+      "jsHeapMB": 140.9
+    },
+    {
+      "site": "liujiaxia",
+      "switchMs": 1021,
+      "extLoaded": true,
+      "jsHeapMB": 100.2
+    },
+    {
+      "site": "jiudianxia",
+      "switchMs": 1113,
+      "extLoaded": true,
+      "jsHeapMB": 155.3
+    },
+    {
+      "site": "haidianxia",
+      "switchMs": 1082,
+      "extLoaded": true,
+      "jsHeapMB": 76.9
+    },
+    {
+      "site": "shitouxia",
+      "switchMs": 1096,
+      "extLoaded": true,
+      "jsHeapMB": 123.8
+    },
+    {
+      "site": "longyangxia",
+      "switchMs": 1053,
+      "extLoaded": true,
+      "jsHeapMB": 99.4
+    }
+  ],
+  "errors": []
+}

@@ -181,7 +181,7 @@
       "nodeName": "Part__river-gauge",
       "name": "下游水文监测站",
       "category": "监测设施",
-      "description": "布置于下游左岸河边的水文观测房与水位尺（演示构件）。"
+      "description": "布置于下游左岸河边的水文观测房与水位尺建筑。"
     },
     {
       "id": "gate-1",
@@ -218,6 +218,86 @@
     "model": "0f37abcd",
     "waterData": "37a7bbab",
     "geoSplat": "e0471944",
-    "foliage": "d1b7f0d2"
+    "foliage": "d1b7f0d2",
+    "basinExtension": "77864134",
+    "hdBathymetry": "0d0422a5",
+    "fieldGrid": "253bfeb6"
+  },
+  "basinExtension": {
+    "modelUrl": "scenes/jiudianxia/basin-extension.glb",
+    "basinCenterThree": [
+      -80045,
+      39375
+    ],
+    "basinSpanM": 250077,
+    "maxDistance": 345106,
+    "maxTargetRadius": 225069,
+    "safeEdgeM": 312596,
+    "rimConfig": {
+      "yDnMax": 1660,
+      "rrFillet": 540,
+      "rlFillet": 540,
+      "backedRightMaxBy": 200,
+      "backedLeftMaxBy": -40
+    },
+    "presets": {
+      "basin": {
+        "position": [
+          -117257,
+          180056,
+          -115673
+        ],
+        "focus": [
+          -80045,
+          684,
+          39375
+        ]
+      },
+      "fullReservoir": {
+        "position": [
+          -6059,
+          8580,
+          -3615
+        ],
+        "focus": [
+          -1800,
+          84,
+          6525
+        ]
+      },
+      "underwater": {
+        "position": [
+          -4346,
+          4368,
+          1221
+        ],
+        "focus": [
+          -1800,
+          38,
+          6525
+        ]
+      }
+    },
+    "bathymetryProvenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测峡谷（SRTM 2000）",
+      "primarySource": "SRTM 2000 (30 m 蓄水前实测洮河峡谷) + 工程水位-库容核校",
+      "impoundmentYear": 2008,
+      "hylakId": null,
+      "hdResolutionM": 35,
+      "areaKm2": 17.71,
+      "volumeMm3": 707.2,
+      "maxDepthM": 90,
+      "minBedElevM": 2104,
+      "tributaryBranchCount": 2,
+      "diagnostics": {
+        "srtmToEgm2008BiasM": 0,
+        "rawDemVolMm3": 620,
+        "volScaleApplied": 1.1613,
+        "calibratedVolMm3": 707.2
+      }
+    },
+    "hdBathymetryUrl": "scenes/jiudianxia/reservoir-bathymetry-hd.glb",
+    "fieldGridUrl": "scenes/jiudianxia/field-grid.json"
   }
 }

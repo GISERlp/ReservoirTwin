@@ -282,9 +282,9 @@
     {
       "id": "switchyard",
       "nodeName": "Switchyard_GIS_Red",
-      "name": "330 kV GIS 开关站与出线构架",
+      "name": "330 kV 气体绝缘开关站与出线构架",
       "category": "变电设施",
-      "description": "厂区配套 330 kV GIS 开关站建筑、主变防火墙与钢结构出线构架。"
+      "description": "厂区配套 330 kV 室内封闭式气体绝缘开关站建筑（SF₆ 组合电器）、主变防火墙与钢结构出线构架。"
     },
     {
       "id": "downstream-bridge",
@@ -317,6 +317,108 @@
   ],
   "assetVersions": {
     "model": "32af9863",
-    "waterData": "744c2e49"
+    "waterData": "744c2e49",
+    "basinExtension": "d55a67c3",
+    "hdBathymetry": "7b8ea797",
+    "fieldGrid": "1ac49654"
+  },
+  "coordinateSystem": {
+    "crs": "EPSG:32648",
+    "verticalDatum": "EGM2008",
+    "originUtm": {
+      "easting": 249718.5,
+      "northing": 3973974.1,
+      "datum_z_egm2008_m": 1900
+    },
+    "originWgs84": {
+      "lon": 102.227636,
+      "lat": 35.878061
+    },
+    "downstreamAzimuthDeg": 50.59,
+    "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
+    "scaleMetersPerUnit": 1,
+    "demCorrelationR": 0.9934
+  },
+  "basinExtension": {
+    "modelUrl": "scenes/gongboxia/basin-extension.glb",
+    "basinCenterThree": [
+      -3147,
+      242037
+    ],
+    "basinSpanM": 647296,
+    "maxDistance": 893268,
+    "maxTargetRadius": 582566,
+    "safeEdgeM": 809120,
+    "rimConfig": {
+      "yDnMax": 2060,
+      "rrFillet": 560,
+      "rlFillet": 560,
+      "backedRightMaxBy": 680,
+      "backedLeftMaxBy": 0
+    },
+    "presets": {
+      "basin": {
+        "position": [
+          -99465,
+          466053,
+          -159286
+        ],
+        "focus": [
+          -3147,
+          705,
+          242037
+        ]
+      },
+      "fullReservoir": {
+        "position": [
+          -14527,
+          15085,
+          -9027
+        ],
+        "focus": [
+          -7040,
+          105,
+          8800
+        ]
+      },
+      "underwater": {
+        "position": [
+          -11516,
+          7679,
+          -525
+        ],
+        "focus": [
+          -7040,
+          47,
+          8800
+        ]
+      }
+    },
+    "bathymetryProvenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测峡谷（SRTM 2000）",
+      "primarySource": "SRTM 2000 (30 m 蓄水前实测黄河峡谷) + 6.20 亿m³ 核校（3D-LAKES 14861 交叉验核）",
+      "impoundmentYear": 2004,
+      "hylakId": 14861,
+      "hdResolutionM": 35,
+      "areaKm2": 20.43,
+      "volumeMm3": 616.2,
+      "maxDepthM": 105.5,
+      "minBedElevM": 1899.5,
+      "tributaryBranchCount": 1,
+      "diagnostics": {
+        "srtmToEgm2008BiasM": 1.19,
+        "rawDemVolMm3": 490,
+        "volScaleApplied": 1.2654,
+        "calibratedVolMm3": 616.2,
+        "crossCheck3dLakesL1": {
+          "hylakId": 14861,
+          "l1MaxAreaKm2": 20.2,
+          "preImpoundmentAreaKm2": 20.43
+        }
+      }
+    },
+    "hdBathymetryUrl": "scenes/gongboxia/reservoir-bathymetry-hd.glb",
+    "fieldGridUrl": "scenes/gongboxia/field-grid.json"
   }
 }

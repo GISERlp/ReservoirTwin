@@ -86,22 +86,42 @@ export function reflectiveWater(
 }
 
 /** Refresh the reflection on camera changes and after a gate moves, with no nested reflection passes. */
-export function configureReflections(planes: readonly Reflector[]) {
+export function configureReflections(
+  planes: readonly Reflector[],
+  options?: {
+    readonly extraHidden?: readonly (() => THREE.Object3D | undefined)[]
+    readonly onUpdated?: (plane: Reflector) => void
+    readonly shouldSkip?: () => boolean
+  },
+) {
   for (const plane of planes) {
     const original = plane.onBeforeRender.bind(plane)
     const world = new THREE.Matrix4()
     const projection = new THREE.Matrix4()
     let last = -Infinity
     plane.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
+      if (options?.shouldSkip?.()) return
       const now = performance.now()
       const changed = !world.equals(camera.matrixWorld) || !projection.equals(camera.projectionMatrix)
       if (!plane.forceUpdate && (!changed || now - last < 70)) return
       const visible = planes.map((other) => other.visible)
+      const hiddenExtras: { obj: THREE.Object3D; vis: boolean }[] = []
       for (const other of planes) if (other !== plane) other.visible = false
+      if (options?.extraHidden) {
+        for (const getter of options.extraHidden) {
+          const obj = getter()
+          if (obj) {
+            hiddenExtras.push({ obj, vis: obj.visible })
+            obj.visible = false
+          }
+        }
+      }
       try {
         original(renderer, scene, camera, geometry, material, group)
+        options?.onUpdated?.(plane)
       } finally {
         planes.forEach((other, i) => { other.visible = visible[i] })
+        for (const entry of hiddenExtras) entry.obj.visible = entry.vis
       }
       world.copy(camera.matrixWorld)
       projection.copy(camera.projectionMatrix)

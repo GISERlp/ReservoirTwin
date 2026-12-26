@@ -13,9 +13,9 @@
     "downstream_tailwater": 4.2
   },
   "elevationsEgm2008M": {
-    "dam_crest": 3330.5,
-    "display_pool_level": 3320,
-    "downstream_tailwater": 3220.2
+    "dam_crest": 3091.3,
+    "display_pool_level": 3086,
+    "downstream_tailwater": 2986.2
   },
   "terrainConfig": {
     "nodeNames": [
@@ -915,6 +915,103 @@
   ],
   "assetVersions": {
     "model": "2f1e4b21",
-    "waterData": "8a66bbfb"
+    "waterData": "8a66bbfb",
+    "basinExtension": "11e10ed5",
+    "hdBathymetry": "25b0eac7",
+    "fieldGrid": "6f73d40b"
+  },
+  "coordinateSystem": {
+    "crs": "EPSG:32647",
+    "verticalDatum": "EGM2008",
+    "originUtm": {
+      "easting": 703146.8,
+      "northing": 4152437.1,
+      "datum_z_egm2008_m": 2982
+    },
+    "originWgs84": {
+      "lon": 101.298032,
+      "lat": 37.496531
+    },
+    "downstreamAzimuthDeg": 116.8,
+    "blenderToThree": "three.x = blender.x; three.y = blender.z; three.z = -blender.y",
+    "scaleMetersPerUnit": 1,
+    "demCorrelationR": 0.7702
+  },
+  "basinExtension": {
+    "modelUrl": "scenes/shitouxia/basin-extension.glb",
+    "basinCenterThree": [
+      4148,
+      112069
+    ],
+    "basinSpanM": 232719,
+    "maxDistance": 321152,
+    "maxTargetRadius": 209447,
+    "safeEdgeM": 290898,
+    "rimConfig": {
+      "yDnMax": 2060,
+      "rrFillet": 560,
+      "rlFillet": 560,
+      "backedRightMaxBy": -80,
+      "backedLeftMaxBy": 0
+    },
+    "presets": {
+      "basin": {
+        "position": [
+          -30480,
+          167557,
+          -32216
+        ],
+        "focus": [
+          4148,
+          704,
+          112069
+        ]
+      },
+      "fullReservoir": {
+        "position": [
+          -6711,
+          8793,
+          -1298
+        ],
+        "focus": [
+          -2347,
+          104,
+          9093
+        ]
+      },
+      "underwater": {
+        "position": [
+          -4956,
+          4476,
+          3658
+        ],
+        "focus": [
+          -2347,
+          47,
+          9093
+        ]
+      }
+    },
+    "bathymetryProvenance": {
+      "tier": "tier1_pre_impoundment",
+      "methodLabel": "蓄水前 30 m 实测河谷（GLO-30）",
+      "primarySource": "Copernicus GLO-30 (2011–2014 蓄水前实测河谷) + 9.76 亿m³ 库容核校",
+      "impoundmentYear": 2014,
+      "hylakId": null,
+      "hdResolutionM": 35,
+      "areaKm2": 32.72,
+      "volumeMm3": 976,
+      "maxDepthM": 100.5,
+      "minBedElevM": 2985.5,
+      "tributaryBranchCount": 4,
+      "diagnostics": {
+        "srtmToEgm2008BiasM": 0,
+        "rawDemVolMm3": 871.2,
+        "volScaleApplied": 1.1202,
+        "calibratedVolMm3": 976
+      }
+    },
+    "hdBathymetryUrl": "scenes/shitouxia/reservoir-bathymetry-hd.glb",
+    "fieldGridUrl": "scenes/shitouxia/field-grid.json"
   }
 }
