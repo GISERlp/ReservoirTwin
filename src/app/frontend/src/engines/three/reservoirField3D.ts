@@ -364,6 +364,14 @@ export function createReservoirField3D(asset: ReservoirFieldGridAsset): Reservoi
       const d = gridToFp[cellIdx(i + 1, j)]
       if (a >= 0 && b >= 0 && c >= 0 && d >= 0) {
         fpIndices.push(a, c, b, a, d, c)
+      } else if (a >= 0 && b >= 0 && c >= 0) {
+        fpIndices.push(a, c, b)
+      } else if (a >= 0 && b >= 0 && d >= 0) {
+        fpIndices.push(a, d, b)
+      } else if (a >= 0 && c >= 0 && d >= 0) {
+        fpIndices.push(a, d, c)
+      } else if (b >= 0 && c >= 0 && d >= 0) {
+        fpIndices.push(b, d, c)
       }
     }
   }

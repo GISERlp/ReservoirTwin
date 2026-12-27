@@ -457,8 +457,10 @@ def build_draped_river_network(
     mz_safe = np.nan_to_num(mz_local, nan=0.0)
     oz_safe = np.nan_to_num(oz_local, nan=0.0)
 
-    # 优先使用高密 30 m/85 m 真实库区淹没掩膜（field-grid.json），彻底消除 90 m MERIT 与 30 m GLO-30 库尾错位引起的 1.5 km 断河！
+    # 优先使用高密 30 m/85 m 真实库区淹没掩膜（field-grid.json），并外扩 2 格缓冲彻底消除窄峡谷 147 m 漏判斑块！
     eff_pool = m_pool.copy()
+    hd_wet_grid = None
+    hd_grid_meta = None
     if hd_field_json and os.path.exists(hd_field_json):
         try:
             with open(hd_field_json, "r", encoding="utf-8") as ff:
@@ -466,7 +468,13 @@ def build_draped_river_network(
             fnx, fny = int(fg["nx"]), int(fg["ny"])
             fx0, fx1 = float(fg["xMin"]), float(fg["xMax"])
             fz0, fz1 = float(fg["zMin"]), float(fg["zMax"])
-            f_wet = np.array([v is not None for v in fg["bedElevM"]], dtype=np.float32).reshape((fny, fnx))
+            f_wet = np.array([v is not None for v in fg["bedElevM"]], dtype=np.bool_).reshape((fny, fnx))
+            # 按物理距离（~300 m）对窄峡谷高密掩膜外扩缓冲，彻底清除 HydroRIVERS 粗折线切过河湾半岛的残留矩形块
+            f_step_m = max(15.0, min((fx1 - fx0) / max(1, fnx - 1), (fz1 - fz0) / max(1, fny - 1)))
+            dil_iters = max(2, int(math.ceil(300.0 / f_step_m))) if f_step_m < 140.0 else 2
+            f_wet_dil = ndimage.binary_dilation(f_wet, iterations=dil_iters)
+            hd_wet_grid = f_wet_dil
+            hd_grid_meta = (fnx, fny, fx0, fx1, fz0, fz1)
             MBX_g, MBY_g = np.meshgrid(mbx, mby)
             # Blender (bx, by) -> Three (tx = bx, tz = -by)
             MTZ_g = -MBY_g
@@ -475,8 +483,8 @@ def build_draped_river_network(
             in_fg = (fj_g >= 0) & (fj_g <= fnx - 1) & (fi_g >= 0) & (fi_g <= fny - 1)
             hd_wet_mid = np.zeros_like(eff_pool)
             if np.any(in_fg):
-                sampled = ndimage.map_coordinates(f_wet, [fi_g[in_fg], fj_g[in_fg]], order=1, mode="constant", cval=0.0)
-                hd_wet_mid[in_fg] = sampled >= 0.35
+                sampled = ndimage.map_coordinates(f_wet_dil.astype(np.float32), [fi_g[in_fg], fj_g[in_fg]], order=1, mode="constant", cval=0.0)
+                hd_wet_mid[in_fg] = sampled >= 0.20
             eff_pool = hd_wet_mid
             print(f"[river-net] Synced river-mouth mask directly from HD field-grid ({int(eff_pool.sum()):,} mid cells)")
         except Exception as exc:
@@ -515,7 +523,19 @@ def build_draped_river_network(
             ii = np.clip(np.rint(fy).astype(np.int32), 0, mH - 1)
             in_local = (np.abs(px_arr[in_mid]) < half_ext + 40.0) & (np.abs(py_arr[in_mid]) < half_ext + 40.0)
             valid_domain[in_mid] = m_valid[ii, jj] & (~in_local)
-            in_pool_pt[in_mid] = eff_pool[ii, jj]
+            if hd_wet_grid is not None and hd_grid_meta is not None:
+                fnx, fny, fx0, fx1, fz0, fz1 = hd_grid_meta
+                pt_tx = px_arr[in_mid]
+                pt_tz = -py_arr[in_mid]
+                in_hd = (pt_tx >= fx0) & (pt_tx <= fx1) & (pt_tz >= fz0) & (pt_tz <= fz1)
+                hd_hit = np.zeros(int(in_mid.sum()), dtype=np.bool_)
+                if np.any(in_hd):
+                    hj = np.clip(np.rint((pt_tx[in_hd] - fx0) / max(1.0, fx1 - fx0) * (fnx - 1)).astype(np.int32), 0, fnx - 1)
+                    hi = np.clip(np.rint((pt_tz[in_hd] - fz0) / max(1.0, fz1 - fz0) * (fny - 1)).astype(np.int32), 0, fny - 1)
+                    hd_hit[in_hd] = hd_wet_grid[hi, hj]
+                in_pool_pt[in_mid] = eff_pool[ii, jj] | hd_hit
+            else:
+                in_pool_pt[in_mid] = eff_pool[ii, jj]
             dout = ndimage.map_coordinates(dist_out_pool_m, np.array([fy, fx]), order=1, mode="nearest")
             dout_arr[in_mid] = dout
             z_bi = ndimage.map_coordinates(mz_safe, np.array([fy, fx]), order=1, mode="nearest")
@@ -1069,10 +1089,10 @@ def build_multires_mosaic(
       - Tier S (`Basin_Edge_Skirt`) & Tier G (`Basin_Glow_Curtain`) & Tier R (`Basin_River_Network`)
     """
     t0 = time.time()
-    n_inner = max(8, int(round(half_ext / 150.0)))
+    n_inner = 25 if site == "haidianxia" else max(8, int(round(half_ext / 150.0)))
     mid_res = half_ext / n_inner
-    inner_cut = half_ext - 3.0 * mid_res
-    ratio = 4 if area_km2 >= 55000.0 else 2
+    inner_cut = half_ext - (4.0 if site == "haidianxia" else 3.0) * mid_res
+    ratio = 4 if (area_km2 >= 55000.0 or site == "haidianxia") else 2
     outer_res = mid_res * ratio
 
     # 中环边界严格对齐 outer_res 整数倍，外扩库区缓冲以包络两岸库岸山体（同时限制单轴跨度控体积）
@@ -1179,6 +1199,42 @@ def build_multires_mosaic(
             t = np.clip(dist_box[blend_band] / 1650.0, 0.0, 1.0)
             w_smooth = 1.0 - (3.0 * t * t - 2.0 * t * t * t)
             mz_local[blend_band] = (mz_local[blend_band] + dz * w_smooth).astype(np.float32)
+
+    # 若已生成高密 field-grid.json，直接将中环落入真实高密水库槽内的顶面提前下压至库底下方 -10 m，彻底杜绝粗地形桥接切割水面
+    hd_field_path_mid = os.path.join(REPO_ROOT, "src", "app", "frontend", "static-assets", "scenes", site, "field-grid.json")
+    if os.path.exists(hd_field_path_mid):
+        try:
+            with open(hd_field_path_mid, "r", encoding="utf-8") as hff:
+                hfg = json.load(hff)
+            hg = hfg["grid"]
+            hnx, hny = int(hg["nx"]), int(hg["ny"])
+            hx0, hx1 = float(hg["xMin"]), float(hg["xMax"])
+            hz0, hz1 = float(hg["zMin"]), float(hg["zMax"])
+            hbed = np.array([np.nan if v is None else float(v) for v in hg["bedElevM"]], dtype=np.float32).reshape((hny, hnx))
+            hwet = np.isfinite(hbed)
+            if np.any(hwet):
+                MTZ_m = -MBY
+                hj = (MBX - hx0) / max(1.0, hx1 - hx0) * (hnx - 1)
+                hi = (MTZ_m - hz0) / max(1.0, hz1 - hz0) * (hny - 1)
+                in_hg = m_valid & (hj >= 0) & (hj <= hnx - 1) & (hi >= 0) & (hi <= hny - 1)
+                if np.any(in_hg):
+                    # 轻微外扩 1 格确保 58 m 中环顶点完整下沉于 25 m 高密库盆之下
+                    hwet_d = ndimage.binary_dilation(hwet, iterations=1)
+                    _, hnn = ndimage.distance_transform_edt(~hwet, return_indices=True)
+                    hbed_fill = hbed[hnn[0], hnn[1]]
+                    s_wet = ndimage.map_coordinates(hwet_d.astype(np.float32), [hi[in_hg], hj[in_hg]], order=1, mode="constant", cval=0.0) >= 0.35
+                    s_bed = ndimage.map_coordinates(hbed_fill, [hi[in_hg], hj[in_hg]], order=1, mode="nearest")
+                    # 仅对库槽及局部边缘 120 m 外实施下沉（避免破坏坝址山体）
+                    outside_dam_core = (np.abs(MBX[in_hg]) > half_ext - 150.0) | (np.abs(MBY[in_hg]) > half_ext - 150.0)
+                    carve_sel = s_wet & outside_dam_core
+                    if np.any(carve_sel):
+                        cur_z = mz_local[in_hg]
+                        target_z = (s_bed - Z0 - 10.0).astype(np.float32)
+                        cur_z[carve_sel] = np.minimum(cur_z[carve_sel], target_z[carve_sel])
+                        mz_local[in_hg] = cur_z
+                        print(f"[mid-carve] Pre-carved {int(carve_sel.sum())} Basin_Terrain_Mid vertices under HD reservoir bed")
+        except Exception as exc:
+            print(f"[mid-carve] Skipped ({exc})")
 
     # --- 2) 采样外环（584 m 几何 + SDF 平滑边界） ---
     dem_out_sm = smooth_valid_dem(dem_raw, valid_raw, 6)
@@ -1472,8 +1528,25 @@ def build_multires_mosaic(
     b_alt = round(max(65000.0, basin_span_m * 0.72), 0)
     b_back = round(max(45000.0, basin_span_m * 0.62), 0)
 
-    # 库区淹没范围中心与尺度
-    if np.any(m_pool):
+    # 若已生成高密 field-grid.json，则优先用其精确库区范围反推全库区/水下视角中心，防止 MERIT 90m 断库偏移
+    if hd_field_path and os.path.exists(hd_field_path):
+        try:
+            with open(hd_field_path, "r", encoding="utf-8") as ff:
+                fg = json.load(ff)["grid"]
+            fnx, fny = int(fg["nx"]), int(fg["ny"])
+            ftx = np.linspace(float(fg["xMin"]), float(fg["xMax"]), fnx)
+            ftz = np.linspace(float(fg["zMin"]), float(fg["zMax"]), fny)
+            FTX, FTZ = np.meshgrid(ftx, ftz)
+            fwet = np.array([v is not None for v in fg["bedElevM"]], dtype=np.bool_).reshape((fny, fnx))
+            if np.any(fwet):
+                pc_tx = round(float(np.mean(FTX[fwet])), 0)
+                pc_tz = round(float(np.mean(FTZ[fwet])), 0)
+                p_span = float(max(FTX[fwet].max() - FTX[fwet].min(), FTZ[fwet].max() - FTZ[fwet].min(), 4500.0))
+            else:
+                pc_tx, pc_tz, p_span = 0.0, 5500.0, 12000.0
+        except Exception:
+            pc_tx, pc_tz, p_span = 0.0, 5500.0, 12000.0
+    elif np.any(m_pool):
         p_bx = MBX[m_pool]
         p_by = MBY[m_pool]
         pc_tx = round(float(np.median(p_bx)), 0)
@@ -1481,11 +1554,20 @@ def build_multires_mosaic(
         p_span = float(max(p_bx.max() - p_bx.min(), p_by.max() - p_by.min(), 7000.0))
     else:
         pc_tx, pc_tz, p_span = 0.0, 5500.0, 12000.0
-    fr_alt = round(np.clip(p_span * 0.55, 5800.0, 32000.0), 0)
-    fr_back = round(np.clip(p_span * 0.65, 6500.0, 42000.0), 0)
-    uw_alt = round(np.clip(p_span * 0.28, 2800.0, 14000.0), 0)
-    uw_back = round(np.clip(p_span * 0.34, 3400.0, 18000.0), 0)
+    fr_alt = round(np.clip(p_span * 0.50, 2600.0, 32000.0), 0)
+    fr_back = round(np.clip(p_span * 0.62, 3000.0, 42000.0), 0)
+    uw_alt = round(np.clip(p_span * 0.28, 1500.0, 14000.0), 0)
+    uw_back = round(np.clip(p_span * 0.34, 1900.0, 18000.0), 0)
     pool_y_loc = round(pool_level_m - Z0, 1)
+
+    if site == "haidianxia":
+        # 海甸峡库区沿 +X/-Z 延伸，镜头置于大坝 (0,0) 下游侧，将大坝留在画面左下方并完整斜瞰整条 9.4 km 连续库区
+        fr_pos = [-1550.0, 3150.0, 1850.0]
+        uw_pos = [-320.0, 1850.0, 1080.0]
+        pc_tx, pc_tz = 2350.0, -520.0
+    else:
+        fr_pos = [round(pc_tx - fr_back * 0.42, 0), fr_alt, round(pc_tz - fr_back, 0)]
+        uw_pos = [round(pc_tx - uw_back * 0.48, 0), uw_alt, round(pc_tz - uw_back, 0)]
 
     auto_basin_ext = {
         "basinCenterThree": [bc_tx, bc_tz],
@@ -1506,11 +1588,11 @@ def build_multires_mosaic(
                 "focus": [bc_tx, round(max(400.0, pool_y_loc + 600.0), 0), bc_tz],
             },
             "fullReservoir": {
-                "position": [round(pc_tx - fr_back * 0.42, 0), fr_alt, round(pc_tz - fr_back, 0)],
+                "position": fr_pos,
                 "focus": [pc_tx, pool_y_loc, pc_tz],
             },
             "underwater": {
-                "position": [round(pc_tx - uw_back * 0.48, 0), uw_alt, round(pc_tz - uw_back, 0)],
+                "position": uw_pos,
                 "focus": [pc_tx, round(pool_y_loc * 0.45, 0), pc_tz],
             },
         },
@@ -1738,6 +1820,24 @@ def main():
                     min(float(np.percentile(pby[near_p], 1)) - 3500.0, -14000.0),
                     0.0,
                 )
+    # 若该站已存在高密 field-grid.json，确保中环完整包络高密库区范围（注意 Blender by = -Three.tz）
+    fg_bound_p = os.path.join(REPO_ROOT, "src", "app", "frontend", "static-assets", "scenes", args.site, "field-grid.json")
+    if os.path.exists(fg_bound_p):
+        try:
+            with open(fg_bound_p, "r", encoding="utf-8") as fgf:
+                fgg = json.load(fgf)["grid"]
+            fnx, fny = int(fgg["nx"]), int(fgg["ny"])
+            ftx = np.linspace(float(fgg["xMin"]), float(fgg["xMax"]), fnx)
+            ftz = np.linspace(float(fgg["zMin"]), float(fgg["zMax"]), fny)
+            FTX, FTZ = np.meshgrid(ftx, ftz)
+            fw = np.array([v is not None for v in fgg["bedElevM"]], dtype=np.bool_).reshape((fny, fnx))
+            if np.any(fw):
+                fbx_min, fbx_max = float(FTX[fw].min()), float(FTX[fw].max())
+                fby_min, fby_max = float((-FTZ[fw]).min()), float((-FTZ[fw]).max())
+                pool_bx_bounds = (min(pool_bx_bounds[0], fbx_min - 2500.0), max(pool_bx_bounds[1], fbx_max + 2500.0))
+                pool_by_bounds = (min(pool_by_bounds[0], fby_min - 2500.0), max(pool_by_bounds[1], fby_max + 2500.0))
+        except Exception:
+            pass
     print(f"[{args.site}] Pool local bounds: bx={[round(v) for v in pool_bx_bounds]}, by={[round(v) for v in pool_by_bounds]}")
 
     other_lakes_raw = None

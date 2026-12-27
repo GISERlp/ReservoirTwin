@@ -61,7 +61,7 @@
       "name": "海甸峡水电站",
       "bundleLayout": "self-contained",
       "version": 2,
-      "contentVersion": "1e9b5121",
+      "contentVersion": "60f6d75a",
       "dracoCompressed": true,
       "metaUrl": "scenes/haidianxia/scene.meta.json",
       "modelUrl": "scenes/haidianxia/model.glb",
@@ -75,8 +75,8 @@
           "sha256": "1970b0b0b7d6c2196d97d2b5d87290389476a29ffa066b493333dfa2adc0cb6f"
         },
         "scenes/haidianxia/scene.meta.json": {
-          "bytes": 15072,
-          "sha256": "27afd71ae76809babc40fc92bcdb3c81f0900c39c8b7d7ba94c5d465f30503fd"
+          "bytes": 15078,
+          "sha256": "ddf964a58b71055521dd924a341d2fc11d89ebb48ccf888a6f3ed990b0476dfc"
         },
         "scenes/haidianxia/water-data.png": {
           "bytes": 28525,
@@ -91,16 +91,16 @@
           "sha256": "6635e209d753786fcf958a59f4a44ea616bc08e1f42c4ed98e67e3380a075294"
         },
         "scenes/haidianxia/basin-extension.glb": {
-          "bytes": 3269456,
-          "sha256": "025a690e5a1e8a86ceca316eeeb681ac100c3b70043ddfb16dfe10b8fd6a029f"
+          "bytes": 4438408,
+          "sha256": "16530784a8a47b7829421f76fe5b91a20b2b28cd70bfc59519fb852f35772c10"
         },
         "scenes/haidianxia/reservoir-bathymetry-hd.glb": {
-          "bytes": 120976,
-          "sha256": "8a35150b994fb347647b06e212c03d8d81a82b72c42caedcfe0c7b9eeff96046"
+          "bytes": 136192,
+          "sha256": "db68289e3fed13bf7eae78264982d596088dc3852c47bed38f0bbd22c5d2ee60"
         },
         "scenes/haidianxia/field-grid.json": {
-          "bytes": 223638,
-          "sha256": "57a4d724d6165c5540d11617b3f302bddc1c039e112987f416186010bb0d2611"
+          "bytes": 606846,
+          "sha256": "b52979e39fb1c936dd514ee04e314996e6d1b77e3270fdc0eb4ce7bd40be1105"
         }
       }
     },

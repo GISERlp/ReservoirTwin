@@ -5099,6 +5099,8 @@ export function mountRealDemScene(
   let basinExtensionRoot: THREE.Group | undefined
   let hdBathymetryRoot: THREE.Group | undefined
   let basinMidMesh: THREE.Mesh | undefined
+  let basinRiverMesh: THREE.Mesh | undefined
+  let basinRiverTrimmedForHd = false
   let watershedController: WatershedChain3DController | undefined
   let pendingWatershedState: WatershedChainLiveValues = { visible: false }
   const basinDrapeTargets: THREE.Object3D[] = []
@@ -5310,9 +5312,8 @@ export function mountRealDemScene(
       return bestBed
     }
 
-    // 1) 打通蓄水后 DEM 局部场景坝前“平水面假底”（例如龙羊峡 FABDEM y≈123 m 平底）：
-    //    在严格保护大坝与干岸山体的前提下，将局部 10 m 网格水下平底直接重塑为真实 132 m 深古黄河峡谷直抵拱坝踵部！
-    if (!localForebaySculptedForHd && localPrimaryTerrainMesh && !isNarrowCanyonGrid) {
+    // 1) 打通蓄水后 DEM 局部场景坝前“平水面假底”及窄峡谷外缘 30 m DEM 悬崖叠掩假坎：
+    if (!localForebaySculptedForHd && localPrimaryTerrainMesh) {
       const lPos = localPrimaryTerrainMesh.geometry.getAttribute('position')
       if (lPos instanceof THREE.BufferAttribute) {
         localPrimaryTerrainMesh.updateWorldMatrix(true, false)
@@ -5322,19 +5323,39 @@ export function mountRealDemScene(
         let localMod = false
         for (let v = 0; v < lPos.count; v++) {
           lp.fromBufferAttribute(lPos, v).applyMatrix4(lMatW)
-          if (lp.z < 76.0 || lp.y >= poolLocalY - 1.5) continue
-          const bedElev = sampleBedWeighted(lp.x, lp.z)
-          if (bedElev === null) continue
-          const targetY = bedElev - datumZ
-          if (targetY >= lp.y - 0.5) continue
-          const shoreT = THREE.MathUtils.smoothstep(poolLocalY - lp.y, 1.5, 11.0)
-          const damT = THREE.MathUtils.smoothstep(lp.z, 76.0, 145.0)
-          const blend = shoreT * damT
-          if (blend > 0.01) {
-            lp.y = THREE.MathUtils.lerp(lp.y, targetY, blend)
-            lp.applyMatrix4(lMatInv)
-            lPos.setXYZ(v, lp.x, lp.y, lp.z)
-            localMod = true
+          if (!isNarrowCanyonGrid) {
+            if (lp.z < 76.0 || lp.y >= poolLocalY - 1.5) continue
+            const bedElev = sampleBedWeighted(lp.x, lp.z)
+            if (bedElev === null) continue
+            const targetY = bedElev - datumZ
+            if (targetY >= lp.y - 0.5) continue
+            const shoreT = THREE.MathUtils.smoothstep(poolLocalY - lp.y, 1.5, 11.0)
+            const damT = THREE.MathUtils.smoothstep(lp.z, 76.0, 145.0)
+            const blend = shoreT * damT
+            if (blend > 0.01) {
+              lp.y = THREE.MathUtils.lerp(lp.y, targetY, blend)
+              lp.applyMatrix4(lMatInv)
+              lPos.setXYZ(v, lp.x, lp.y, lp.z)
+              localMod = true
+            }
+          } else {
+            // 窄峡谷站点仅在距坝 > domainHalfExtentM - 180 m 的最外圈峡喉处（绝不触碰大坝与电站厂房）
+            // 切平 30 m DEM 雷达叠掩形成的 2–8 m 低矮假坎，让局部库区与外延水体零缝隙贯通
+            const edgeDist = Math.max(Math.abs(lp.x), Math.abs(lp.z))
+            if (edgeDist < domainHalfExtentM - 180.0 || lp.y > poolLocalY + 12.0) continue
+            const bedElev = sampleBedWeighted(lp.x, lp.z)
+            if (bedElev === null) continue
+            const targetY = Math.min(bedElev - datumZ, poolLocalY - 2.5)
+            if (targetY >= lp.y - 0.4) continue
+            const rimT = THREE.MathUtils.smoothstep(edgeDist, domainHalfExtentM - 180.0, domainHalfExtentM - 95.0)
+            const heightT = 1.0 - THREE.MathUtils.smoothstep(lp.y, poolLocalY + 5.5, poolLocalY + 12.0)
+            const blend = rimT * heightT
+            if (blend > 0.01) {
+              lp.y = THREE.MathUtils.lerp(lp.y, targetY, blend)
+              lp.applyMatrix4(lMatInv)
+              lPos.setXYZ(v, lp.x, lp.y, lp.z)
+              localMod = true
+            }
           }
         }
         if (localMod) {
@@ -5346,104 +5367,192 @@ export function mountRealDemScene(
       localForebaySculptedForHd = true
     }
 
-    if (basinMidCarvedForHd || !basinMidMesh || !hdBathymetryRoot) return
-    const posAttr = basinMidMesh.geometry.getAttribute('position')
-    if (!(posAttr instanceof THREE.BufferAttribute)) return
+    if (!basinMidCarvedForHd && basinMidMesh && hdBathymetryRoot) {
+      const posAttr = basinMidMesh.geometry.getAttribute('position')
+      if (posAttr instanceof THREE.BufferAttribute) {
+        basinMidMesh.updateWorldMatrix(true, false)
+        const matW = basinMidMesh.matrixWorld
+        const matInv = matW.clone().invert()
+        const pt = new THREE.Vector3()
+        let modified = false
 
-    basinMidMesh.updateWorldMatrix(true, false)
-    const matW = basinMidMesh.matrixWorld
-    const matInv = matW.clone().invert()
-    const pt = new THREE.Vector3()
-    let modified = false
-
-    const sinkVertex = (vIdx: number, targetWorldY: number) => {
-      pt.fromBufferAttribute(posAttr, vIdx).applyMatrix4(matW)
-      if (pt.y > targetWorldY) {
-        pt.y = targetWorldY
-        pt.applyMatrix4(matInv)
-        posAttr.setXYZ(vIdx, pt.x, pt.y, pt.z)
-        modified = true
-      }
-    }
-
-    for (let v = 0; v < posAttr.count; v++) {
-      pt.fromBufferAttribute(posAttr, v).applyMatrix4(matW)
-      if (!isNarrowCanyonGrid && pt.y > poolLocalY - 1.8) continue
-      if (pt.x < xMin || pt.x > xMax || pt.z < zMin || pt.z > zMax) continue
-      const fj = (pt.x - xMin) / dx
-      const fi = (pt.z - zMin) / dz
-      if (isNarrowCanyonGrid) {
-        const j0 = Math.round(fj)
-        const i0 = Math.round(fi)
-        if (i0 < 0 || i0 >= ny || j0 < 0 || j0 >= nx) continue
-        const bedElev = bedElevM[i0 * nx + j0]
-        if (bedElev === null || asset.normalPoolLevelM - bedElev < 2.5) continue
-        sinkVertex(v, bedElev - datumZ - 14.0)
-      } else {
-        const j0 = Math.floor(fj)
-        const i0 = Math.floor(fi)
-        if (i0 < 0 || i0 >= ny - 1 || j0 < 0 || j0 >= nx - 1) continue
-        // Strictly interior wet vertices only on wide basins so dry Sentinel-2 shoreline slopes stay 100% intact
-        const b00 = bedElevM[i0 * nx + j0]
-        const b01 = bedElevM[i0 * nx + j0 + 1]
-        const b10 = bedElevM[(i0 + 1) * nx + j0]
-        const b11 = bedElevM[(i0 + 1) * nx + j0 + 1]
-        if (b00 === null || b01 === null || b10 === null || b11 === null) continue
-        const u = fj - j0
-        const w = fi - i0
-        const interpBed = (b00 * (1 - u) + b01 * u) * (1 - w) + (b10 * (1 - u) + b11 * u) * w
-        sinkVertex(v, interpBed - datumZ - 14.0)
-      }
-    }
-
-    // 2) 窄峡谷站点（玛尔挡）：消除 145 m 粗中环三角形横跨 120 m 窄河湾形成的绿色桥接穿模
-    if (isNarrowCanyonGrid && basinMidMesh.geometry.index) {
-      const idxArr = basinMidMesh.geometry.index.array
-      const pa = new THREE.Vector3()
-      const pb = new THREE.Vector3()
-      const pc = new THREE.Vector3()
-      for (let t = 0; t < idxArr.length; t += 3) {
-        const ia = idxArr[t]
-        const ib = idxArr[t + 1]
-        const ic = idxArr[t + 2]
-        pa.fromBufferAttribute(posAttr, ia).applyMatrix4(matW)
-        pb.fromBufferAttribute(posAttr, ib).applyMatrix4(matW)
-        pc.fromBufferAttribute(posAttr, ic).applyMatrix4(matW)
-        if (Math.min(pa.y, pb.y, pc.y) > poolLocalY + 30.0) continue
-        const cx = (pa.x + pb.x + pc.x) / 3
-        const cz = (pa.z + pb.z + pc.z) / 3
-        const samples: [number, number][] = [
-          [cx, cz],
-          [(pa.x + pb.x) * 0.5, (pa.z + pb.z) * 0.5],
-          [(pb.x + pc.x) * 0.5, (pb.z + pc.z) * 0.5],
-          [(pc.x + pa.x) * 0.5, (pc.z + pa.z) * 0.5],
-        ]
-        let hitBed: number | null = null
-        for (const [sx, sz] of samples) {
-          if (sx < xMin || sx > xMax || sz < zMin || sz > zMax) continue
-          const sj = Math.round((sx - xMin) / dx)
-          const si = Math.round((sz - zMin) / dz)
-          if (si < 0 || si >= ny || sj < 0 || sj >= nx) continue
-          const sb = bedElevM[si * nx + sj]
-          if (sb !== null && asset.normalPoolLevelM - sb >= 5.5) {
-            hitBed = hitBed === null ? sb : Math.min(hitBed, sb)
+        const sinkVertex = (vIdx: number, targetWorldY: number) => {
+          pt.fromBufferAttribute(posAttr, vIdx).applyMatrix4(matW)
+          if (pt.y > targetWorldY) {
+            pt.y = targetWorldY
+            pt.applyMatrix4(matInv)
+            posAttr.setXYZ(vIdx, pt.x, pt.y, pt.z)
+            modified = true
           }
         }
-        if (hitBed !== null) {
-          const targetY = hitBed - datumZ - 14.0
-          // Keep genuinely high dry slopes (> poolY + 12 m) standing upright so they frame & clip the water naturally
-          if (pa.y < poolLocalY + 12.0) sinkVertex(ia, targetY)
-          if (pb.y < poolLocalY + 12.0) sinkVertex(ib, targetY)
-          if (pc.y < poolLocalY + 12.0) sinkVertex(ic, targetY)
+
+        for (let v = 0; v < posAttr.count; v++) {
+          pt.fromBufferAttribute(posAttr, v).applyMatrix4(matW)
+          if (!isNarrowCanyonGrid && pt.y > poolLocalY - 1.8) continue
+          if (pt.x < xMin || pt.x > xMax || pt.z < zMin || pt.z > zMax) continue
+          const fj = (pt.x - xMin) / dx
+          const fi = (pt.z - zMin) / dz
+          if (isNarrowCanyonGrid) {
+            const j0 = Math.round(fj)
+            const i0 = Math.round(fi)
+            if (i0 < 0 || i0 >= ny || j0 < 0 || j0 >= nx) continue
+            const bedElev = bedElevM[i0 * nx + j0]
+            if (bedElev === null || asset.normalPoolLevelM - bedElev < 0.35) continue
+            sinkVertex(v, bedElev - datumZ - 14.0)
+          } else {
+            const j0 = Math.floor(fj)
+            const i0 = Math.floor(fi)
+            if (i0 < 0 || i0 >= ny - 1 || j0 < 0 || j0 >= nx - 1) continue
+            // Strictly interior wet vertices only on wide basins so dry Sentinel-2 shoreline slopes stay 100% intact
+            const b00 = bedElevM[i0 * nx + j0]
+            const b01 = bedElevM[i0 * nx + j0 + 1]
+            const b10 = bedElevM[(i0 + 1) * nx + j0]
+            const b11 = bedElevM[(i0 + 1) * nx + j0 + 1]
+            if (b00 === null || b01 === null || b10 === null || b11 === null) continue
+            const u = fj - j0
+            const w = fi - i0
+            const interpBed = (b00 * (1 - u) + b01 * u) * (1 - w) + (b10 * (1 - u) + b11 * u) * w
+            sinkVertex(v, interpBed - datumZ - 14.0)
+          }
+        }
+
+        // 2) 窄峡谷站点：消除 145 m 粗中环三角形横跨 120 m 窄河湾形成的桥接穿模
+        if (isNarrowCanyonGrid && basinMidMesh.geometry.index) {
+          const idxArr = basinMidMesh.geometry.index.array
+          const pa = new THREE.Vector3()
+          const pb = new THREE.Vector3()
+          const pc = new THREE.Vector3()
+          for (let t = 0; t < idxArr.length; t += 3) {
+            const ia = idxArr[t]
+            const ib = idxArr[t + 1]
+            const ic = idxArr[t + 2]
+            pa.fromBufferAttribute(posAttr, ia).applyMatrix4(matW)
+            pb.fromBufferAttribute(posAttr, ib).applyMatrix4(matW)
+            pc.fromBufferAttribute(posAttr, ic).applyMatrix4(matW)
+            if (Math.min(pa.y, pb.y, pc.y) > poolLocalY + 42.0) continue
+            const cx = (pa.x + pb.x + pc.x) / 3
+            const cz = (pa.z + pb.z + pc.z) / 3
+            const samples: [number, number][] = [
+              [cx, cz],
+              [(pa.x + pb.x) * 0.5, (pa.z + pb.z) * 0.5],
+              [(pb.x + pc.x) * 0.5, (pb.z + pc.z) * 0.5],
+              [(pc.x + pa.x) * 0.5, (pc.z + pa.z) * 0.5],
+              [pa.x * 0.67 + pb.x * 0.33, pa.z * 0.67 + pb.z * 0.33],
+              [pa.x * 0.33 + pb.x * 0.67, pa.z * 0.33 + pb.z * 0.67],
+              [pb.x * 0.67 + pc.x * 0.33, pb.z * 0.67 + pc.z * 0.33],
+              [pb.x * 0.33 + pc.x * 0.67, pb.z * 0.33 + pc.z * 0.67],
+              [pc.x * 0.67 + pa.x * 0.33, pc.z * 0.67 + pa.z * 0.33],
+              [pc.x * 0.33 + pa.x * 0.67, pc.z * 0.33 + pa.z * 0.67],
+            ]
+            let hitBed: number | null = null
+            for (const [sx, sz] of samples) {
+              if (sx < xMin || sx > xMax || sz < zMin || sz > zMax) continue
+              const sj = Math.round((sx - xMin) / dx)
+              const si = Math.round((sz - zMin) / dz)
+              if (si < 0 || si >= ny || sj < 0 || sj >= nx) continue
+              const sb = bedElevM[si * nx + sj]
+              if (sb !== null && asset.normalPoolLevelM - sb >= 0.35) {
+                hitBed = hitBed === null ? sb : Math.min(hitBed, sb)
+              }
+            }
+            if (hitBed !== null) {
+              const targetY = hitBed - datumZ - 14.0
+              if (pa.y < poolLocalY + 28.0) sinkVertex(ia, targetY)
+              if (pb.y < poolLocalY + 28.0) sinkVertex(ib, targetY)
+              if (pc.y < poolLocalY + 28.0) sinkVertex(ic, targetY)
+            }
+          }
+        }
+
+        if (modified) {
+          posAttr.needsUpdate = true
+          basinMidMesh.geometry.computeBoundingSphere()
         }
       }
+      basinMidCarvedForHd = true
     }
 
-    if (modified) {
-      posAttr.needsUpdate = true
-      basinMidMesh.geometry.computeBoundingSphere()
+    // 3) 精准剔除穿入高密水库库区内部的粗尺度 HydroRIVERS 河网带（彻底消除拉西瓦等窄峡谷库内的浅青色矩形斑块）
+    if (!basinRiverTrimmedForHd && basinRiverMesh) {
+      const rPos = basinRiverMesh.geometry.getAttribute('position')
+      if (rPos instanceof THREE.BufferAttribute) {
+        basinRiverMesh.updateWorldMatrix(true, false)
+        const rMatW = basinRiverMesh.matrixWorld
+        const wetMask = new Uint8Array(nx * ny)
+        for (let k = 0; k < nx * ny; k++) {
+          if (bedElevM[k] !== null) wetMask[k] = 1
+        }
+        const haloCells = isNarrowCanyonGrid
+          ? Math.max(3, Math.ceil(320 / Math.max(10, Math.min(dx, dz))))
+          : 1
+        const wetHalo = new Uint8Array(wetMask)
+        for (let pass = 0; pass < haloCells; pass++) {
+          const prev = new Uint8Array(wetHalo)
+          for (let i = 0; i < ny; i++) {
+            for (let j = 0; j < nx; j++) {
+              if (prev[i * nx + j]) continue
+              if (
+                (i > 0 && prev[(i - 1) * nx + j]) ||
+                (i < ny - 1 && prev[(i + 1) * nx + j]) ||
+                (j > 0 && prev[i * nx + j - 1]) ||
+                (j < nx - 1 && prev[i * nx + j + 1])
+              ) {
+                wetHalo[i * nx + j] = 1
+              }
+            }
+          }
+        }
+        const isInHdPool = (wx: number, wz: number, useHalo: boolean): boolean => {
+          if (wx < xMin - dx * haloCells || wx > xMax + dx * haloCells || wz < zMin - dz * haloCells || wz > zMax + dz * haloCells) {
+            return false
+          }
+          const jj = Math.max(0, Math.min(nx - 1, Math.round((wx - xMin) / dx)))
+          const ii = Math.max(0, Math.min(ny - 1, Math.round((wz - zMin) / dz)))
+          return (useHalo ? wetHalo : wetMask)[ii * nx + jj] === 1
+        }
+        const edgeHitsPool = (ax: number, az: number, bx: number, bz: number): boolean => {
+          for (let s = 1; s <= 4; s++) {
+            const f = s / 5
+            if (isInHdPool(ax + (bx - ax) * f, az + (bz - az) * f, true)) return true
+          }
+          return false
+        }
+
+        const rIdx = basinRiverMesh.geometry.index
+        if (rIdx) {
+          const src = rIdx.array
+          const kept: number[] = []
+          const va = new THREE.Vector3()
+          const vb = new THREE.Vector3()
+          const vc = new THREE.Vector3()
+          for (let t = 0; t < src.length; t += 3) {
+            const ia = src[t]
+            const ib = src[t + 1]
+            const ic = src[t + 2]
+            va.fromBufferAttribute(rPos, ia).applyMatrix4(rMatW)
+            vb.fromBufferAttribute(rPos, ib).applyMatrix4(rMatW)
+            vc.fromBufferAttribute(rPos, ic).applyMatrix4(rMatW)
+            const cx = (va.x + vb.x + vc.x) / 3
+            const cz = (va.z + vb.z + vc.z) / 3
+            // 只要三角形任意顶点、质心或任一条边 5 等分采样点落入库区及窄峡缓冲，即彻底裁除，绝不残留浮空蓝斑
+            const hit =
+              isInHdPool(va.x, va.z, true) ||
+              isInHdPool(vb.x, vb.z, true) ||
+              isInHdPool(vc.x, vc.z, true) ||
+              isInHdPool(cx, cz, true) ||
+              edgeHitsPool(va.x, va.z, vb.x, vb.z) ||
+              edgeHitsPool(vb.x, vb.z, vc.x, vc.z) ||
+              edgeHitsPool(vc.x, vc.z, va.x, va.z)
+            if (!hit) kept.push(ia, ib, ic)
+          }
+          if (kept.length !== src.length) {
+            basinRiverMesh.geometry.setIndex(kept)
+            basinRiverMesh.geometry.computeBoundingSphere()
+          }
+        }
+      }
+      basinRiverTrimmedForHd = true
     }
-    basinMidCarvedForHd = true
   }
 
   const origSunColor = sun.color.clone()
@@ -6228,6 +6337,7 @@ export function mountRealDemScene(
               if (Array.isArray(oldMat)) oldMat.forEach((m) => m.dispose())
               else oldMat.dispose()
               obj.renderOrder = 4
+              basinRiverMesh = obj
               fieldHiddenBasinOverlays.push(obj)
               downstreamWaterMeshes.push(obj)
             } else if (obj.name === 'Basin_Edge_Skirt') {

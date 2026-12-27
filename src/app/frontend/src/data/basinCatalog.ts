@@ -200,7 +200,6 @@ export function getRealReservoirMonitoringChannels(facility: BasinFacility): rea
       unit: 'm',
       status: 'offline',
       statusLabel: '未连接',
-      partId: 'intake-tower',
     },
     {
       id: `${facility.id}-ch-inflow`,
@@ -210,7 +209,6 @@ export function getRealReservoirMonitoringChannels(facility: BasinFacility): rea
       unit: 'm³/s',
       status: 'offline',
       statusLabel: '未连接',
-      partId: 'intake-tower',
     },
     {
       id: `${facility.id}-ch-outflow`,
@@ -230,7 +228,6 @@ export function getRealReservoirMonitoringChannels(facility: BasinFacility): rea
       unit: 'mm',
       status: 'offline',
       statusLabel: '未连接',
-      partId: 'dam-crest',
     },
   ]
 }

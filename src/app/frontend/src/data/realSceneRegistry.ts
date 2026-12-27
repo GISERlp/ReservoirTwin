@@ -262,10 +262,10 @@ export const REAL_SCENE_REGISTRY: Readonly<Record<string, RealSceneSiteDescripto
       },
     ],
     monitoringChannels: [
-      { id: 'jiudianxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接', partId: 'dam-crest' },
-      { id: 'jiudianxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'intake-yintao' },
-      { id: 'jiudianxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'spillway-tunnels' },
-      { id: 'jiudianxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接', partId: 'dam-crest' },
+      { id: 'jiudianxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接' },
+      { id: 'jiudianxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'jiudianxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'river-gauge' },
+      { id: 'jiudianxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接' },
     ],
   },
   haidianxia: {
@@ -344,10 +344,10 @@ export const REAL_SCENE_REGISTRY: Readonly<Record<string, RealSceneSiteDescripto
       },
     ],
     monitoringChannels: [
-      { id: 'haidianxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接', partId: 'dam-crest' },
-      { id: 'haidianxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'diversion-intake' },
-      { id: 'haidianxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'sluice-spillway' },
-      { id: 'haidianxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接', partId: 'gravity-dam' },
+      { id: 'haidianxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接' },
+      { id: 'haidianxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'haidianxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'haidianxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接' },
     ],
   },
   longyangxia: {
@@ -379,10 +379,10 @@ export const REAL_SCENE_REGISTRY: Readonly<Record<string, RealSceneSiteDescripto
       { id: 'lyx-cam-powerhouse', name: '1,280 MW 厂房与吊桥 #04', group: 'powerhouse', groupLabel: '发电厂房', status: 'offline', statusLabel: '未接入', resolutionLabel: '待接入', cameraView: 'river', partId: 'powerhouse', note: '坝后 8 孔尾水出口及下游 S 型峡谷吊桥' },
     ],
     monitoringChannels: [
-      { id: 'longyangxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接', partId: 'dam-crest' },
-      { id: 'longyangxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'dam-arch' },
-      { id: 'longyangxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'right-spillway' },
-      { id: 'longyangxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接', partId: 'dam-arch' },
+      { id: 'longyangxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接' },
+      { id: 'longyangxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'longyangxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'longyangxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接' },
     ],
   },
   laxiwa: {
@@ -413,10 +413,10 @@ export const REAL_SCENE_REGISTRY: Readonly<Record<string, RealSceneSiteDescripto
       { id: 'lxw-cam-reservoir', name: '坝前库区与进水口 #04', group: 'intake', groupLabel: '坝前库区', status: 'offline', statusLabel: '未接入', resolutionLabel: '待接入', cameraView: 'reservoir', partId: 'dam-cranes', note: '2452 m 上游峡谷库面及右岸地下厂房进水口' },
     ],
     monitoringChannels: [
-      { id: 'laxiwa-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接', partId: 'dam-arch' },
-      { id: 'laxiwa-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'dam-crest' },
-      { id: 'laxiwa-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'spillway-chute' },
-      { id: 'laxiwa-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接', partId: 'dam-arch' },
+      { id: 'laxiwa-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接' },
+      { id: 'laxiwa-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'laxiwa-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'laxiwa-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接' },
     ],
   },
   liujiaxia: {
@@ -447,10 +447,10 @@ export const REAL_SCENE_REGISTRY: Readonly<Record<string, RealSceneSiteDescripto
       { id: 'ljx-gansu-cam-res', name: '坝前水库与丹霞库岸 #04', group: 'reservoir', groupLabel: '坝前库区', status: 'offline', statusLabel: '未接入', resolutionLabel: '待接入', cameraView: 'reservoir', partId: 'dam-aux-crest', note: '1735 m 正常蓄水位库区及下游 S105 跨河桥' },
     ],
     monitoringChannels: [
-      { id: 'liujiaxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接', partId: 'dam-gravity' },
-      { id: 'liujiaxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'dam-aux-crest' },
-      { id: 'liujiaxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'spillway-3bay' },
-      { id: 'liujiaxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接', partId: 'dam-gravity' },
+      { id: 'liujiaxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接' },
+      { id: 'liujiaxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'liujiaxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'liujiaxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接' },
     ],
   },
   gongboxia: {
@@ -481,10 +481,10 @@ export const REAL_SCENE_REGISTRY: Readonly<Record<string, RealSceneSiteDescripto
       { id: 'gbx-cam-intake', name: '右岸进水口与库区 #04', group: 'intake', groupLabel: '引水库区', status: 'offline', statusLabel: '未接入', resolutionLabel: '待接入', cameraView: 'reservoir', partId: 'intake-tower', note: '2005 m 正常蓄水位库面与右岸 5 机联合进水口' },
     ],
     monitoringChannels: [
-      { id: 'gongboxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接', partId: 'dam-crest' },
-      { id: 'gongboxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'intake-tower' },
-      { id: 'gongboxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'spillway-chute' },
-      { id: 'gongboxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接', partId: 'dam-crest' },
+      { id: 'gongboxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接' },
+      { id: 'gongboxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'gongboxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'gongboxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接' },
     ],
   },
   lijiaxia: {
@@ -515,10 +515,10 @@ export const REAL_SCENE_REGISTRY: Readonly<Record<string, RealSceneSiteDescripto
       { id: 'ljx-qh-cam-res', name: '坎布拉库区水面 #04', group: 'reservoir', groupLabel: '坝前库区', status: 'offline', statusLabel: '未接入', resolutionLabel: '待接入', cameraView: 'reservoir', partId: 'dam-cranes', note: '2180 m 正常蓄水位翡翠绿上游水库及坝顶门机' },
     ],
     monitoringChannels: [
-      { id: 'lijiaxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接', partId: 'dam-arch' },
-      { id: 'lijiaxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'dam-cranes' },
-      { id: 'lijiaxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'spillway-chute' },
-      { id: 'lijiaxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接', partId: 'dam-arch' },
+      { id: 'lijiaxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接' },
+      { id: 'lijiaxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'lijiaxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'lijiaxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接' },
     ],
   },
   shitouxia: {
@@ -548,10 +548,10 @@ export const REAL_SCENE_REGISTRY: Readonly<Record<string, RealSceneSiteDescripto
       { id: 'stx-cam-res', name: '祁连高山库区水面 #04', group: 'reservoir', groupLabel: '坝前库区', status: 'offline', statusLabel: '未接入', resolutionLabel: '待接入', cameraView: 'reservoir', partId: 'upstream-face', note: '上游面板水域、引水进水塔与祁连山地草甸' },
     ],
     monitoringChannels: [
-      { id: 'shitouxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接', partId: 'upstream-face' },
-      { id: 'shitouxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'dam-crest' },
-      { id: 'shitouxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'spillway-chute' },
-      { id: 'shitouxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接', partId: 'dam-crest' },
+      { id: 'shitouxia-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接' },
+      { id: 'shitouxia-ch-inflow', name: '入库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'shitouxia-ch-outflow', name: '出库断面流量', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'shitouxia-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接' },
     ],
   },
   maerdang: {
@@ -584,10 +584,10 @@ export const REAL_SCENE_REGISTRY: Readonly<Record<string, RealSceneSiteDescripto
       { id: 'med-cam-tailrace', name: '地下厂房尾水与 750 kV 开关站 #04', group: 'powerhouse', groupLabel: '发电变电', status: 'offline', statusLabel: '未接入', resolutionLabel: '待接入', cameraView: 'river', partId: 'powerhouse', note: '2,320 MW 地下厂房尾水出口、跨河大桥及 750 kV 气体绝缘开关站' },
     ],
     monitoringChannels: [
-      { id: 'maerdang-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接', partId: 'upstream-face' },
-      { id: 'maerdang-ch-inflow', name: '上游玛曲水文站', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'intake-tower' },
-      { id: 'maerdang-ch-outflow', name: '下游军功水文站', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接', partId: 'downstream-bridge' },
-      { id: 'maerdang-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接', partId: 'dam-crest' },
+      { id: 'maerdang-ch-level', name: '坝前库水位站', category: '水情测报', readingLabel: '—', unit: 'm', status: 'offline', statusLabel: '未连接' },
+      { id: 'maerdang-ch-inflow', name: '上游玛曲水文站', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'maerdang-ch-outflow', name: '下游军功水文站', category: '水情测报', readingLabel: '—', unit: 'm³/s', status: 'offline', statusLabel: '未连接' },
+      { id: 'maerdang-ch-safety', name: '大坝安全监测', category: '大坝安全', readingLabel: '—', unit: 'mm', status: 'offline', statusLabel: '未连接' },
     ],
   },
 }

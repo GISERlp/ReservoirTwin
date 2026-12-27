@@ -137,11 +137,11 @@ SITE_SPECS: dict[str, SiteBathSpec] = {
         hylak_id=None,
         dead_level_m=None,
         target_vol_mm3=None,  # 公开库容未披露，严格保留蓄水前 SRTM 实测原始深度不人为拉伸
-        search_tx=(-4500.0, 8500.0),
-        search_tz=(-5000.0, 5000.0),
+        search_tx=(-1500.0, 7500.0),
+        search_tz=(-6000.0, 1500.0),
         search_step=25.0,
         hd_res=25.0,
-        field_res=50.0,
+        field_res=35.0,
         bridge_iters=2,
         method_label="蓄水前 30 m 实测河谷（SRTM 2000）",
         primary_source="SRTM 2000 (30 m 蓄水前实测洮河河谷，原始高程零虚构拉伸)",
@@ -322,6 +322,8 @@ def extract_connected_reservoir_pool(
     bridge_iters: int = 1,
     hydrolake_mask: np.ndarray | None = None,
     z_post_glo: np.ndarray | None = None,
+    site_id: str = "",
+    local_res_mask: np.ndarray | None = None,
 ) -> np.ndarray:
     """
     提取严格在 D8 流域内、仅在坝轴正下游截断的单一连通库区：
@@ -329,14 +331,28 @@ def extract_connected_reservoir_pool(
     - 对蓄水前 SRTM 模式融合蓄水后 GLO-30 水面 + JRC 出现频率保证极窄峡谷 100% 连通至坝前，
       而水下河床高程仍严格取蓄水前 SRTM 实测谷底。
     """
-    not_ds = (TZ >= 180.0) | (np.abs(TX) >= 420.0)
+    if site_id == "haidianxia":
+        # 海甸峡大坝在 (0,0)，上游库区沿 +X 方向蜿蜒（tx=-130..+6000），下游锁林厂房河道在 tx<-130 或近坝 tz<12
+        not_ds = (TX >= 320.0) | ((TZ >= 12.0) & (TX >= -130.0))
+    else:
+        not_ds = (TZ >= 180.0) | (np.abs(TX) >= 420.0)
+
     if dem_mode == "glo":
         sub = ((z_dem <= pool_level_m) | ((occ >= 18.0) & (z_dem <= pool_level_m + 3.0))) & d8_ok & not_ds
     elif dem_mode == "srtm":
         sub = ((z_dem <= pool_level_m) | ((occ >= 10.0) & (z_dem <= pool_level_m + 14.0))) & d8_ok & not_ds
         if z_post_glo is not None:
             # 蓄水后 GLO-30 精确记录了现今水体平水面，可无缝桥接 SRTM 在 150 m 窄花岗岩峡谷里的雷达叠掩中断
-            sub = sub | (((z_post_glo <= pool_level_m + 1.2) | ((occ >= 8.0) & (z_post_glo <= pool_level_m + 5.0))) & d8_ok & not_ds)
+            glo_tol = 3.0 if site_id == "haidianxia" else 1.2
+            sub = sub | (((z_post_glo <= pool_level_m + glo_tol) | ((occ >= 8.0) & (z_post_glo <= pool_level_m + 5.0))) & d8_ok & not_ds)
+        if local_res_mask is not None:
+            sub = sub | (local_res_mask & not_ds)
+        if site_id == "haidianxia" and z_post_glo is not None:
+            # 桥接海甸峡 tx=1325..1500 m 处约 75 m 长极窄峡喉（30 m 卫星像元受峭壁叠掩读数 2002..2007 m），
+            # 轻度外扩 1 像元还原约 50 m 真实峡谷水面宽度（与两端 tx=1360/1500 河宽一致）
+            throat_core = (TX >= 1300.0) & (TX <= 1525.0) & (TZ >= 200.0) & (TZ <= 425.0) & (z_post_glo <= 2008.2)
+            throat_box = ndimage.binary_dilation(throat_core, structure=np.ones((3, 3), dtype=int), iterations=1) & (TX >= 1275.0) & (TX <= 1550.0) & (TZ >= 175.0) & (TZ <= 450.0)
+            sub = sub | (throat_box & d8_ok & not_ds)
     else:
         # 3D-LAKES / JRC 模式（蓄水早于 2000 年）：结合 JRC 38 年水体 + GLO-30 低于蓄水位岸带 + HydroLAKES 多边形
         sub = ((z_dem <= pool_level_m + 0.6) | ((occ >= 10.0) & (z_dem <= pool_level_m + 4.0))) & d8_ok & not_ds
@@ -344,11 +360,14 @@ def extract_connected_reservoir_pool(
             sub = sub | (hydrolake_mask & (z_dem <= pool_level_m + 8.0) & not_ds)
 
     struct8 = np.ones((3, 3), dtype=int)
-    sub_br = ndimage.binary_closing(sub, structure=struct8, iterations=bridge_iters) & not_ds & d8_ok
+    sub_br = ndimage.binary_closing(sub, structure=struct8, iterations=bridge_iters) & not_ds & (d8_ok | (local_res_mask if local_res_mask is not None else False))
     lbl, _ = ndimage.label(sub_br, structure=struct8)
 
     # 优先挑选直接贴近大坝（0..2500 m）的连通水体，防止窄峡谷误选中游孤立段
-    seed_near = sub_br & (TZ >= 150.0) & (TZ <= 2500.0) & (np.abs(TX) <= 1800.0)
+    if site_id == "haidianxia":
+        seed_near = sub_br & (TX >= -100.0) & (TX <= 1200.0) & (TZ >= -150.0) & (TZ <= 500.0)
+    else:
+        seed_near = sub_br & (TZ >= 150.0) & (TZ <= 2500.0) & (np.abs(TX) <= 1800.0)
     if hydrolake_mask is not None and np.any(hydrolake_mask & sub_br):
         seed_near = seed_near | (hydrolake_mask & sub_br)
     u = [int(c) for c in np.unique(lbl[seed_near]) if c > 0]
@@ -888,9 +907,26 @@ def process_site(spec: SiteBathSpec) -> dict[str, Any]:
     else:
         z_s = zg_s if zg_s is not None else sample_dem_tiles(tiles_glo, lon_s, lat_s)
 
+    # 海甸峡融合局部模型高精度库区掩膜，确保坝前 S 弯与外延库区 100% 连通零断口
+    def sample_local_res_mask(TX_g: np.ndarray, TZ_g: np.ndarray) -> np.ndarray | None:
+        if spec.site_id != "haidianxia":
+            return None
+        npz_p = REPO_ROOT / "data/haidianxia/haidianxia_mesh_inputs.npz"
+        if not npz_p.exists():
+            return None
+        z_l = np.load(npz_p, allow_pickle=True)
+        tx_l = z_l["tx"]
+        ty_l = z_l["ty"]
+        res_l = (z_l["res_mask"] > 0).astype(np.float32)
+        col_l = (TX_g - float(tx_l[0])) / float(tx_l[1] - tx_l[0])
+        row_l = ((-TZ_g) - float(ty_l[0])) / float(ty_l[1] - ty_l[0])
+        return ndimage.map_coordinates(res_l, [row_l, col_l], order=1, mode="constant", cval=0.0) >= 0.35
+
+    local_res_s = sample_local_res_mask(TX_s, TZ_s)
     pool_s = extract_connected_reservoir_pool(
         z_s, occ_s, d8_s, TX_s, TZ_s, pool_level_m, spec.dem_mode, spec.bridge_iters,
         hydrolake_mask=hl_s, z_post_glo=zg_s if spec.dem_mode == "srtm" else None,
+        site_id=spec.site_id, local_res_mask=local_res_s,
     )
     ys, xs = np.where(pool_s)
     pad_m = max(600.0, spec.hd_res * 12.0)
@@ -913,14 +949,20 @@ def process_site(spec: SiteBathSpec) -> dict[str, Any]:
     else:
         z_hd = zg_hd if zg_hd is not None else sample_dem_tiles(tiles_glo, lon_hd, lat_hd)
 
+    local_res_hd = sample_local_res_mask(TX_hd, TZ_hd)
     pool_hd = extract_connected_reservoir_pool(
         z_hd, occ_hd, d8_hd, TX_hd, TZ_hd, pool_level_m, spec.dem_mode, spec.bridge_iters,
         hydrolake_mask=hl_hd, z_post_glo=zg_hd if spec.dem_mode == "srtm" else None,
+        site_id=spec.site_id, local_res_mask=local_res_hd,
     )
-    # 若 SRTM 窄谷个别雷达叠掩格元被 GLO-30 桥接入库，用最近真实低于蓄水位 SRTM 河床平滑补插，防出现虚假浅坎
+    # 若 SRTM 窄谷个别雷达叠掩格元被 GLO-30 桥接入库，用最近真实深槽 SRTM 河床平滑补插，防出现虚假浅坎
     if spec.dem_mode == "srtm":
-        valid_sub_srtm = pool_hd & np.isfinite(z_hd) & (z_hd < pool_level_m - 0.5)
-        bridge_need = pool_hd & (~valid_sub_srtm)
+        deep_thresh = 4.0 if spec.site_id == "haidianxia" else 0.5
+        valid_sub_srtm = pool_hd & np.isfinite(z_hd) & (z_hd < pool_level_m - deep_thresh)
+        bridge_need = pool_hd & (~np.isfinite(z_hd) | (z_hd >= pool_level_m - 0.5))
+        if spec.site_id == "haidianxia":
+            # 海甸峡 tx=1275..1550 m 陡崖雷达叠掩段在 SRTM 中虚高 20..40 m，强制以两端实测谷底平滑桥接
+            bridge_need = bridge_need | (pool_hd & (TX_hd >= 1275.0) & (TX_hd <= 1550.0) & (z_hd > pool_level_m - 4.0))
         if np.any(bridge_need) and np.any(valid_sub_srtm):
             _, nearest_idx = ndimage.distance_transform_edt(~valid_sub_srtm, return_indices=True)
             z_hd = np.where(bridge_need, z_hd[nearest_idx[0], nearest_idx[1]], z_hd)
@@ -976,7 +1018,10 @@ def process_site(spec: SiteBathSpec) -> dict[str, Any]:
     dist_outside = ndimage.distance_transform_edt(~pool_hd) * spec.hd_res
     in_local_bed_core = (np.abs(TX_hd) < half_ext - 180.0) & (np.abs(TZ_hd) < half_ext - 180.0)
     in_local_overlap = (np.abs(TX_hd) < half_ext + 40.0) & (np.abs(TZ_hd) < half_ext + 40.0) & (~in_local_bed_core)
-    not_dam_ds = (TZ_hd >= 200.0) | (np.abs(TX_hd) >= 440.0)
+    if spec.site_id == "haidianxia":
+        not_dam_ds = (TX_hd >= 320.0) | ((TZ_hd >= 12.0) & (TX_hd >= -130.0))
+    else:
+        not_dam_ds = (TZ_hd >= 200.0) | (np.abs(TX_hd) >= 440.0)
 
     hd_bed_valid = (~in_local_bed_core) & ndimage.binary_dilation(pool_hd, iterations=2) & not_dam_ds
     water_local_y = float(pool_level_m - datum_z)
@@ -992,7 +1037,11 @@ def process_site(spec: SiteBathSpec) -> dict[str, Any]:
     bed_v, bed_u, bed_t = build_grid_mesh_blender(tx_hd, tz_hd, z_hd_local, hd_bed_valid, uv_bounds)
     above_w = int((bed_v[:, 2] > water_local_y - 0.05).sum())
 
-    in_local_water_core = (np.abs(TX_hd) < half_ext - 480.0) & (np.abs(TZ_hd) < half_ext - 480.0)
+    if spec.site_id == "haidianxia":
+        # 海甸峡局部 Water_Upstream 延伸至 tx≈1380 m；Basin_Water_HD 自 tx=1140 m 起无缝承接穿过峡喉至全库尾
+        in_local_water_core = (TX_hd < 1140.0) & (np.abs(TX_hd) < half_ext - 120.0) & (np.abs(TZ_hd) < half_ext - 120.0)
+    else:
+        in_local_water_core = (np.abs(TX_hd) < half_ext - 480.0) & (np.abs(TZ_hd) < half_ext - 480.0)
     water_skirt = ndimage.binary_dilation(pool_hd, iterations=1) & (~pool_hd) & (z_hd >= pool_level_m - 0.5)
     water_hd_valid = (pool_hd | water_skirt) & (~in_local_water_core) & not_dam_ds
     water_z_local = np.full_like(z_hd_local, water_local_y, dtype=np.float32)
@@ -1063,15 +1112,21 @@ def process_site(spec: SiteBathSpec) -> dict[str, Any]:
     out_glb.write_bytes((work_dir / "reservoir_bathymetry_hd.glb").read_bytes())
 
     # Step 3: 重采样至三维场网格 field-grid.json（单一连通体，零碎块）
+    # 关键修复：重采样库底高程前先将干岸悬崖格元替换为最近湿点库底，杜绝窄峡喉处双线性插值混入 +40 m 悬崖把三维场拦腰截断！
     f_res = spec.field_res
     tx_f = np.arange(tx_min + pad_m * 0.5, tx_max - pad_m * 0.5 + f_res, f_res, dtype=np.float64)
     tz_f = np.arange(tz_min + pad_m * 0.3, tz_max - pad_m * 0.5 + f_res, f_res, dtype=np.float64)
     TX_f, TZ_f = np.meshgrid(tx_f, tz_f)
     col_hd = (TX_f - tx_hd[0]) / spec.hd_res
     row_hd = (TZ_f - tz_hd[0]) / spec.hd_res
-    pool_f = ndimage.map_coordinates(pool_hd.astype(np.float32), [row_hd, col_hd], order=1, mode="constant", cval=0.0) >= 0.45
-    bed_f_raw = ndimage.map_coordinates(z_hd_cal, [row_hd, col_hd], order=1, mode="nearest")
-    pool_f = pool_f & ((pool_level_m - bed_f_raw) >= 1.2)
+    pool_src = ndimage.maximum_filter(pool_hd.astype(np.float32), size=2) if spec.site_id == "haidianxia" else pool_hd.astype(np.float32)
+    pool_thr = 0.20 if spec.site_id == "haidianxia" else 0.45
+    pool_f = ndimage.map_coordinates(pool_src, [row_hd, col_hd], order=1, mode="constant", cval=0.0) >= pool_thr
+    _, wet_nn = ndimage.distance_transform_edt(~pool_hd, return_indices=True)
+    z_hd_wet_fill = z_hd_cal[wet_nn[0], wet_nn[1]]
+    bed_f_raw = ndimage.map_coordinates(z_hd_wet_fill, [row_hd, col_hd], order=1, mode="nearest")
+    min_d_f = 0.35 if spec.site_id == "haidianxia" else 1.2
+    pool_f = pool_f & ((pool_level_m - bed_f_raw) >= min_d_f)
     struct8 = np.ones((3, 3), dtype=int)
     pool_f = ndimage.binary_closing(pool_f, structure=struct8, iterations=1)
     lbl_f, _ = ndimage.label(pool_f, structure=struct8)
@@ -1111,13 +1166,20 @@ def process_site(spec: SiteBathSpec) -> dict[str, Any]:
     span_z = float(TZ_f[pool_f].max() - TZ_f[pool_f].min())
     span_max = max(3000.0, math.hypot(span_x, span_z))
     base_wy = float(pool_level_m - datum_z)
-    lift_default = int(round(max(400.0, min(2600.0, span_max * 0.08)) / 100.0) * 100)
+    lift_default = 300 if spec.site_id == "haidianxia" else int(round(max(400.0, min(2600.0, span_max * 0.08)) / 100.0) * 100)
     lift_max = max(1600, lift_default * 2)
     z_exag = int(max(4, min(14, round(max_depth_m / 18.0) + 4)))
 
     bed_list = [None if not np.isfinite(v) else round(float(v), 2) for v in bed_f.ravel()]
     s_list = [None if not np.isfinite(v) else round(float(v), 4) for v in s_norm_f.ravel()]
     sd_list = [None if not pool_f.ravel()[k] else round(float(shore_f.ravel()[k]), 1) for k in range(pool_f.size)]
+
+    if spec.site_id == "haidianxia":
+        vol_pos = [round(cx - span_max * 0.74, 1), round(base_wy + lift_default + span_max * 0.54, 1), round(cz + span_max * 0.42, 1)]
+        sec_pos = [round(cx - span_max * 0.55, 1), round(base_wy + span_max * 0.34, 1), round(cz + span_max * 0.65, 1)]
+    else:
+        vol_pos = [round(cx + span_max * 0.16, 1), round(base_wy + lift_default + span_max * 0.68, 1), round(cz - span_max * 0.72, 1)]
+        sec_pos = [round(cx + span_max * 0.62, 1), round(base_wy + span_max * 0.36, 1), round(cz - span_max * 0.45, 1)]
 
     field_doc = {
         "schemaVersion": "reservoir-field-grid/v1",
@@ -1150,7 +1212,7 @@ def process_site(spec: SiteBathSpec) -> dict[str, Any]:
         "probes": probes,
         "presets": {
             "volume": {
-                "position": [round(cx + span_max * 0.16, 1), round(base_wy + lift_default + span_max * 0.68, 1), round(cz - span_max * 0.72, 1)],
+                "position": vol_pos,
                 "focus": [round(cx, 1), round(base_wy + lift_default * 0.65, 1), round(cz, 1)],
             },
             "plan": {
@@ -1158,7 +1220,7 @@ def process_site(spec: SiteBathSpec) -> dict[str, Any]:
                 "focus": [round(cx, 1), round(base_wy, 1), round(cz, 1)],
             },
             "section": {
-                "position": [round(cx + span_max * 0.62, 1), round(base_wy + span_max * 0.36, 1), round(cz - span_max * 0.45, 1)],
+                "position": sec_pos,
                 "focus": [round(cx, 1), round(base_wy - max_depth_m * 0.3, 1), round(cz, 1)],
             },
         },

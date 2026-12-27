@@ -554,9 +554,9 @@
     "waterData": "76e4c732",
     "geoSplat": "928b1e2d",
     "foliage": "6635e209",
-    "basinExtension": "025a690e",
-    "hdBathymetry": "8a35150b",
-    "fieldGrid": "57a4d724"
+    "basinExtension": "16530784",
+    "hdBathymetry": "db68289e",
+    "fieldGrid": "b52979e3"
   },
   "basinExtension": {
     "modelUrl": "scenes/haidianxia/basin-extension.glb",
@@ -590,26 +590,26 @@
       },
       "fullReservoir": {
         "position": [
-          -394,
-          5800,
-          -6208
+          -1550,
+          3150,
+          1850
         ],
         "focus": [
-          2336,
+          2350,
           21.5,
-          292
+          -520
         ]
       },
       "underwater": {
         "position": [
-          704,
-          2800,
-          -3108
+          -320,
+          1850,
+          1080
         ],
         "focus": [
-          2336,
+          2350,
           10,
-          292
+          -520
         ]
       }
     },
@@ -620,16 +620,16 @@
       "impoundmentYear": 2005,
       "hylakId": null,
       "hdResolutionM": 25,
-      "areaKm2": 1.69,
-      "volumeMm3": 4,
-      "maxDepthM": 13.9,
-      "minBedElevM": 1984.6,
+      "areaKm2": 2.1,
+      "volumeMm3": 9.6,
+      "maxDepthM": 18.8,
+      "minBedElevM": 1979.7,
       "tributaryBranchCount": 0,
       "diagnostics": {
-        "srtmToEgm2008BiasM": 0.35,
-        "rawDemVolMm3": 4,
+        "srtmToEgm2008BiasM": 0.8,
+        "rawDemVolMm3": 9.6,
         "volScaleApplied": 1,
-        "calibratedVolMm3": 4
+        "calibratedVolMm3": 9.6
       }
     },
     "hdBathymetryUrl": "scenes/haidianxia/reservoir-bathymetry-hd.glb",
