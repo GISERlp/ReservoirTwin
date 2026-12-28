@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
-import { TwinButton, useVisibilityPause } from '@twin-ui'
+import { TwinButton, useVisibilityPause } from '@reservoirtwin/twin-ui'
 import type { BasinFacility } from '@/data/basinCatalog'
 import type { BasemapId } from '@/engines/basemaps'
 import type { ImageryStatus } from '@/engines/openlayers/upperYellowMap'

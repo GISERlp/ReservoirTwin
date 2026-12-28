@@ -11,7 +11,7 @@ import {
   TwinModuleSwitcher,
   TwinPanel,
   TwinTable,
-} from '@twin-ui'
+} from '@reservoirtwin/twin-ui'
 import { useAppShellStore } from '@/stores/appShell'
 import { DEMO_RESERVOIR_CATALOG } from '@/types/contracts'
 

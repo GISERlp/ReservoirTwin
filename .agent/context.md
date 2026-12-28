@@ -3,22 +3,23 @@
 > 只写长期有效的信息，保持精简；超过约 15 KB 时按主题拆到 `.agent/knowledge/`，这里只留索引。不写任何凭据。
 
 ## 目标与范围
-- 项目目标与交付：黄河上游智慧水库数字孪生平台（ReservoirTwin）与独立公共组件库（TwinUI）。提供两条正式业务主路由 `/overview`（A01 `L01` 流域总览，OpenLayers 2D ↔ Cesium 3D World Terrain）与 `/reservoir/:reservoirId`（A02 `L04` 单库三态工作台 `monitor` / `video` / `simulation`，按 `REAL_SCENE_REGISTRY` / `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景 DEM 大坝或通用虚拟枢纽），并已接入 **9 座** 1:1 实景三维模型（`jiudianxia` 九甸峡、`haidianxia` 海甸峡、`longyangxia` 龙羊峡、`laxiwa` 拉西瓦、`liujiaxia` 刘家峡、`gongboxia` 公伯峡、`lijiaxia` 李家峡、`shitouxia` 石头峡、`maerdang` 玛尔挡），其余站点继续由通用虚拟枢纽兜底。
-- 范围与不做的事：已由纯前端骨架阶段正式推进至 **前后端 + 数据库垂直闭环 v1**（FastAPI + 独立 PostgreSQL 16 `:5433`，以玛尔挡为首个真实水文/调度模拟闭环站点）；仍严格禁止真实设备控制、虚假监测/告警或生产视频流，严禁对缺测补零，不加入 AI/PTZ 越权控件；`/dev/twin-ui`（TwinUI Studio）禁止进入生产构建；正式业务端锁定深色 Industrial HUD 体系，禁止渗入浅色或 Scientific Pro 主题。
+- 项目目标与交付：黄河上游智慧水库数字孪生平台（ReservoirTwin），公共 UI 组件库（`@reservoirtwin/twin-ui`）及 Studio 文档站已独立拆分至同级仓库 `D:\a_lp\TwinUI`（业务端仅作为单网站运行）。提供两条正式业务主路由 `/overview`（A01 `L01` 流域总览，OpenLayers 2D ↔ Cesium 3D World Terrain）与 `/reservoir/:reservoirId`（A02 `L04` 单库三态工作台 `monitor` / `video` / `simulation`，按 `REAL_SCENE_REGISTRY` / `REAL_3D_MODEL_SITES` 自动分流至 1:1 实景 DEM 大坝或通用虚拟枢纽），并已接入 **9 座** 1:1 实景三维模型（`jiudianxia` 九甸峡、`haidianxia` 海甸峡、`longyangxia` 龙羊峡、`laxiwa` 拉西瓦、`liujiaxia` 刘家峡、`gongboxia` 公伯峡、`lijiaxia` 李家峡、`shitouxia` 石头峡、`maerdang` 玛尔挡），其余站点继续由通用虚拟枢纽兜底。
+- 范围与不做的事：已由纯前端骨架阶段正式推进至 **前后端 + 数据库垂直闭环 v1**（FastAPI + 独立 PostgreSQL 16 `:5433`，全 9 站 H-A-V 曲线入库 + 玛尔挡 26F 在线径流预测与调度推演闭环）；仍严格禁止真实设备控制、虚假监测/告警或生产视频流，严禁对缺测补零，不加入 AI/PTZ 越权控件；本仓库已移除 `src/twin-ui/`、`src/playground/` 与 `/dev/twin-ui`（不再同仓运行双网站）；正式业务端锁定深色 Industrial HUD 体系。
 
 ## 运行环境与入口
 - 本地 Windows：
   - 仓库根目录：`D:\a_lp\ReservoirTwin`（前端已对齐模板迁入 `src/app/frontend/`；阶段验收证据保留在 `reports/`；新建模/数据流水线统一放 `src/workflow/<站点>/`）
   - Node / npm：`v22.23.5`（`.nvmrc` 锁定；PowerShell 需确保 `D:\Program Files\nvm\.shim` 与 `%LOCALAPPDATA%\Author Software\nvm` 在 `PATH`）
   - Python / Blender：`D:\ProgramData\anaconda3\python.exe`、`D:\ProgramData\anaconda3\envs\py_tools\python.exe`、`D:\Program Files\Blender Foundation\Blender 5.1\blender.exe`
-  - 常用入口（在 `src/app/frontend/` 下执行）：`npm run dev`（业务端 `:5180`）、`npm run dev:studio`（Studio `:5181`）、`npm run build`、`npm test`、`npm run test:smoke:route-a`、`npm run test:smoke:p2`
+  - 常用入口（在 `src/app/frontend/` 下执行）：`npm run dev`（业务端单站 `:5180`）、`npm run build`、`npm test`、`npm run test:smoke:route-a`、`npm run test:smoke:p2`
+  - 独立组件库与 Studio 仓库：`D:\a_lp\TwinUI`（`packages/twin-ui` 构建为 `@reservoirtwin/twin-ui` 供本仓库消费；`apps/studio` 独立按需运行于 `:5181`）
 - 服务器 node06：本项目暂不涉及 node06，如后续接入按全局规则仅写 `/data/user/longp/`。
 
 ## 端口与数据库登记
 | 位置 | 端口 | 用途 | 归属 | 本项目可写 |
 |---|---|---|---|---|
-| 本机 `127.0.0.1` | `5180` | ReservoirTwin 前端业务端（`dev` / `dev:app`） | ReservoirTwin | 是 |
-| 本机 `127.0.0.1` | `5181` | TwinUI Studio 独立开发进程（`dev:studio`） | ReservoirTwin | 是 |
+| 本机 `127.0.0.1` | `5180` | ReservoirTwin 前端业务端（单网站 `npm run dev`） | ReservoirTwin | 是 |
+| 本机 `127.0.0.1` | `5181` | TwinUI Studio 独立仓库文档站（`D:\a_lp\TwinUI` 按需启动） | TwinUI | 独立仓库 |
 | 本机 `127.0.0.1` | `4173` | `vite preview` 生产构建预览 | ReservoirTwin | 是 |
 | 本机 `127.0.0.1` | `8089` | ReservoirTwin 独立空间与三维静态资产 Nginx 服务（`/spatial-assets/`、`/health`） | ReservoirTwin | 是 |
 | 本机 `127.0.0.1` | `8090` | ReservoirTwin FastAPI 业务与水文仿真后端 API（`/api/v1/*`、`/docs`、`/health`） | ReservoirTwin | 是 |
@@ -39,7 +40,7 @@
 ## 关键决定及理由
 - 前端工程迁入 `src/app/frontend/` 对齐 `Agent项目模板_v1.1`，并同步全部烟测、Python 构建脚本与现行文档路径；仅保留 `reports/` 位于仓库根目录作为分阶段 Gate 交付与验收证据目录。
 - 新的建模/数据流水线放 `src/workflow/<站点>/`，中间数据放 `data/`，`reports/` 只放验收证据。
-- `src/app/frontend/src/twin-ui/` 保持 100% 独立公共层，禁止导入业务 store/API/OpenLayers/Cesium/Three.js。
+- 公共 UI 组件库（`@reservoirtwin/twin-ui`）与 Studio 文档站已独立拆出至同级仓库 `D:\a_lp\TwinUI`（`packages/twin-ui` + `apps/studio`）；ReservoirTwin 通过 `"@reservoirtwin/twin-ui": "file:../../../../TwinUI/packages/twin-ui"` 消费构建产物，且 `tsconfig.app.json` 启用 `preserveSymlinks: true`、`vite.config.ts` 配置 `resolve.dedupe` 与 `server.fs.allow` 保障单实例运行与类型一致。
 - 统一 `UnifiedSceneHost` 管理 `ol-2d` / `cesium-3d` / `three-dam` 单一活跃 WebGL 上下文；单库三态切换不卸载中央 3D 场景（`mountCount = 1`）。
 - 单库三维入口收敛为单一“进入三维场景”按钮，由 `src/data/realSceneRegistry.ts`（自动同步 `REAL_3D_MODEL_SITES`，含 `loadScenesManifest()` 后端异步预留钩子）驱动通用实景引擎 `realDemDamScene.ts`（内置离线 `DRACOLoader` WASM，支持 6 种地形着色器模式、程序化拱坝裁剪上游水/弯道下游河道、两段式陡槽+挑流射流、`gateToggleNodes` 及 `anchorThree` 融合网格浮窗锚点）自动分流至 1:1 实景模型（当前含 9 座站点，均统一至 `static-assets/scenes/<siteId>/` 并启用 16-bit Draco 压缩与 SHA-256 版本校验）或通用虚拟枢纽。
 - `/overview` 支持 4 套在线底图（Esri 卫星 / EOxCloudless 哨兵 / Esri 地形 / Esri 暗色）与无限制缩放；Cesium 3D 采用椭球首帧秒开 + 异步挂载 `createWorldTerrainAsync` 流式世界地形，并隔离 `creditContainer`。

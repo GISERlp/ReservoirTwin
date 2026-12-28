@@ -1,24 +1,15 @@
-# ReservoirTwin × TwinUI
+# ReservoirTwin
 
-黄河上游智慧水库数字孪生平台（ReservoirTwin）及其独立公共组件库（TwinUI）。
+黄河上游智慧水库数字孪生平台（ReservoirTwin）。公共 UI 组件库（`@reservoirtwin/twin-ui`）及组件资源中心（`TwinUI Studio`）已独立拆分至开源仓库 [GISERlp/TwinUI](https://github.com/GISERlp/TwinUI)，本仓库仅作为纯业务单网站运行（默认端口 `:5180`）。
 
-> **当前阶段**：统一开发分支 `dev`（P0–P2 已验收，P3 动效与切换验证已完成待人工 Gate，并已落地黄河上游 OpenLayers 流域工作台、Three.js 虚拟枢纽与九甸峡 Copernicus DSM 地形试点）。遵循“先公共 UI、大屏布局框架与双层业务交互，后三维双引擎与真实数据接入”的工程路线，当前尚未包含后端服务、水动力计算、真实设备控制或生产视频流，全部占位或缺失实测均显式标注 `DEMO` 或 `— / 待接入`。
+> **当前阶段**：统一开发分支 `dev`（已完成前后端垂直闭环：FastAPI `:8090` + PostgreSQL 16 `:5433` + Nginx 静态空间资产 `:8089`；接入 9 座黄河上游 1:1 实景三维水库、全 9 站 H-A-V 库容曲线与玛尔挡 26F 在线径流预测与调度推演引擎）。遵循严格科学口径：禁止虚假监测/告警、禁止对缺测补零、禁止真实设备控制。
 
-## 设计体系（双系列完全隔离）
+## 核心业务路由（纯单业务网站）
 
-- **正式业务主页面基线**：**Industrial HUD（工业科技系列）**
-  - 4 套深色工业专属主题：`industrial-hud`（默认）、`emerald-hydro`、`tactical-amber`、`dark-glass`（严格剔除浅色实景 `light-glass` 与科研要素）。
-  - 2 套工业与监测 ECharts 视觉方案：`Industrial HUD` 与 `Professional Monitoring`。
-- **独立科研系列**：**Scientific Pro（现代科研系列）**
-  - 完全独立的浅色科研与 GIS 工作台设计语言（`scientific-pro-blue`，WCAG AA ≥ 4.5:1 强调色校验），与工业系列各自独立存储主题与预览作用域。
-  - 2 套科研与监测 ECharts 视觉方案：`Scientific Visualization` 与 `Professional Monitoring`。
-
-## 核心业务路由与独立开发者中心（双进程彻底拆分）
-
-- **正式业务端（默认 `:5180`，`npm run dev` / `npm run dev:app`）**：仅挂载两条正式业务主路由，严格锁定 `Industrial HUD` 深色系列（`H-11 telemetry-circuit` 顶栏、`full` 光效、`symmetric` 脉冲），不包含 Studio 路由，并自动清理或屏蔽旧版 `localStorage` 中的浅色主题污染：
-  - `/overview`：黄河上游流域总览工作台（OpenLayers 2D ↔ Cesium 3D World Terrain，支持 4 套底图切换、无限制缩放、工程名录与天气）。`/overview?map=taohe` 打开洮河 Cesium 地图，`/overview?demo=1` 打开 P2/P3 基线总览。
-  - `/reservoir/:reservoirId`：单体水库数字孪生，支持 `mode=monitor|video|simulation` 平级切换（中央 3D 场景不卸载），按设施自动分流至 1:1 实景 DEM 大坝（当前为九甸峡 v3）或通用虚拟枢纽。
-- **组件资源中心（独立进程 `:5181`，`npm run dev:studio`）**：仅运行 `/dev/twin-ui` **TwinUI Studio** 双系列开发者中心（网站壳层与交互控件固定纯白风格、全局搜索 `Ctrl+K`、Vue SFC 源码同步、单图案例与独立主题工坊），与业务端进程彻底分离，生产构建 100% 自动剔除。
+- **正式业务端（默认 `:5180`，`npm run dev`）**：仅挂载两条正式业务主路由，严格锁定 `Industrial HUD` 深色工业系列，不包含 Studio 路由：
+  - `/overview`：黄河上游流域总览工作台（OpenLayers 2D ↔ Cesium 3D World Terrain，支持 4 套底图切换、无限制缩放、工程名录与天气）。
+  - `/reservoir/:reservoirId`：单体水库数字孪生，支持 `mode=monitor|video|simulation` 平级切换（中央 3D 场景不卸载），按设施自动分流至 9 座 1:1 实景 DEM 大坝或通用虚拟枢纽。
+- **公共组件库依赖**：通过 `@reservoirtwin/twin-ui`（默认引用同级目录 `../TwinUI/packages/twin-ui`）引入组件与 Industrial HUD 主题。新环境克隆时请先将 [TwinUI](https://github.com/GISERlp/TwinUI) 克隆至同级目录并执行 `npm install && npm run build:lib`。
 
 ## 目录结构
 
@@ -52,21 +43,18 @@ ReservoirTwin/
 环境要求：Node.js `22.23.5`（推荐使用 NVM 读取 `.nvmrc`）+ `npm`。
 
 ```bash
-cd src/app/frontend
-npm ci
-npm run dev                  # 独立启动 ReservoirTwin 正式业务端 (:5180，不含 Studio)
-npm run dev:studio           # 独立启动 TwinUI Studio 组件资源中心 (:5181)
+# 1. 先确保同级 TwinUI 组件库已构建（首次克隆时执行一次）
+cd ../TwinUI
+npm install && npm run build:lib
+
+# 2. 启动 ReservoirTwin 前端单业务网站
+cd ../ReservoirTwin/src/app/frontend
+npm install
+npm run dev                  # 启动 ReservoirTwin 正式业务端 (:5180，纯单网站)
 npm run typecheck            # vue-tsc 类型检查
-npm run test                 # Vitest 单元测试与组件运行时验证
-npm run build                # 生产构建（自动排除 /dev/twin-ui Studio）
+npm run test                 # Vitest 业务、路由与三维场景单元测试
+npm run build                # 生产构建
 npm run audit:licenses       # 依赖许可证合规审计
-npm run test:smoke           # P0 正式业务路由与生产隔离 smoke
-npm run test:smoke:p1        # P1 工业顶栏与核心组件回归
-npm run test:smoke:p1.1      # P1.1 视觉打磨与性能压测回归
-npm run test:smoke:scientific# P1.2A Scientific Pro 回归
-npm run test:smoke:p1.3      # P1.3 Studio 双系列架构与隔离回归
-npm run test:smoke:p2        # P2 双层正式业务全链路交互与录像验收
-npm run test:smoke:p3        # P3 动效、切换、性能与录像验收（先运行 build，需 Chrome 和 FFmpeg）
 npm run test:smoke:route-a   # Route A 统一 2D/3D/实景大坝与单库三态全链路验收
 ```
 

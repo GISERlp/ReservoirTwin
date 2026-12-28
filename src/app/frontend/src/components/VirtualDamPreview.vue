@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import { TwinButton, TwinFloatingInfoCard, TwinStatusTag, type TwinInfoRow } from '@twin-ui'
+import { TwinButton, TwinFloatingInfoCard, TwinStatusTag, type TwinInfoRow } from '@reservoirtwin/twin-ui'
 import { mountVirtualDam, type DamCamera, type DamPartAnchor, type DamWeather, type ReservoirWaterMode } from '@/engines/three/virtualDam'
 import { damParts, type DamPart } from '@/engines/three/virtualDamParts'
 import { loadReservoirTerrain, type ReservoirTerrain } from '@/engines/three/reservoirTerrain'

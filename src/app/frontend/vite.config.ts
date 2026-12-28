@@ -113,10 +113,7 @@ function reservoirSpatialAssetsPlugin(): Plugin {
   }
 }
 
-export default defineConfig(({ mode, command }) => {
-  const target =
-    mode === 'studio' ? 'studio' : mode === 'app' ? 'app' : 'combined'
-
+export default defineConfig(({ command }) => {
   return {
     plugins: [
       vue(),
@@ -141,7 +138,6 @@ export default defineConfig(({ mode, command }) => {
       },
     ],
     define: {
-      __APP_RUNTIME_TARGET__: JSON.stringify(target),
       CESIUM_BASE_URL: JSON.stringify(
         command === 'build'
           ? '/cesium-static/'
@@ -151,13 +147,16 @@ export default defineConfig(({ mode, command }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
-        '@twin-ui': fileURLToPath(new URL('./src/twin-ui', import.meta.url)),
       },
+      dedupe: ['vue', 'echarts', 'element-plus', '@lucide/vue'],
     },
     server: {
       host: '127.0.0.1',
-      port: target === 'studio' ? 5181 : 5180,
+      port: 5180,
       strictPort: false,
+      fs: {
+        allow: ['..', fileURLToPath(new URL('../../../../TwinUI', import.meta.url))],
+      },
       proxy: {
         '/api': {
           target: 'http://127.0.0.1:8090',

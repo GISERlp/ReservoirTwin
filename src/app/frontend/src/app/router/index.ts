@@ -1,32 +1,5 @@
-import { createRouter, createWebHistory, type RouteComponent, type RouteRecordRaw } from 'vue-router'
-import { INDUSTRIAL_HUD_TOKENS, applyTwinThemeToDom } from '@twin-ui'
-
-export function createDevStudioRoute(studioLoader: () => Promise<RouteComponent>): RouteRecordRaw {
-  return {
-    path: '/dev/twin-ui',
-    name: 'twin-ui-studio',
-    component: studioLoader,
-    meta: {
-      title: 'TwinUI Studio (DEV) | ReservoirTwin',
-      devOnly: true,
-    },
-  }
-}
-
-export function createDevStudioRoutes(studioLoader: () => Promise<RouteComponent>): RouteRecordRaw[] {
-  return [
-    createDevStudioRoute(studioLoader),
-    {
-      path: '/dev/twin-ui/:family/:category?/:component?',
-      name: 'twin-ui-studio-detail',
-      component: studioLoader,
-      meta: {
-        title: 'TwinUI Studio (DEV) | ReservoirTwin',
-        devOnly: true,
-      },
-    },
-  ]
-}
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { INDUSTRIAL_HUD_TOKENS, applyTwinThemeToDom } from '@reservoirtwin/twin-ui'
 
 export function createAppRoutes(extraRoutes: RouteRecordRaw[] = []): RouteRecordRaw[] {
   return [
@@ -58,40 +31,13 @@ export function createAppRoutes(extraRoutes: RouteRecordRaw[] = []): RouteRecord
   ]
 }
 
-function buildRuntimeRoutes(): RouteRecordRaw[] {
-  if (import.meta.env.DEV && __APP_RUNTIME_TARGET__ === 'studio') {
-    const studioRoutes = createDevStudioRoutes(() => import('@/playground/TwinUiStudioView.vue'))
-    return [
-      {
-        path: '/',
-        redirect: '/dev/twin-ui',
-      },
-      ...studioRoutes,
-      {
-        path: '/:pathMatch(.*)*',
-        redirect: '/dev/twin-ui',
-      },
-    ]
-  }
-
-  // Dedicated app process (--mode app) & production build strictly exclude all Studio routes.
-  // Plain `vite` (--mode development / 'combined') mounts both so legacy single-server smoke tests pass.
-  if (import.meta.env.DEV && __APP_RUNTIME_TARGET__ === 'combined') {
-    return createAppRoutes(createDevStudioRoutes(() => import('@/playground/TwinUiStudioView.vue')))
-  }
-
-  return createAppRoutes([])
-}
-
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: buildRuntimeRoutes(),
+  routes: createAppRoutes(),
 })
 
-router.beforeEach((to) => {
-  if (!to.meta?.devOnly) {
-    applyTwinThemeToDom(INDUSTRIAL_HUD_TOKENS, 'comfortable')
-  }
+router.beforeEach(() => {
+  applyTwinThemeToDom(INDUSTRIAL_HUD_TOKENS, 'comfortable')
 })
 
 router.afterEach((to) => {

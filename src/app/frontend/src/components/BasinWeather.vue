@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Cloud, CloudRain, ExternalLink, RefreshCw } from '@lucide/vue'
-import { TwinButton } from '@twin-ui'
+import { TwinButton } from '@reservoirtwin/twin-ui'
 
 const props = defineProps<{ longitude: number; latitude: number; locationName: string; compact?: boolean }>()
 type Conditions = { time: string; temperature_2m: number; precipitation: number; wind_speed_10m: number }

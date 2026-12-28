@@ -46,7 +46,7 @@ import {
   type TwinSelectOption,
   type TwinSwitcherOption,
   type TwinTableColumn,
-} from '@twin-ui'
+} from '@reservoirtwin/twin-ui'
 import BusinessSceneStage from '@/components/BusinessSceneStage.vue'
 import { useAppShellStore, type VideoPresentationKind } from '@/stores/appShell'
 import {

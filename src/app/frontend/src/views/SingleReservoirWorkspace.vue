@@ -45,7 +45,7 @@ import {
   type TwinSelectOption,
   type TwinSwitcherOption,
   type TwinTableColumn,
-} from '@twin-ui'
+} from '@reservoirtwin/twin-ui'
 import BasinWeather from '@/components/BasinWeather.vue'
 import UnifiedSceneHost from '@/components/UnifiedSceneHost.vue'
 import {
@@ -104,7 +104,7 @@ import { getRealSceneDescriptor } from '@/data/realSceneRegistry'
 import { useAppShellStore, type VideoPresentationKind } from '@/stores/appShell'
 import type { BusinessMode } from '@/types/contracts'
 
-const TwinChart = defineAsyncComponent(() => import('@twin-ui/charts/TwinChart.vue'))
+const TwinChart = defineAsyncComponent(() => import('@reservoirtwin/twin-ui').then((m) => m.TwinChart))
 
 const route = useRoute()
 const router = useRouter()

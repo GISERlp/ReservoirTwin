@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { INDUSTRIAL_HUD_TOKENS, applyTwinThemeToDom, initTwinThemeFromStorage } from '@twin-ui'
+import { INDUSTRIAL_HUD_TOKENS, applyTwinThemeToDom } from '@reservoirtwin/twin-ui'
 import App from './App.vue'
 import router from './app/router'
 import './styles/main.css'
@@ -31,19 +31,8 @@ function sanitizeStaleBusinessStorage() {
   }
 }
 
-const isStudioProcess = import.meta.env.DEV && __APP_RUNTIME_TARGET__ === 'studio'
-const isCombinedStudioRoute =
-  import.meta.env.DEV &&
-  __APP_RUNTIME_TARGET__ === 'combined' &&
-  typeof window !== 'undefined' &&
-  window.location.pathname.startsWith('/dev/twin-ui')
-
-if (isStudioProcess || isCombinedStudioRoute) {
-  initTwinThemeFromStorage()
-} else {
-  sanitizeStaleBusinessStorage()
-  applyTwinThemeToDom(INDUSTRIAL_HUD_TOKENS, 'comfortable')
-}
+sanitizeStaleBusinessStorage()
+applyTwinThemeToDom(INDUSTRIAL_HUD_TOKENS, 'comfortable')
 
 const app = createApp(App)
 

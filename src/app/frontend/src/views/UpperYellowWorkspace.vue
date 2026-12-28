@@ -5,7 +5,7 @@ import {
   Activity, ArrowLeft, Box, Building2, ChevronRight, ChevronsRight, Droplets, Gauge, Globe2, Landmark, Layers,
   LocateFixed, Map as MapIcon, MapPin, PanelTopClose, RotateCcw, Search, Waves,
 } from '@lucide/vue'
-import { TwinButton, TwinHeader, TwinLayout, TwinMapToolbar, TwinPanel, TwinSegmented, TwinStyleScope, type TwinMapAction } from '@twin-ui'
+import { TwinButton, TwinHeader, TwinLayout, TwinMapToolbar, TwinPanel, TwinSegmented, TwinStyleScope, type TwinMapAction } from '@reservoirtwin/twin-ui'
 import BasinWeather from '@/components/BasinWeather.vue'
 import UnifiedSceneHost from '@/components/UnifiedSceneHost.vue'
 import { fetchBasinCatalog, type BasinCatalogInfo, type BasinFacility } from '@/data/basinCatalog'
@@ -17,7 +17,7 @@ import { damParts, virtualGateCount, type DamPart } from '@/engines/three/virtua
 import { getRealSceneDescriptor } from '@/data/realSceneRegistry'
 
 const props = withDefaults(defineProps<{ model?: boolean }>(), { model: false })
-const TwinChart = defineAsyncComponent(() => import('@twin-ui/charts/TwinChart.vue'))
+const TwinChart = defineAsyncComponent(() => import('@reservoirtwin/twin-ui').then((m) => m.TwinChart))
 const route = useRoute()
 const router = useRouter()
 

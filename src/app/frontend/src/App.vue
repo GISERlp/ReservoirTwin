@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, watch } from 'vue'
 import { RouterView } from 'vue-router'
-import { useVisibilityPause } from '@twin-ui'
+import { useVisibilityPause } from '@reservoirtwin/twin-ui'
 
 const { isPageHidden } = useVisibilityPause()
 watch(isPageHidden, (hidden) => {

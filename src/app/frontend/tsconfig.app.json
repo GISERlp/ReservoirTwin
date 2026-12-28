@@ -18,10 +18,9 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
     "baseUrl": ".",
+    "preserveSymlinks": true,
     "paths": {
-      "@/*": ["src/*"],
-      "@twin-ui": ["src/twin-ui/index.ts"],
-      "@twin-ui/*": ["src/twin-ui/*"]
+      "@/*": ["src/*"]
     },
     "types": ["vite/client"]
   },

@@ -21,7 +21,7 @@ import {
 } from '@/engines/sceneTypes'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const twinUiRoot = path.resolve(__dirname, '../../src/twin-ui')
+const twinUiRoot = path.resolve(__dirname, '../../node_modules/@reservoirtwin/twin-ui/dist')
 const publicRoot = path.resolve(__dirname, '../../public')
 const staticAssetsRoot = path.resolve(__dirname, '../../static-assets')
 const catalogPath = path.resolve(staticAssetsRoot, 'basin-data/catalog.json')
@@ -32,7 +32,7 @@ function walkFiles(dir: string): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) result.push(...walkFiles(full))
-    else if (/\.(ts|tsx|vue|css)$/.test(entry.name)) result.push(full)
+    else if (/\.(js|ts|tsx|vue|css)$/.test(entry.name)) result.push(full)
   }
   return result
 }

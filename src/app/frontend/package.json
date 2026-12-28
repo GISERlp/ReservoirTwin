@@ -7,18 +7,12 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "dev": "vite --mode app --port 5180",
-    "dev:app": "vite --mode app --port 5180",
-    "dev:studio": "vite --mode studio --port 5181",
+    "dev": "vite --port 5180",
     "typecheck": "vue-tsc -b --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:smoke": "node tests/smoke/run-smoke.mjs",
-    "test:smoke:p1": "node tests/smoke/run-smoke-p1.mjs",
-    "test:smoke:p1.1": "node tests/smoke/run-smoke-p1-1.mjs",
-    "test:smoke:scientific": "node tests/smoke/run-smoke-scientific.mjs",
-    "test:smoke:p1.3": "node tests/smoke/run-smoke-p1-3.mjs",
     "test:smoke:p2": "node tests/smoke/run-smoke-p2.mjs",
     "test:smoke:p3": "node tests/smoke/run-smoke-p3.mjs",
     "test:smoke:taohe": "node tests/smoke/run-smoke-taohe.mjs",
@@ -33,6 +27,7 @@
   },
   "dependencies": {
     "@lucide/vue": "^1.84.0",
+    "@reservoirtwin/twin-ui": "file:../../../../TwinUI/packages/twin-ui",
     "cesium": "1.147.0",
     "echarts": "^6.1.0",
     "element-plus": "^2.14.9",

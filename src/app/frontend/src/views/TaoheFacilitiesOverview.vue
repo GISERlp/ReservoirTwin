@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Box, Crosshair, Map, Waves } from '@lucide/vue'
-import { TwinButton, TwinHeader, TwinLayout, TwinMapToolbar, TwinPanel, TwinStyleScope, useVisibilityPause, type TwinMapAction } from '@twin-ui'
+import { TwinButton, TwinHeader, TwinLayout, TwinMapToolbar, TwinPanel, TwinStyleScope, useVisibilityPause, type TwinMapAction } from '@reservoirtwin/twin-ui'
 import { taoheFacilities } from '@/data/taoheFacilities'
 import type { createTaoheMap } from '@/engines/cesium/taoheMap'
 

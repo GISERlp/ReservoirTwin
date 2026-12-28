@@ -28,7 +28,7 @@ import {
   type TwinLegendItem,
   type TwinMapAction,
   type TwinTableColumn,
-} from '@twin-ui'
+} from '@reservoirtwin/twin-ui'
 import BusinessSceneStage from '@/components/BusinessSceneStage.vue'
 import TaoheFacilitiesOverview from './TaoheFacilitiesOverview.vue'
 import { useAppShellStore, type OverviewFilterKind } from '@/stores/appShell'

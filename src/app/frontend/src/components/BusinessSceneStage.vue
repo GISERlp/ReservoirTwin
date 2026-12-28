@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { Compass, Crosshair, Layers } from '@lucide/vue'
-import { TwinSpatialMarker } from '@twin-ui'
+import { TwinSpatialMarker } from '@reservoirtwin/twin-ui'
 import type {
   BusinessMode,
   SceneCommand,
