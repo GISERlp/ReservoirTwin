@@ -1,0 +1,153 @@
+{
+  "checks": {
+    "maerdang_flood": {
+      "summary": {
+        "peak_inflow_m3s": 3559.41,
+        "peak_outflow_m3s": 3559.41,
+        "peak_shaving_pct": 0,
+        "peak_downstream_m3s": 3474.83,
+        "max_level_m": 3275,
+        "min_level_m": 3249.7,
+        "end_level_m": 3252.25,
+        "max_storage_mm3": 1217.12,
+        "min_storage_mm3": 817.27,
+        "total_inflow_mm3": 45988.04,
+        "total_outflow_mm3": 46295.51,
+        "storage_delta_mm3": -307.47,
+        "mass_balance_error_mm3": 0,
+        "spill_days": 334,
+        "cap_active_days": 130,
+        "overtop_guard_days": 61,
+        "baseline_peak_outflow_m3s": 2684.02,
+        "baseline_max_level_m": 3273.26
+      },
+      "metricsStrip": "在线调节 削峰 0% · 峰 3559 · 3275.0m · 防漫顶61天",
+      "points": 791
+    },
+    "maerdang_dry": {
+      "summary": {
+        "peak_inflow_m3s": 1977.45,
+        "peak_outflow_m3s": 1818.89,
+        "peak_shaving_pct": 8.02,
+        "peak_downstream_m3s": 1780.37,
+        "max_level_m": 3273.29,
+        "min_level_m": 3237.49,
+        "end_level_m": 3237.49,
+        "max_storage_mm3": 1186.21,
+        "min_storage_mm3": 663.97,
+        "total_inflow_mm3": 25548.91,
+        "total_outflow_mm3": 26044.96,
+        "storage_delta_mm3": -496.05,
+        "mass_balance_error_mm3": 0,
+        "spill_days": 28,
+        "cap_active_days": 0,
+        "overtop_guard_days": 0,
+        "baseline_peak_outflow_m3s": 2684.02,
+        "baseline_max_level_m": 3273.26
+      },
+      "metricsStrip": "在线调节 削峰 8.0% · 峰值 1819 m³/s · 最高 3273.3m"
+    }
+  },
+  "railMetrics": {
+    "maerdang_1600x900": {
+      "viewport": {
+        "w": 1600,
+        "h": 900
+      },
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0
+    },
+    "maerdang_1366x768": {
+      "viewport": {
+        "w": 1366,
+        "h": 768
+      },
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0
+    }
+  },
+  "havChecks": {
+    "maerdang_base": "库容 / 水面 1217.1 Mm³· 18.3 km²"
+  },
+  "allSitesHav": {
+    "maerdang": {
+      "status": 200,
+      "count": 167,
+      "source": null,
+      "maxH": 3275,
+      "maxV": 1217.118306,
+      "maxA": 18.271011
+    },
+    "longyangxia": {
+      "status": 200,
+      "count": 137,
+      "source": null,
+      "maxH": 2600,
+      "maxV": 27893.848647,
+      "maxA": 411.412162
+    },
+    "laxiwa": {
+      "status": 200,
+      "count": 211,
+      "source": null,
+      "maxH": 2458,
+      "maxV": 1174.87307,
+      "maxA": 16.644357
+    },
+    "lijiaxia": {
+      "status": 200,
+      "count": 126,
+      "source": null,
+      "maxH": 2185,
+      "maxV": 1816.540092,
+      "maxA": 36.736037
+    },
+    "gongboxia": {
+      "status": 200,
+      "count": 111,
+      "source": null,
+      "maxH": 2009,
+      "maxV": 701.630165,
+      "maxA": 22.285083
+    },
+    "liujiaxia": {
+      "status": 200,
+      "count": 81,
+      "source": null,
+      "maxH": 1738,
+      "maxV": 6075.176721,
+      "maxA": 147.341147
+    },
+    "shitouxia": {
+      "status": 200,
+      "count": 105,
+      "source": null,
+      "maxH": 3090,
+      "maxV": 1112.175375,
+      "maxA": 35.367687
+    },
+    "jiudianxia": {
+      "status": 200,
+      "count": 103,
+      "source": null,
+      "maxH": 2206,
+      "maxV": 937.123213,
+      "maxA": 20.610535
+    },
+    "haidianxia": {
+      "status": 200,
+      "count": 26,
+      "source": null,
+      "maxH": 2004,
+      "maxV": 23.05575,
+      "maxA": 2.793
+    }
+  },
+  "errors": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": []
+  }
+}
