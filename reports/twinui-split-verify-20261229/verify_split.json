@@ -1,0 +1,29 @@
+{
+  "checks": {
+    "devRouteRedirect": {
+      "afterDevUrl": "/overview",
+      "studioNodes": 0,
+      "overviewHeading": "水库流域数字孪生系统",
+      "overviewCssCheck": {
+        "accent": "#00D8FF",
+        "panelBg": "rgba(0, 0, 0, 0)"
+      }
+    },
+    "maerdangSim": {
+      "railOverflow": {
+        "bodyOverflowY": 0,
+        "leftOverflowY": 0,
+        "rightOverflowY": 0
+      },
+      "havText": "库容 / 水面 1217.1 Mm³· 18.3 km²"
+    },
+    "standaloneStudio": {
+      "studioFinalPath": "/dev/twin-ui/industrial-hud/overview",
+      "studioTitle": "系列总览 · Industrial HUD | TwinUI Studio"
+    }
+  },
+  "errors": {
+    "app": [],
+    "studio": []
+  }
+}
