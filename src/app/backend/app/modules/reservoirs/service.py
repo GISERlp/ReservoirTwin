@@ -49,6 +49,32 @@ def interpolate_hav_linear(
     return target_elevation_m, False, area, storage
 
 
+def interpolate_hav_by_storage(
+    elevations: list[float],
+    areas: list[float],
+    storages: list[float],
+    target_storage_mm3: float,
+) -> tuple[float, float, float, bool]:
+    """在单调 H-A-V 曲线上按库容反查水位与水面面积：(storage_clamped, elevation_m, area_km2, is_clamped)。"""
+    if not storages:
+        raise ValueError("Empty HAV curve")
+    if target_storage_mm3 <= storages[0]:
+        return storages[0], elevations[0], areas[0], target_storage_mm3 < storages[0]
+    if target_storage_mm3 >= storages[-1]:
+        return storages[-1], elevations[-1], areas[-1], target_storage_mm3 > storages[-1]
+
+    idx = bisect_right(storages, target_storage_mm3)
+    i0 = max(0, idx - 1)
+    i1 = min(len(storages) - 1, idx)
+    s0, s1 = storages[i0], storages[i1]
+    if s1 <= s0:
+        return target_storage_mm3, elevations[i0], areas[i0], False
+    t = (target_storage_mm3 - s0) / (s1 - s0)
+    elev = elevations[i0] + t * (elevations[i1] - elevations[i0])
+    area = areas[i0] + t * (areas[i1] - areas[i0])
+    return target_storage_mm3, elev, area, False
+
+
 class ReservoirService:
     """水库台账、工程汇总与 H-A-V 曲线插值业务服务。"""
 

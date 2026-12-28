@@ -127,6 +127,28 @@ const isEffectivelyEmpty = computed(() => {
   return list.length === 0 || list.every((s) => s.data.every((v) => v === null || v === undefined))
 })
 
+function buildOptionStructureKey(option: EChartsCoreOption): string {
+  const rawSeries = option.series
+  const seriesList = Array.isArray(rawSeries) ? rawSeries : rawSeries ? [rawSeries] : []
+  const seriesSig = seriesList
+    .map((item: unknown) => {
+      if (!item || typeof item !== 'object') return '?'
+      const rec = item as Record<string, unknown>
+      return `${String(rec.type ?? '')}:${String(rec.name ?? '')}:${String(rec.yAxisIndex ?? 0)}`
+    })
+    .join(',')
+  const rawYAxis = option.yAxis
+  const yAxisList = Array.isArray(rawYAxis) ? rawYAxis : rawYAxis ? [rawYAxis] : []
+  const yAxisSig = yAxisList
+    .map((ax: unknown) => {
+      if (!ax || typeof ax !== 'object') return '?'
+      const rec = ax as Record<string, unknown>
+      return `${rec.show === false ? '0' : '1'}:${String(rec.name ?? '')}`
+    })
+    .join(',')
+  return `${seriesSig}|y(${yAxisSig})`
+}
+
 function ensureAndRender() {
   if (!containerRef.value || props.errorText || isEffectivelyEmpty.value) {
     return
@@ -149,10 +171,11 @@ function ensureAndRender() {
         })
       })
     }
-    const structureKey = `${props.kind}|${effectiveChartTheme.value}|${scope.family.value}|${scope.themeName.value}|${themeVersion.value}|${animationDisabled.value ? '1' : '0'}|${props.option ? 'custom' : 'preset'}`
+    const opt = resolvedOption.value
+    const structureKey = `${props.kind}|${effectiveChartTheme.value}|${scope.family.value}|${scope.themeName.value}|${themeVersion.value}|${animationDisabled.value ? '1' : '0'}|${props.option ? 'custom' : 'preset'}|${buildOptionStructureKey(opt)}`
     const fullReplace = structureKey !== lastStructureKey
     lastStructureKey = structureKey
-    chartInstance.setOption(resolvedOption.value, { notMerge: fullReplace, lazyUpdate: !fullReplace })
+    chartInstance.setOption(opt, { notMerge: fullReplace, lazyUpdate: !fullReplace })
     internalError.value = ''
   } catch (err) {
     internalError.value = err instanceof Error ? err.message : '图表渲染失败'
@@ -189,6 +212,7 @@ watch(
       if (chartInstance) {
         chartInstance.dispose()
         chartInstance = null
+        lastStructureKey = ''
       }
       return
     }

@@ -60,9 +60,11 @@ import {
   fetchWatershedDaySnapshot,
   fetchWatershedSummary,
   interpolateHavLocal,
+  runRegulationScenario,
   type HavCurveResponse,
   type MonitoringChannelLatest,
   type ReservoirSummaryResponse,
+  type ScenarioRegulationResponse,
   type SimulationDailyPoint,
   type SimulationRunRecord,
   type SimulationTimeseriesResponse,
@@ -142,6 +144,51 @@ const simIsManualLevel = ref<boolean>(false)
 const simSpeedMultiplier = ref<1 | 2 | 4>(1)
 const snapshotSaving = ref(false)
 let simReplayTimer: ReturnType<typeof setInterval> | null = null
+
+// 在线径流预测与水库调度情景调节状态（基于 26F 物理方程实时求解）
+const scenarioInflowScale = ref<number>(1.0)
+const scenarioTargetOffsetM = ref<number>(0.0)
+const scenarioMaxReleaseM3s = ref<number | null>(null)
+const apiScenario = ref<ScenarioRegulationResponse | null>(null)
+const scenarioRunning = ref<boolean>(false)
+let scenarioAbort: AbortController | null = null
+
+const isCustomScenario = computed(
+  () =>
+    Math.abs(scenarioInflowScale.value - 1.0) >= 0.01 ||
+    Math.abs(scenarioTargetOffsetM.value) >= 0.1 ||
+    scenarioMaxReleaseM3s.value !== null,
+)
+
+const scenarioPresets = [
+  { id: 'base', label: '基准', inflow: 1.0, offset: 0, cap: null as number | null },
+  { id: 'wet', label: '偏丰1.3×', inflow: 1.3, offset: 0, cap: null as number | null },
+  { id: 'flood', label: '预泄防洪', inflow: 1.35, offset: -5, cap: 1200 as number | null },
+  { id: 'dry', label: '枯水保蓄', inflow: 0.75, offset: 2, cap: null as number | null },
+] as const
+
+const activeScenarioPresetId = computed(() => {
+  for (const p of scenarioPresets) {
+    if (
+      Math.abs(scenarioInflowScale.value - p.inflow) < 0.01 &&
+      Math.abs(scenarioTargetOffsetM.value - p.offset) < 0.1 &&
+      scenarioMaxReleaseM3s.value === p.cap
+    ) {
+      return p.id
+    }
+  }
+  return ''
+})
+
+const inflowScaleOptions = [0.6, 0.75, 0.85, 1.0, 1.15, 1.3, 1.35, 1.5, 1.6]
+const targetOffsetOptions = [-10, -8, -5, -3, 0, 2, 4]
+const maxReleaseOptions: { value: number | null; label: string }[] = [
+  { value: null, label: '不限' },
+  { value: 1800, label: '≤1800' },
+  { value: 1500, label: '≤1500' },
+  { value: 1200, label: '≤1200' },
+  { value: 900, label: '≤900' },
+]
 
 const hasWatershedDaily = computed(() => apiWatershedDaily.value.length > 0)
 const watershedDailyByDate = computed(() => new Map(apiWatershedDaily.value.map((pt) => [pt.obs_date, pt])))
@@ -543,18 +590,6 @@ const activeRun = computed<SimulationRunRecord | null>(
   () => apiRuns.value.find((r) => r.run_id === selectedRunId.value) ?? apiRuns.value[0] ?? null,
 )
 
-const simRunSelectOptions = computed<readonly TwinSelectOption[]>(() =>
-  apiRuns.value.map((run) => {
-    const overall = run.metrics_json?.overall ?? {}
-    const nse = typeof overall.Q_NSE === 'number' ? overall.Q_NSE.toFixed(3) : null
-    return {
-      value: run.run_id,
-      label: `${run.model_code} ${run.display_name.replace(new RegExp(`^${run.model_code}\\s*`), '')}`,
-      badge: nse ? `NSE ${nse}` : `${run.total_days}天`,
-    }
-  }),
-)
-
 const activeRunMetricBadge = computed(() => {
   const overall = activeRun.value?.metrics_json?.overall
   if (!overall) return ''
@@ -744,11 +779,27 @@ const levelChartOption = computed(() => {
   }
 })
 
-const simPlaybackPoints = computed<SimulationDailyPoint[]>(() => {
+const baselinePlaybackPoints = computed<SimulationDailyPoint[]>(() => {
   const pts = apiTimeseries.value?.points ?? []
   if (!pts.length) return []
   const op = pts.filter((p) => p.obs_date >= '2024-04-01')
   return op.length >= 30 ? op : pts
+})
+
+const simPlaybackPoints = computed<SimulationDailyPoint[]>(() => {
+  if (isCustomScenario.value && apiScenario.value?.points.length) {
+    return apiScenario.value.points
+  }
+  return baselinePlaybackPoints.value
+})
+
+const scenarioMetricsBadge = computed(() => {
+  const s = apiScenario.value?.summary
+  if (!isCustomScenario.value || !s) return ''
+  if (s.overtop_guard_days > 0) {
+    return `削峰 ${s.peak_shaving_pct.toFixed(0)}% · 峰 ${Math.round(s.peak_outflow_m3s)} · ${s.max_level_m.toFixed(1)}m · 防漫顶${s.overtop_guard_days}天`
+  }
+  return `削峰 ${s.peak_shaving_pct.toFixed(1)}% · 峰值 ${Math.round(s.peak_outflow_m3s)} m³/s · 最高 ${s.max_level_m.toFixed(1)}m`
 })
 
 const simProgressMax = computed(() => Math.max(0, simPlaybackPoints.value.length - 1))
@@ -875,11 +926,11 @@ const simHydroChartOption = computed(() => {
       ],
       series: [
         {
-          name: '模拟水位',
+          name: isCustomScenario.value ? '推演水位' : '模拟水位',
           type: 'line',
           showSymbol: false,
           connectNulls: false,
-          lineStyle: { color: '#00D8FF', width: 1.6 },
+          lineStyle: { color: '#00D8FF', width: 1.7 },
           itemStyle: { color: '#00D8FF' },
           areaStyle: {
             color: {
@@ -906,12 +957,27 @@ const simHydroChartOption = computed(() => {
             : undefined,
           data: pts.map((p) => (p.level_sim_m != null ? Number(p.level_sim_m.toFixed(2)) : null)),
         },
+        ...(isCustomScenario.value && baselinePlaybackPoints.value.length === pts.length
+          ? [
+              {
+                name: '基准水位',
+                type: 'line',
+                showSymbol: false,
+                connectNulls: false,
+                lineStyle: { color: 'rgba(148, 172, 201, 0.7)', width: 1.2, type: 'dashed' },
+                itemStyle: { color: '#94ACC9' },
+                data: baselinePlaybackPoints.value.map((p) =>
+                  p.level_sim_m != null ? Number(p.level_sim_m.toFixed(2)) : null,
+                ),
+              },
+            ]
+          : []),
         {
           name: '实测水位',
           type: 'line',
           showSymbol: false,
           connectNulls: false,
-          lineStyle: { color: '#F59E0B', width: 1.5 },
+          lineStyle: { color: '#F59E0B', width: 1.4 },
           itemStyle: { color: '#F59E0B' },
           data: pts.map((p) => (p.level_obs_m != null ? Number(p.level_obs_m.toFixed(2)) : null)),
         },
@@ -1033,7 +1099,7 @@ const simHydroChartOption = computed(() => {
   const hasMaquObs = pts.some((p) => wsMap.get(p.obs_date)?.upstream_obs_m3s != null)
   const runoffSeries: Record<string, unknown>[] = [
     {
-      name: '入库模拟',
+      name: isCustomScenario.value ? '入库预测' : '入库模拟',
       type: 'line',
       showSymbol: false,
       connectNulls: false,
@@ -1043,7 +1109,7 @@ const simHydroChartOption = computed(() => {
       data: pts.map((p) => (p.inflow_eff_m3s != null ? Number(p.inflow_eff_m3s.toFixed(1)) : null)),
     },
     {
-      name: '出库模拟',
+      name: isCustomScenario.value ? '调度出库' : '出库模拟',
       type: 'line',
       showSymbol: false,
       connectNulls: false,
@@ -1052,16 +1118,19 @@ const simHydroChartOption = computed(() => {
       data: pts.map((p) => (p.outflow_total_m3s != null ? Number(p.outflow_total_m3s.toFixed(1)) : null)),
     },
     {
-      name: '军功实测',
+      name: isCustomScenario.value ? '军功演进' : '军功实测',
       type: 'line',
       showSymbol: false,
       connectNulls: false,
       lineStyle: { color: '#F59E0B', width: 1.3 },
       itemStyle: { color: '#F59E0B' },
-      data: pts.map((p) => (p.downstream_obs_m3s != null ? Number(p.downstream_obs_m3s.toFixed(1)) : null)),
+      data: pts.map((p) => {
+        const v = isCustomScenario.value ? p.downstream_sim_m3s : p.downstream_obs_m3s
+        return v != null ? Number(v.toFixed(1)) : null
+      }),
     },
   ]
-  if (hasMaquObs) {
+  if (!isCustomScenario.value && hasMaquObs) {
     runoffSeries.push({
       name: '玛曲实测',
       type: 'line',
@@ -1351,6 +1420,13 @@ watch(
     simIsManualLevel.value = false
     simChartTab.value = 'level'
     simSpeedMultiplier.value = 1
+    scenarioInflowScale.value = 1.0
+    scenarioTargetOffsetM.value = 0.0
+    scenarioMaxReleaseM3s.value = null
+    apiScenario.value = null
+    scenarioRunning.value = false
+    scenarioAbort?.abort()
+    scenarioAbort = null
     fieldAsset.value = null
     fieldMode.value = DEFAULT_FIELD_CONFIG.mode
     fieldVariable.value = DEFAULT_FIELD_CONFIG.variable
@@ -1581,8 +1657,84 @@ function closeAllGates() {
   gateStates.value = new Array<boolean>(Math.max(virtualGateCount, activeGateCount.value)).fill(false)
 }
 
+async function executeOnlineScenario() {
+  const siteId = reservoirId.value
+  if (!siteId || !apiRuns.value.length) return
+  scenarioAbort?.abort()
+  if (!isCustomScenario.value) {
+    apiScenario.value = null
+    scenarioRunning.value = false
+    const pt = activeSimPoint.value
+    if (pt && !simIsManualLevel.value) applySimulationDayPoint(pt)
+    return
+  }
+  const ctrl = new AbortController()
+  scenarioAbort = ctrl
+  scenarioRunning.value = true
+  try {
+    const res = await runRegulationScenario(
+      siteId,
+      {
+        base_run_id: selectedRunId.value,
+        inflow_scale: scenarioInflowScale.value,
+        target_level_offset_m: scenarioTargetOffsetM.value,
+        max_release_m3s: scenarioMaxReleaseM3s.value,
+      },
+      ctrl.signal,
+    )
+    if (ctrl.signal.aborted || !res) return
+    apiScenario.value = res
+    simIsManualLevel.value = false
+    if (res.points.length) {
+      const idx =
+        simCursorIdx.value >= 0 && simCursorIdx.value < res.points.length
+          ? simCursorIdx.value
+          : Math.round((res.points.length - 1) * 0.72)
+      simCursorIdx.value = idx
+      applySimulationDayPoint(res.points[idx])
+    }
+  } finally {
+    if (!ctrl.signal.aborted) {
+      scenarioRunning.value = false
+    }
+  }
+}
+
+function applyScenarioPreset(inflow: number, offset: number, cap: number | null) {
+  scenarioInflowScale.value = inflow
+  scenarioTargetOffsetM.value = offset
+  scenarioMaxReleaseM3s.value = cap
+  void executeOnlineScenario()
+}
+
+function handleInflowScaleSelect(event: Event) {
+  const val = Number((event.target as HTMLSelectElement).value)
+  if (!Number.isFinite(val)) return
+  scenarioInflowScale.value = val
+  void executeOnlineScenario()
+}
+
+function handleTargetOffsetSelect(event: Event) {
+  const val = Number((event.target as HTMLSelectElement).value)
+  if (!Number.isFinite(val)) return
+  scenarioTargetOffsetM.value = val
+  void executeOnlineScenario()
+}
+
+function handleMaxReleaseSelect(event: Event) {
+  const raw = (event.target as HTMLSelectElement).value
+  scenarioMaxReleaseM3s.value = raw === '' ? null : Number(raw)
+  void executeOnlineScenario()
+}
+
 function handleSimReset() {
   stopSimReplayTimer()
+  scenarioAbort?.abort()
+  scenarioInflowScale.value = 1.0
+  scenarioTargetOffsetM.value = 0.0
+  scenarioMaxReleaseM3s.value = null
+  apiScenario.value = null
+  scenarioRunning.value = false
   simCursorIdx.value = -1
   simIsManualLevel.value = false
   closeAllGates()
@@ -2454,15 +2606,59 @@ function onCameraSelect(key: string | number) {
           <!-- MODE 3 RIGHT: SIMULATION -->
           <template v-else>
             <TwinPanel title="仿真参数" frame-style="P04" variant="structural" class="panel-fixed">
-              <div v-if="simRunSelectOptions.length > 0 && !isFieldActive" class="sim-run-picker">
-                <TwinSelect
-                  :model-value="selectedRunId"
-                  :options="simRunSelectOptions"
-                  size="small"
-                  aria-label="切换水库模拟方案"
-                  data-testid="single-sim-run-select"
-                  @update:model-value="(v) => { if (v) selectedRunId = String(v) }"
-                />
+              <div
+                v-if="apiRuns.length > 0 && !isFieldActive"
+                class="sim-scenario-strip"
+                data-testid="single-sim-scenario-controls"
+              >
+                <div class="sim-scenario-presets" role="group" aria-label="快捷径流调节情景">
+                  <button
+                    v-for="preset in scenarioPresets"
+                    :key="preset.id"
+                    type="button"
+                    class="sim-preset-btn"
+                    :class="{ 'sim-preset-btn--active': activeScenarioPresetId === preset.id }"
+                    :data-testid="`single-scenario-preset-${preset.id}`"
+                    @click="applyScenarioPreset(preset.inflow, preset.offset, preset.cap)"
+                  >
+                    {{ preset.label }}
+                  </button>
+                </div>
+                <div class="sim-scenario-inputs twin-tabular">
+                  <label class="sim-scenario-field">
+                    <span>来水</span>
+                    <select
+                      :value="scenarioInflowScale"
+                      aria-label="预测来水倍率"
+                      data-testid="single-scenario-inflow"
+                      @change="handleInflowScaleSelect"
+                    >
+                      <option v-for="v in inflowScaleOptions" :key="v" :value="v">{{ v.toFixed(2).replace(/0$/, '') }}×</option>
+                    </select>
+                  </label>
+                  <label class="sim-scenario-field">
+                    <span>控蓄</span>
+                    <select
+                      :value="scenarioTargetOffsetM"
+                      aria-label="目标控蓄水位偏移"
+                      data-testid="single-scenario-offset"
+                      @change="handleTargetOffsetSelect"
+                    >
+                      <option v-for="v in targetOffsetOptions" :key="v" :value="v">{{ v > 0 ? `+${v}m` : `${v}m` }}</option>
+                    </select>
+                  </label>
+                  <label class="sim-scenario-field">
+                    <span>控泄</span>
+                    <select
+                      :value="scenarioMaxReleaseM3s ?? ''"
+                      aria-label="下游最大控泄上限"
+                      data-testid="single-scenario-cap"
+                      @change="handleMaxReleaseSelect"
+                    >
+                      <option v-for="opt in maxReleaseOptions" :key="opt.label" :value="opt.value ?? ''">{{ opt.label }}</option>
+                    </select>
+                  </label>
+                </div>
               </div>
 
               <div class="sim-kpi-grid twin-tabular">
@@ -2687,6 +2883,14 @@ function onCameraSelect(key: string | number) {
                     降水 {{ activeWatershedDay?.precip_mmday != null ? activeWatershedDay.precip_mmday.toFixed(1) : '—' }} ·
                     融雪 {{ activeWatershedDay?.snowmelt_mmday != null ? activeWatershedDay.snowmelt_mmday.toFixed(2) : '—' }}
                   </strong>
+                </div>
+                <div
+                  v-else-if="isCustomScenario && scenarioMetricsBadge"
+                  class="sim-chart-metrics-strip sim-chart-metrics-strip--scenario twin-tabular"
+                  data-testid="single-scenario-metrics-strip"
+                >
+                  <span>{{ scenarioRunning ? '求解中…' : '在线调节' }}</span>
+                  <strong>{{ scenarioMetricsBadge }}</strong>
                 </div>
                 <div v-else-if="simHydroChartOption && activeRunMetricBadge" class="sim-chart-metrics-strip twin-tabular">
                   <span>{{ activeRun?.model_code }} 率定指标</span>
@@ -3091,6 +3295,80 @@ function onCameraSelect(key: string | number) {
   margin-bottom: 6px;
 }
 
+.sim-scenario-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.sim-scenario-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.sim-preset-btn {
+  padding: 3px 2px;
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.95);
+  background: rgba(var(--twin-color-canvas-rgb), 0.72);
+  color: var(--twin-color-muted);
+  font-size: 10.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sim-preset-btn:hover {
+  border-color: var(--twin-color-accent);
+  color: var(--twin-color-text);
+}
+
+.sim-preset-btn--active {
+  border-color: var(--twin-color-accent);
+  background: rgba(0, 216, 255, 0.16);
+  color: #e8f8ff;
+  font-weight: 600;
+}
+
+.sim-scenario-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.sim-scenario-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 2px 5px;
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.9);
+  background: rgba(var(--twin-color-canvas-rgb), 0.78);
+  font-size: 10px;
+  color: var(--twin-color-muted);
+}
+
+.sim-scenario-field select {
+  width: 54px;
+  border: 0;
+  background: transparent;
+  color: var(--twin-color-accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  text-align: right;
+}
+
+.sim-scenario-field select option {
+  background: #0b182a;
+  color: #e8f4ff;
+}
+
+.sim-chart-metrics-strip--scenario strong {
+  color: #38f2d2;
+}
+
 .metric-mini-tag {
   font-size: 10.5px;
   color: var(--twin-color-accent);
@@ -3245,11 +3523,19 @@ function onCameraSelect(key: string | number) {
   border: 1px solid rgba(var(--twin-color-structure-rgb), 0.72);
   font-size: 10px;
   color: var(--twin-color-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sim-chart-metrics-strip > span {
+  flex-shrink: 0;
 }
 
 .sim-chart-metrics-strip strong {
   color: var(--twin-color-accent);
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sim-progress-block {

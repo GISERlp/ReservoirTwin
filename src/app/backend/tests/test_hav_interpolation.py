@@ -1,6 +1,6 @@
 import pytest
 
-from app.modules.reservoirs.service import interpolate_hav_linear
+from app.modules.reservoirs.service import interpolate_hav_by_storage, interpolate_hav_linear
 
 
 def test_hav_interpolation_midpoint() -> None:
@@ -13,6 +13,13 @@ def test_hav_interpolation_midpoint() -> None:
     assert clamped is False
     assert area == pytest.approx(11.0)
     assert storage == pytest.approx(745.0)
+
+    # 反向库容查水位精确可逆
+    s_back, h_back, a_back, s_clamped = interpolate_hav_by_storage(elevs, areas, storages, storage)
+    assert s_clamped is False
+    assert s_back == pytest.approx(745.0)
+    assert h_back == pytest.approx(3245.0)
+    assert a_back == pytest.approx(11.0)
 
 
 def test_hav_interpolation_clamps_out_of_range() -> None:

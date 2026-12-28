@@ -4,7 +4,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.modules.simulations.schemas import SimulationRunOut, SimulationTimeseriesOut
+from app.modules.simulations.schemas import (
+    ScenarioRegulationOut,
+    ScenarioRegulationRequest,
+    SimulationRunOut,
+    SimulationTimeseriesOut,
+)
 from app.modules.simulations.service import SimulationService
 
 router = APIRouter(prefix="/simulations", tags=["simulations"])
@@ -24,6 +29,19 @@ async def list_site_simulation_runs(
     service: SimulationService = Depends(get_simulation_service),
 ) -> list[SimulationRunOut]:
     return await service.list_runs_for_site(site_id)
+
+
+@router.post(
+    "/reservoirs/{site_id}/scenario",
+    response_model=ScenarioRegulationOut,
+    summary="在线运行径流预测与水库调节情景推演（基于 26F 物理方程与 H-A-V 质量守恒）",
+)
+async def run_site_regulation_scenario(
+    site_id: str,
+    payload: ScenarioRegulationRequest,
+    service: SimulationService = Depends(get_simulation_service),
+) -> ScenarioRegulationOut:
+    return await service.run_regulation_scenario(site_id=site_id, req=payload)
 
 
 @router.get(

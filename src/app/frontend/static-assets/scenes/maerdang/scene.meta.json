@@ -228,14 +228,14 @@
       },
       "powerhouse": {
         "position": [
-          -45,
-          145,
-          -595
+          52.8,
+          154.4,
+          -566.8
         ],
         "focus": [
-          -100,
-          40,
-          -325
+          -98,
+          32.6,
+          -334.8
         ]
       },
       "downstream-bridge": {
@@ -248,6 +248,138 @@
           -35,
           48,
           -740
+        ]
+      },
+      "upstream-face": {
+        "position": [
+          19.8,
+          229.3,
+          372.7
+        ],
+        "focus": [
+          -131,
+          107.5,
+          140.7
+        ]
+      },
+      "rockfill-slope": {
+        "position": [
+          14.3,
+          232.3,
+          -377.7
+        ],
+        "focus": [
+          -136.5,
+          110.5,
+          -145.7
+        ]
+      },
+      "dam-crest": {
+        "position": [
+          23.3,
+          333,
+          -232
+        ],
+        "focus": [
+          -127.5,
+          211.2,
+          0
+        ]
+      },
+      "spillway-headworks": {
+        "position": [
+          -11.8,
+          258.4,
+          -136.6
+        ],
+        "focus": [
+          86.5,
+          179,
+          14.6
+        ]
+      },
+      "spillway-crane": {
+        "position": [
+          36.9,
+          265.2,
+          -81.4
+        ],
+        "focus": [
+          88.5,
+          223.5,
+          -2
+        ]
+      },
+      "dam-cranes": {
+        "position": [
+          167.7,
+          257.2,
+          -32.7
+        ],
+        "focus": [
+          198,
+          226.5,
+          14
+        ]
+      },
+      "switchyard": {
+        "position": [
+          81.2,
+          326.7,
+          -359
+        ],
+        "focus": [
+          232,
+          204.9,
+          -127
+        ]
+      },
+      "gis-aux-buildings": {
+        "position": [
+          135.9,
+          295.7,
+          -275.8
+        ],
+        "focus": [
+          232,
+          218.1,
+          -128
+        ]
+      },
+      "transmission": {
+        "position": [
+          128.2,
+          324.9,
+          -587
+        ],
+        "focus": [
+          279,
+          203.1,
+          -355
+        ]
+      },
+      "tailrace-shaft": {
+        "position": [
+          -8.8,
+          73.2,
+          -451.9
+        ],
+        "focus": [
+          -39,
+          48.8,
+          -405.5
+        ]
+      },
+      "hillside-banner": {
+        "position": [
+          287.8,
+          236.6,
+          -168.4
+        ],
+        "focus": [
+          318,
+          212.2,
+          -122
         ]
       }
     }
@@ -376,80 +508,126 @@
   "damParts": [
     {
       "id": "upstream-face",
-      "nodeName": "cfrd_concrete_face_slab",
       "name": "211 m 高混凝土防渗面板",
       "category": "防渗结构",
-      "description": "黄河干流海拔最高、坝高 211 m 的玛尔挡混凝土面板堆石坝（CFRD）上游钢筋混凝土防渗面板。"
+      "description": "黄河海拔最高 211 m 高面板堆石坝上游混凝土防渗面板。",
+      "nodeName": "cfrd_concrete_face_slab"
     },
     {
       "id": "rockfill-slope",
-      "nodeName": "cfrd_rockfill_downstream",
       "name": "下游高原堆石坝体",
       "category": "挡水枢纽",
-      "description": "211 m 高级配堆石下游坝壳，配多级检修马道与排水护坡。"
+      "description": "211 m 级混凝土面板堆石坝下游高原堆石坝体。",
+      "nodeName": "cfrd_rockfill_downstream"
     },
     {
       "id": "dam-crest",
-      "nodeName": "cfrd_crest_road",
       "name": "3283 m 坝顶公路与防浪墙",
       "category": "巡检交通",
-      "description": "海拔 3283.0 m 坝顶交通道路、上游防浪墙及两岸上坝衔接道路。"
+      "description": "全长 371 m、海拔 3283 m 的坝顶交通道路。",
+      "nodeName": "cfrd_crest_road"
     },
     {
       "id": "spillway-headworks",
-      "nodeName": "spillway_headworks",
       "name": "右岸三孔溢洪道控制闸室",
       "category": "泄洪设施",
-      "description": "布置于右岸山体的三孔开敞式溢洪道首部控制闸室与启闭平台。"
+      "description": "右岸三孔开敞式溢洪道进口控制闸室与工作弧形闸门墩。",
+      "nodeName": "spillway_headworks"
     },
     {
       "id": "spillway-chute",
-      "nodeName": "spillway_chute_and_flip_bucket",
       "name": "430 m 陡槽泄洪道与挑流鼻坎",
       "category": "泄洪设施",
-      "description": "三孔联合高速泄洪陡槽及末端高水头挑流鼻坎，直泄下游黄河消力塘。"
+      "description": "全长 430 m 的高水头混凝土陡槽泄洪道与末端挑流鼻坎。",
+      "nodeName": "spillway_chute_and_flip_bucket"
+    },
+    {
+      "id": "spillway-crane",
+      "name": "右岸溢洪道双台门式启闭机",
+      "category": "启闭设备",
+      "description": "布置于右岸三孔溢洪道控制闸室顶部的两台红色门式启闭机。",
+      "nodeName": "Split__spillway_gantry_cranes"
     },
     {
       "id": "intake-tower",
-      "nodeName": "intake_tower_5unit",
       "name": "右岸 5 机地下厂房引水塔",
       "category": "取水设施",
-      "description": "2,320 MW 地下主厂房 5 台机组联合岸塔式进水口、拦污栅槽与检修栈桥。"
+      "description": "为 5 台地下发电机组（总装机 2,320 MW）供水的岸塔式联合进水塔。",
+      "nodeName": "intake_tower_5unit",
+      "nodeNames": [
+        "intake_tower_5unit",
+        "intake_trashrack_recess"
+      ]
     },
     {
       "id": "dam-cranes",
-      "nodeName": "gantry_cranes_red",
-      "name": "进水塔与溢洪道门式启闭机",
+      "name": "5 机引水塔门式启闭机",
       "category": "启闭设备",
-      "description": "右岸引水塔与溢洪道闸室顶部的红白/青色大型门式启闭机。"
+      "description": "布置于右岸 5 机联合引水塔顶部的红色门式启闭机。",
+      "nodeName": "Split__intake_gantry_crane"
     },
     {
       "id": "switchyard",
-      "nodeName": "substation_750kv_gis_hall",
-      "name": "750 kV 气体绝缘开关站与高压出线",
+      "name": "750 kV 气体绝缘开关站主厂房",
       "category": "变电设施",
-      "description": "国内海拔最高的 750 kV 室内气体绝缘金属封闭开关站（SF₆ 组合电器）主厂房、母线筒及高压输电铁塔群。"
+      "description": "高原 750 kV 室内 GIS 开关站主厂房、SF6 母线构架与主变防火墙。",
+      "nodeName": "Split__gis_main_hall",
+      "nodeNames": [
+        "Split__gis_main_hall",
+        "Split__gis_main_accents",
+        "gis_busbars_and_firewalls",
+        "gis_terrace_foundation"
+      ]
+    },
+    {
+      "id": "gis-aux-buildings",
+      "name": "开关站继保与副厂房建筑群",
+      "category": "附属建筑",
+      "description": "位于 750 kV GIS 主厂房南侧的两栋继电保护与运行值班副楼。",
+      "nodeName": "Split__gis_aux_buildings",
+      "nodeNames": [
+        "Split__gis_aux_buildings",
+        "Split__gis_aux_accents"
+      ]
+    },
+    {
+      "id": "transmission",
+      "name": "750 kV 高压出线铁塔群",
+      "category": "变电设施",
+      "description": "由 750 kV 开关站跨谷送出的 6 座高原超高压镀锌钢输电铁塔。",
+      "nodeName": "transmission_towers_750kv"
     },
     {
       "id": "powerhouse",
-      "nodeName": "underground_powerhouse_tailrace",
       "name": "地下厂房尾水出口",
       "category": "发电设施",
-      "description": "2,320 MW 地下式水电站尾水隧洞出口闸门与下游尾水渠。"
+      "description": "2,320 MW 地下厂房 5 机尾水隧洞出口混凝土挡墙与孔口结构。",
+      "nodeName": "Split__tailrace_main",
+      "nodeNames": [
+        "Split__tailrace_main",
+        "tailrace_outlet_portals_dark"
+      ]
+    },
+    {
+      "id": "tailrace-shaft",
+      "name": "尾水下游通气与观测塔楼",
+      "category": "附属建筑",
+      "description": "位于尾水出口下游约 108 m 岸坡上的独立通气/监测塔楼。",
+      "nodeName": "Split__tailrace_shaft"
     },
     {
       "id": "downstream-bridge",
-      "nodeName": "downstream_river_bridge",
       "name": "下游黄河跨河大桥",
       "category": "下游设施",
-      "description": "横跨大坝下游黄河峡谷的枢纽对外交通桥梁。"
+      "description": "横跨下游黄河峡谷的 313 m 混凝土交通大桥。",
+      "nodeName": "downstream_river_bridge"
     },
     {
       "id": "hillside-banner",
-      "nodeName": "hillside_red_banner",
       "name": "山坡枢纽标识标语",
       "category": "附属设施",
-      "description": "玛尔挡高原峡谷山坡红色工程主题标识标牌。"
+      "description": "玛尔挡水电站山坡醒目红色标识标语。",
+      "nodeName": "hillside_red_banner"
     }
   ],
   "sources": [
@@ -458,7 +636,7 @@
     "Poly Haven CC0 1.0 PBR texture sets"
   ],
   "assetVersions": {
-    "model": "c49dbc7a",
+    "model": "27df689f",
     "waterData": "e79f40c2",
     "basinExtension": "1c71ce40",
     "hdBathymetry": "a0c515b7",

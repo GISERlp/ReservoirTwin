@@ -330,14 +330,242 @@
       },
       "switchyard": {
         "position": [
-          -48,
-          118,
-          -385
+          -15.1,
+          139.3,
+          -465.2
         ],
         "focus": [
-          -178,
-          28,
-          -242
+          -165.9,
+          17.5,
+          -233.2
+        ]
+      },
+      "dam-arch": {
+        "position": [
+          -150.8,
+          187.7,
+          -198.2
+        ],
+        "focus": [
+          0,
+          65.9,
+          33.8
+        ]
+      },
+      "dam-crest": {
+        "position": [
+          141,
+          266.9,
+          -254.1
+        ],
+        "focus": [
+          -9.8,
+          145.1,
+          -22.1
+        ]
+      },
+      "gravity-blocks": {
+        "position": [
+          75.9,
+          245.4,
+          -284.1
+        ],
+        "focus": [
+          226.7,
+          123.6,
+          -52.1
+        ]
+      },
+      "left-gravity-block": {
+        "position": [
+          -58.9,
+          378.7,
+          -221.6
+        ],
+        "focus": [
+          -207,
+          123,
+          -19.8
+        ]
+      },
+      "mid-outlets": {
+        "position": [
+          -78.6,
+          183.9,
+          -272.1
+        ],
+        "focus": [
+          72.2,
+          62.1,
+          -40.1
+        ]
+      },
+      "dam-cranes": {
+        "position": [
+          103.7,
+          248.4,
+          -101.8
+        ],
+        "focus": [
+          -0.6,
+          164.1,
+          58.7
+        ]
+      },
+      "spillway-crane": {
+        "position": [
+          213.2,
+          189.8,
+          -79.6
+        ],
+        "focus": [
+          245,
+          164.1,
+          -30.7
+        ]
+      },
+      "tailrace-crane": {
+        "position": [
+          -30.2,
+          47.4,
+          -135.4
+        ],
+        "focus": [
+          0,
+          22.8,
+          -89
+        ]
+      },
+      "pylons-gis": {
+        "position": [
+          54.7,
+          100,
+          -108.5
+        ],
+        "focus": [
+          -9,
+          48.5,
+          -10.5
+        ]
+      },
+      "hv-pylons": {
+        "position": [
+          -144.8,
+          288.5,
+          -217
+        ],
+        "focus": [
+          6,
+          166.7,
+          15
+        ]
+      },
+      "stilling-basin": {
+        "position": [
+          -113.3,
+          96.7,
+          -319.6
+        ],
+        "focus": [
+          0.5,
+          4.7,
+          -144.5
+        ]
+      },
+      "downstream-bridge-near": {
+        "position": [
+          -82.6,
+          95.1,
+          -520
+        ],
+        "focus": [
+          18.1,
+          13.7,
+          -365
+        ]
+      },
+      "downstream-gallery-road": {
+        "position": [
+          -66.1,
+          147.3,
+          -927.1
+        ],
+        "focus": [
+          84.7,
+          25.5,
+          -695.1
+        ]
+      },
+      "longyangxia-town": {
+        "position": [
+          -379.2,
+          274,
+          407
+        ],
+        "focus": [
+          -530,
+          152.2,
+          175
+        ]
+      },
+      "gate-1": {
+        "position": [
+          208.3,
+          164.5,
+          -73.5
+        ],
+        "focus": [
+          238.5,
+          140.2,
+          -27.1
+        ]
+      },
+      "gate-2": {
+        "position": [
+          219.3,
+          164.5,
+          -83.1
+        ],
+        "focus": [
+          249.4,
+          140.2,
+          -36.7
+        ]
+      },
+      "gate-3": {
+        "position": [
+          -37.8,
+          159.6,
+          6.7
+        ],
+        "focus": [
+          -68,
+          135.2,
+          53.1
+        ]
+      },
+      "gate-4": {
+        "position": [
+          38.3,
+          98.9,
+          -19.6
+        ],
+        "focus": [
+          68.5,
+          74.5,
+          26.8
+        ]
+      },
+      "gate-5": {
+        "position": [
+          52.3,
+          64.9,
+          -35.6
+        ],
+        "focus": [
+          82.5,
+          40.5,
+          10.8
         ]
       }
     }
@@ -542,94 +770,169 @@
   "damParts": [
     {
       "id": "dam-arch",
-      "nodeName": "Part__dam-arch",
       "name": "178 m 混凝土重力拱坝",
       "category": "挡水枢纽",
-      "description": "18 坝段定圆心定半径重力拱坝（上部深灰褐风化带 + 横向悬臂检修廊道 + 竖向分缝）。"
+      "description": "18 坝段定圆心定半径重力拱坝（上部深灰褐风化带、横向悬臂检修廊道与竖向分缝）。",
+      "nodeName": "Part__dam-arch",
+      "nodeNames": [
+        "Part__dam-arch",
+        "Split__dam_galleries"
+      ]
     },
     {
       "id": "dam-crest",
-      "nodeName": "Part__dam-crest",
       "name": "坝顶交通桥与双电梯竖井塔",
       "category": "巡检交通",
-      "description": "2610.0 m 弧形交通桥面、防浪墙、水平廊道及两座对称尖顶电梯竖井塔楼。"
-    },
-    {
-      "id": "dam-cranes",
-      "nodeName": "Part__dam-cranes",
-      "name": "坝顶与尾水门式启闭机",
-      "category": "启闭设备",
-      "description": "主坝中央大型镂空钢架门机、右岸溢洪道门机及坝后尾水平台黄色门式启闭机。"
-    },
-    {
-      "id": "pylons-gis",
-      "nodeName": "Part__pylons-gis",
-      "name": "330 kV 高压输电铁塔与厂顶出线构架",
-      "category": "变电设施",
-      "description": "两岸与坝顶 330 kV 高压钢格构铁塔及坝后厂房顶部两排高压出线与主变构架。"
+      "description": "2610.0 m 弧形坝顶交通桥面、防浪墙及两座对称尖顶电梯竖井塔楼。",
+      "nodeName": "Split__dam_crest_bridge"
     },
     {
       "id": "gravity-blocks",
-      "nodeName": "Part__gravity-blocks",
-      "name": "两岸重力墩与副坝",
-      "category": "挡水结构",
-      "description": "右岸 103.35 m 重力墩、左岸 57.18 m 重力墩及两岸贴山副坝。"
+      "name": "右岸重力墩与副坝",
+      "category": "挡水枢纽",
+      "description": "右岸重力墩及衔接溢洪道的混凝土重力副坝段。",
+      "nodeName": "Split__right_gravity_block"
+    },
+    {
+      "id": "left-gravity-block",
+      "name": "左岸重力墩与副坝",
+      "category": "挡水枢纽",
+      "description": "左岸重力墩与连接左坝肩山体的混凝土重力副坝段。",
+      "nodeName": "Split__left_gravity_block"
     },
     {
       "id": "right-spillway",
-      "nodeName": "Part__right-spillway",
       "name": "右岸 2 孔泄槽式溢洪道",
       "category": "泄洪设施",
-      "description": "3 墩 2 孔亮白光滑混凝土泄槽、细长中隔墙与扩散斜扭挑流鼻坎。"
+      "description": "右岸高陡泄槽与挑流鼻坎，布置 1–2 号表孔溢洪闸门。",
+      "nodeName": "Part__right-spillway"
     },
     {
       "id": "left-spillway",
-      "nodeName": "Part__left-spillway",
       "name": "左岸挑流槽与贴崖锚固大护坡",
       "category": "泄洪设施",
-      "description": "左岸高架中孔泄洪槽、末端挑流大墩及紧靠左岸岩壁的分块混凝土防冲大护坡。"
+      "description": "左岸高孔挑流溢洪槽（3 号闸门）及紧贴左岸陡崖的锚固护坡工程。",
+      "nodeName": "Part__left-spillway"
     },
     {
       "id": "mid-outlets",
-      "nodeName": "Part__mid-outlets",
-      "name": "11/12 号坝段深底孔闸室高塔",
+      "name": "11/12 号坝段深底孔闸室与泄槽",
       "category": "泄洪设施",
-      "description": "主坝中左两座高低错落带窗闸室高塔与层叠挡水导墙。"
+      "description": "拱坝中部深孔泄水与底孔排沙闸室高塔及坝后陡坡泄槽（4–5 号闸门）。",
+      "nodeName": "Part__mid-outlets",
+      "nodeNames": [
+        "Part__mid-outlets",
+        "Part__mid-outlets-chute"
+      ]
     },
     {
       "id": "powerhouse",
-      "nodeName": "Part__powerhouse",
       "name": "坝后 1,280 MW 混合式发电厂房",
       "category": "发电设施",
-      "description": "平顶混凝土平台（含右侧白色副厂房与 330 kV 高压出线构架）、8 孔尾水出口与 7 座尾水闸墩。"
+      "description": "紧靠拱坝下游趾部布置的 4×320 MW 坝后地面主厂房、中控副厂房与尾水孔槽。",
+      "nodeName": "Part__powerhouse",
+      "nodeNames": [
+        "Part__powerhouse",
+        "Part__powerhouse-ctrl",
+        "Part__building-roofs",
+        "Part__tailrace-slots"
+      ]
     },
     {
-      "id": "downstream-bridge",
-      "nodeName": "Part__downstream-bridge",
-      "name": "龙羊峡水电站黄河吊桥（双塔悬索）",
-      "category": "下游设施",
-      "description": "横跨大坝下游深切碧绿黄河峡谷的跨河交通桥梁及两岸混凝土桥台。"
+      "id": "dam-cranes",
+      "name": "主坝坝顶门式启闭机",
+      "category": "启闭设备",
+      "description": "布置于拱坝坝顶轨道上的大型镂空门式启闭机。",
+      "nodeName": "Split__dam_crest_cranes"
     },
     {
-      "id": "downstream-gallery-road",
-      "nodeName": "Part__downstream-gallery-road",
-      "name": "下游沿崖防落石明洞与护岸公路",
-      "category": "下游设施",
-      "description": "沿下游左岸陡峭花岗岩悬崖修筑的混凝土护岸高墙公路、防落石明洞及右岸盘山进场路。"
+      "id": "spillway-crane",
+      "name": "右岸溢洪道门式启闭机",
+      "category": "启闭设备",
+      "description": "专用于启闭右岸 2 孔表孔泄槽溢洪道检修与工作闸门的门式启闭机。",
+      "nodeName": "Split__spillway_crane"
+    },
+    {
+      "id": "tailrace-crane",
+      "name": "厂后尾水门式启闭机",
+      "category": "启闭设备",
+      "description": "布置于主厂房下游尾水平台、用于启闭 4 台机组尾水闸门的门式启闭机。",
+      "nodeName": "Split__tailrace_crane"
+    },
+    {
+      "id": "pylons-gis",
+      "name": "厂顶 330 kV 出线构架与母线",
+      "category": "变电设施",
+      "description": "主厂房顶部 330 kV 钢结构出线门型构架、GIS 铝母线筒与主变防火墙。",
+      "nodeName": "Split__gis_roof_gantry",
+      "nodeNames": [
+        "Split__gis_roof_gantry",
+        "Part__gis-busducts",
+        "Part__transformer-firewalls"
+      ]
+    },
+    {
+      "id": "hv-pylons",
+      "name": "两岸 330 kV 高压输电铁塔",
+      "category": "变电设施",
+      "description": "矗立于左右两岸坝肩山脊的 330 kV 高压跨谷输电终端铁塔。",
+      "nodeName": "Split__hv_pylons"
     },
     {
       "id": "switchyard",
-      "nodeName": "Part__switchyard",
-      "name": "下游左岸厂区与上游龙羊峡镇",
-      "category": "附属建筑",
-      "description": "下游左岸台地蓝顶配电楼、红白檐工业长厂房及上游左岸龙羊峡镇区建筑群。"
+      "name": "下游左岸 330 kV 升压开关站",
+      "category": "变电设施",
+      "description": "位于下游左岸台地的 330 kV 升压开关站厂房、场地与配套屋面设施。",
+      "nodeName": "Split__switchyard_hall",
+      "nodeNames": [
+        "Split__switchyard_hall",
+        "Part__switchyard-roof",
+        "Part__switchyard-pad",
+        "Part__switchyard-red"
+      ]
     },
     {
       "id": "stilling-basin",
-      "nodeName": "Part__stilling-basin",
       "name": "下游消力池与尾水护岸",
       "category": "消能结构",
-      "description": "翡翠绿深切峡谷消能池与两岸护岸。"
+      "description": "承接深底孔下泄水流与机组发电尾水的下游左右岸混凝土导墙与护岸。",
+      "nodeName": "Part__stilling-basin"
+    },
+    {
+      "id": "downstream-bridge-near",
+      "name": "近坝下游跨河交通桥",
+      "category": "下游设施",
+      "description": "位于消力池下游侧的厂区内部跨河交通桥梁。",
+      "nodeName": "Part__downstream-bridge-near"
+    },
+    {
+      "id": "downstream-bridge",
+      "name": "龙羊峡黄河双塔悬索吊桥",
+      "category": "下游设施",
+      "description": "跨越黄河峡谷的双塔悬索钢缆公路吊桥。",
+      "nodeName": "Part__downstream-bridge",
+      "nodeNames": [
+        "Part__downstream-bridge",
+        "Part__bridge-cables"
+      ]
+    },
+    {
+      "id": "downstream-gallery-road",
+      "name": "下游沿崖防落石明洞与护岸公路",
+      "category": "巡检交通",
+      "description": "沿下游峡谷两岸峭壁修建的防落石明洞与对外交通公路。",
+      "nodeName": "Part__downstream-gallery-road"
+    },
+    {
+      "id": "longyangxia-town",
+      "name": "上游龙羊峡镇建筑群",
+      "category": "附属建筑",
+      "description": "坐落于大坝上游左岸高台地的龙羊峡镇区建筑（与下游开关站独立）。",
+      "nodeName": "Split__longyangxia_town",
+      "nodeNames": [
+        "Split__longyangxia_town",
+        "Part__town-roofs"
+      ]
     },
     {
       "id": "gate-1",
@@ -680,7 +983,7 @@
     "Poly Haven CC0 1.0 PBR texture sets"
   ],
   "assetVersions": {
-    "model": "c4648340",
+    "model": "6a5a898a",
     "waterData": "b84ccf2d",
     "basinExtension": "5b0a159e",
     "hdBathymetry": "5bafa62d",

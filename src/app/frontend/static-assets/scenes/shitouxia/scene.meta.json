@@ -659,26 +659,26 @@
     "partViews": {
       "spillway-chute": {
         "position": [
-          -110,
-          175,
-          -425
+          -85.3,
+          195.2,
+          -295.3
         ],
         "focus": [
-          -220,
-          45,
-          -135
+          -236.1,
+          73.4,
+          -63.3
         ]
       },
       "powerhouse": {
         "position": [
-          35,
-          92,
-          -395
+          40.3,
+          84.4,
+          -376.7
         ],
         "focus": [
-          132,
-          28,
-          -242
+          122,
+          18.4,
+          -251
         ]
       },
       "rockfill-slope": {
@@ -691,6 +691,150 @@
           -18,
           68,
           -75
+        ]
+      },
+      "upstream-face": {
+        "position": [
+          -150.8,
+          175.1,
+          316.9
+        ],
+        "focus": [
+          0,
+          53.3,
+          84.9
+        ]
+      },
+      "dam-crest": {
+        "position": [
+          -146.3,
+          234.1,
+          -240.5
+        ],
+        "focus": [
+          4.5,
+          112.3,
+          -8.5
+        ]
+      },
+      "z-berm-road": {
+        "position": [
+          -118.4,
+          178.4,
+          -324.1
+        ],
+        "focus": [
+          32.4,
+          56.6,
+          -92.1
+        ]
+      },
+      "stilling-basin": {
+        "position": [
+          -24.9,
+          134.1,
+          -500.1
+        ],
+        "focus": [
+          -175.7,
+          12.3,
+          -268.1
+        ]
+      },
+      "intake-tower": {
+        "position": [
+          83.2,
+          195.5,
+          430
+        ],
+        "focus": [
+          234,
+          73.7,
+          198
+        ]
+      },
+      "dam-cranes": {
+        "position": [
+          104.2,
+          63.3,
+          -305.2
+        ],
+        "focus": [
+          134.4,
+          31.8,
+          -258.8
+        ]
+      },
+      "service-house": {
+        "position": [
+          149.1,
+          68.8,
+          -359.6
+        ],
+        "focus": [
+          221.1,
+          10.7,
+          -248.9
+        ]
+      },
+      "downstream-bridge": {
+        "position": [
+          -71.8,
+          125.3,
+          -647
+        ],
+        "focus": [
+          79,
+          3.5,
+          -415
+        ]
+      },
+      "sign-powerhouse": {
+        "position": [
+          91.8,
+          61.2,
+          -298.8
+        ],
+        "focus": [
+          122,
+          36.8,
+          -252.4
+        ]
+      },
+      "gate-1": {
+        "position": [
+          -222.8,
+          129.2,
+          -39.4
+        ],
+        "focus": [
+          -253,
+          104.8,
+          7
+        ]
+      },
+      "gate-2": {
+        "position": [
+          -208.8,
+          129.2,
+          -39.4
+        ],
+        "focus": [
+          -239,
+          104.8,
+          7
+        ]
+      },
+      "gate-3": {
+        "position": [
+          -194.8,
+          129.2,
+          -39.4
+        ],
+        "focus": [
+          -225,
+          104.8,
+          7
         ]
       }
     }
@@ -804,84 +948,131 @@
   "damParts": [
     {
       "id": "upstream-face",
-      "nodeName": "DamConcreteFace",
       "name": "上游混凝土防渗面板",
       "category": "防渗结构",
-      "description": "大通河石头峡 114.5 m 高混凝土面板堆石坝上游分缝防渗面板（坝顶长 424 m）。"
+      "description": "铺设于石头峡 114.5 m 高堆石坝上游坡面的混凝土防渗面板。",
+      "nodeName": "DamConcreteFace"
     },
     {
       "id": "rockfill-slope",
-      "nodeName": "DamRockfillBody",
-      "name": "下游堆石坝体与之字形马道",
+      "name": "下游堆石坝体",
       "category": "挡水枢纽",
-      "description": "级配开采堆石下游坝壳，配多层之字形检修马道与排水护坡。"
+      "description": "石头峡混凝土面板堆石坝下游堆石坝壳主体。",
+      "nodeName": "DamRockfillBody"
     },
     {
       "id": "dam-crest",
-      "nodeName": "AsphaltRoads",
-      "name": "坝顶公路与两岸上坝道路",
+      "name": "坝顶沥青公路与防浪墙",
       "category": "巡检交通",
-      "description": "贯通 424 m 坝顶的沥青道路及连接左岸溢洪道与右岸厂区的盘山进场公路。",
-      "anchorThree": [
-        0,
-        115,
-        -2
+      "description": "贯通 434 m 坝顶的沥青交通道路与上游混凝土防浪护栏。",
+      "nodeName": "Split__dam_crest_road",
+      "nodeNames": [
+        "Split__dam_crest_road",
+        "Split__dam_crest_precast"
+      ]
+    },
+    {
+      "id": "z-berm-road",
+      "name": "下游之字形检修马道",
+      "category": "巡检交通",
+      "description": "沿下游堆石坝坡盘旋而下的之字形巡检道路与挡土混凝土墙。",
+      "nodeName": "Split__z_berm_road",
+      "nodeNames": [
+        "Split__z_berm_road",
+        "Split__berm_retaining_conc",
+        "Split__dam_berm_precast"
       ]
     },
     {
       "id": "spillway-chute",
-      "nodeName": "StructConcrete",
-      "name": "左岸 3 孔溢洪道与泄槽",
+      "name": "左岸 3 孔溢洪道与控制闸室",
       "category": "泄洪设施",
-      "description": "左岸三孔开敞式溢洪道控制段、218 m 混凝土陡槽及末端斜向挑流鼻坎。",
-      "anchorThree": [
-        -239,
-        68,
-        -110
+      "description": "左岸 3 孔溢洪道控制闸室（赭黄墙体与红顶启闭房）、218 m 陡槽与斜向挑流鼻坎。",
+      "nodeName": "Split__spillway_conc",
+      "nodeNames": [
+        "Split__spillway_conc",
+        "Split__spillway_ctrl_facade",
+        "Split__spillway_ctrl_roof",
+        "Split__spillway_ctrl_glass",
+        "Split__spillway_precast"
+      ]
+    },
+    {
+      "id": "stilling-basin",
+      "name": "左岸下游消力池与护坦",
+      "category": "消能结构",
+      "description": "承接左岸 3 孔溢洪道下泄水流的消力池混凝土边墙与护坦。",
+      "nodeName": "Split__stilling_basin_conc",
+      "nodeNames": [
+        "Split__stilling_basin_conc",
+        "Split__stilling_basin_precast"
+      ]
+    },
+    {
+      "id": "intake-tower",
+      "name": "上游右岸引水进水塔与栈桥",
+      "category": "取水设施",
+      "description": "位于库区右岸水中的发电引水进水塔（红顶启闭室）及 230 m 跨水交通栈桥。",
+      "nodeName": "Split__intake_bridge_conc",
+      "nodeNames": [
+        "Split__intake_bridge_conc",
+        "Split__intake_facade",
+        "Split__intake_roof",
+        "Split__intake_bridge_deck",
+        "Split__intake_glass",
+        "Split__intake_precast",
+        "Split__intake_hoist_beam"
       ]
     },
     {
       "id": "powerhouse",
-      "nodeName": "PowerhouseFacade",
-      "name": "右岸 90 MW 地面发电厂房与进水塔",
+      "name": "右岸 90 MW 地面发电厂房",
       "category": "发电设施",
-      "description": "右岸赭黄外立面地面主厂房（3 台水轮发电机组）、引水进水塔及交通栈桥。",
-      "anchorThree": [
-        132,
-        34,
-        -242
+      "description": "右岸下游赭黄色地面主厂房（3×30 MW）、窗带与尾水基础结构。",
+      "nodeName": "Split__powerhouse_facade",
+      "nodeNames": [
+        "Split__powerhouse_facade",
+        "Split__powerhouse_conc",
+        "Split__powerhouse_glass",
+        "Split__powerhouse_precast"
       ]
     },
     {
       "id": "dam-cranes",
-      "nodeName": "GantryCraneYellow",
-      "name": "厂房与溢洪道黄色门机",
+      "name": "右岸厂房尾水黄色门机",
       "category": "启闭设备",
-      "description": "厂房尾水平台及溢洪道闸室顶部的黄色门式启闭机。",
-      "anchorThree": [
-        130,
-        32,
-        -268
-      ]
+      "description": "布置于右岸地面厂房尾水平台上的黄色门式启闭机。",
+      "nodeName": "Split__powerhouse_crane"
     },
     {
       "id": "service-house",
-      "nodeName": "RedRoofStation",
-      "name": "厂区红顶管理调度站",
-      "category": "附属建筑",
-      "description": "枢纽附属值守管理站与升压配套设施。",
-      "anchorThree": [
-        -240,
-        118,
-        2
+      "name": "右岸厂区升压开关站与辅房",
+      "category": "变电设施",
+      "description": "紧邻右岸发电厂房东侧台地的开关站构筑物与生产辅房。",
+      "nodeName": "Split__switchyard_conc",
+      "nodeNames": [
+        "Split__switchyard_conc",
+        "Split__switchyard_precast"
+      ]
+    },
+    {
+      "id": "downstream-bridge",
+      "name": "下游大通河跨河大桥",
+      "category": "下游设施",
+      "description": "位于厂房下游约 180 m 处的 218 m 跨大通河混凝土柱墩公路大桥。",
+      "nodeName": "Split__bridge_deck",
+      "nodeNames": [
+        "Split__bridge_deck",
+        "Split__bridge_piers",
+        "Split__bridge_parapet"
       ]
     },
     {
       "id": "sign-powerhouse",
-      "nodeName": "SignPowerhouse",
       "name": "厂房“石头峡水电站”标识",
       "category": "附属设施",
-      "description": "地面主厂房下游立面顶部工程名称标识牌。"
+      "description": "悬挂于右岸地面发电厂房外立面的电站名称标识。",
+      "nodeName": "SignPowerhouse"
     },
     {
       "id": "gate-1",
@@ -914,7 +1105,7 @@
     "Poly Haven CC0 1.0 PBR texture sets"
   ],
   "assetVersions": {
-    "model": "2f1e4b21",
+    "model": "d974acbe",
     "waterData": "8a66bbfb",
     "basinExtension": "11e10ed5",
     "hdBathymetry": "25b0eac7",

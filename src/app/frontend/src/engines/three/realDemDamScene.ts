@@ -242,7 +242,7 @@ export interface RealDemMeta {
   readonly terrainVisual?: RealDemTerrainVisualConfig
   readonly collisionEnvelopes?: readonly RealDemCollisionEnvelope[]
   readonly gates: readonly RealDemGateSpec[]
-  readonly damParts: readonly (DamPart & { readonly nodeName: string })[]
+  readonly damParts: readonly (DamPart & { readonly nodeName: string; readonly nodeNames?: readonly string[] })[]
   readonly sources: readonly string[]
 }
 
@@ -5843,7 +5843,15 @@ export function mountRealDemScene(
     const { scene: gltfScene } = await dracoGltf.loader.parseAsync(await glbRes.arrayBuffer(), new URL('.', glbHref).href)
     if (disposed) return meta
 
-    const partByNode = new Map(meta.damParts.map((p) => [p.nodeName, p]))
+    const partByNode = new Map<string, (typeof meta.damParts)[number]>()
+    for (const p of meta.damParts) {
+      partByNode.set(p.nodeName, p)
+      if (p.nodeNames) {
+        for (const extraNode of p.nodeNames) {
+          partByNode.set(extraNode, p)
+        }
+      }
+    }
     const interactiveGroup = new THREE.Group()
     interactiveGroup.name = `RealDemInteractive_${siteId}`
     const occluders: THREE.Object3D[] = []

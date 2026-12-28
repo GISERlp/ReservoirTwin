@@ -359,3 +359,37 @@ async def test_watershed_full_chain_endpoints(
     day = day_resp.json()
     assert day["upstream_obs_m3s"] == pytest.approx(355.0)
     assert day["subbasin_q_json"]["B001"] == pytest.approx(6.4)
+
+
+@pytest.mark.asyncio
+async def test_online_regulation_scenario_mass_balance_and_controls(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    await seed_maerdang_fixture(db_session)
+
+    # 1) 偏丰来水 + 控泄限流情景：严格满足水量平衡且削减洪峰
+    resp = await client.post(
+        "/api/v1/simulations/reservoirs/maerdang/scenario",
+        json={
+            "inflow_scale": 1.35,
+            "target_level_offset_m": -4.0,
+            "max_release_m3s": 380.0,
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["site_id"] == "maerdang"
+    assert body["count"] == 3
+    summary = body["summary"]
+    assert abs(summary["mass_balance_error_mm3"]) < 0.05
+    assert summary["peak_inflow_m3s"] == pytest.approx(440.0 * 1.35, abs=0.2)
+    assert summary["peak_outflow_m3s"] <= 380.5
+    assert summary["cap_active_days"] >= 1
+    assert body["points"][1]["level_obs_m"] is None  # 严禁对缺测实测水位补零
+
+    # 2) 无调度模型的站点返回 404
+    missing = await client.post(
+        "/api/v1/simulations/reservoirs/longyangxia/scenario",
+        json={"inflow_scale": 1.2},
+    )
+    assert missing.status_code == 404

@@ -202,6 +202,90 @@
           31.6,
           245
         ]
+      },
+      "access-road": {
+        "position": [
+          15.8,
+          174.9,
+          -213.4
+        ],
+        "focus": [
+          166.6,
+          53.1,
+          18.6
+        ]
+      },
+      "hv-towers": {
+        "position": [
+          -1003.6,
+          70.1,
+          220.4
+        ],
+        "focus": [
+          -1049,
+          32.5,
+          150.7
+        ]
+      },
+      "gate-1": {
+        "position": [
+          -66.8,
+          40.9,
+          -50.8
+        ],
+        "focus": [
+          -97,
+          16.5,
+          -4.4
+        ]
+      },
+      "gate-2": {
+        "position": [
+          -51.8,
+          40.9,
+          -50.8
+        ],
+        "focus": [
+          -82,
+          16.5,
+          -4.4
+        ]
+      },
+      "gate-3": {
+        "position": [
+          -36.8,
+          40.9,
+          -50.8
+        ],
+        "focus": [
+          -67,
+          16.5,
+          -4.4
+        ]
+      },
+      "gate-4": {
+        "position": [
+          -19.9,
+          47.4,
+          -48.6
+        ],
+        "focus": [
+          -50,
+          23,
+          -2.2
+        ]
+      },
+      "gate-5": {
+        "position": [
+          -7.6,
+          47.4,
+          -48.6
+        ],
+        "focus": [
+          -37.7,
+          23,
+          -2.2
+        ]
       }
     }
   },
@@ -439,6 +523,13 @@
       "description": "海甸峡闸坝结合枢纽的右岸碾压混凝土（RCC）非溢流重力坝段与左岸挡水坝段（坝顶总长 316 m、最大坝高 46 m、坝顶高程 2004.0 m），右端衔接西南盘山进场路，下游坝脚茂林环绕。"
     },
     {
+      "id": "access-road",
+      "name": "右岸西南盘山进场公路",
+      "category": "巡检交通",
+      "description": "衔接海甸峡右岸非溢流坝肩的 250 m 盘山混凝土进场交通路。",
+      "nodeName": "Part__gravity-dam_sw_road"
+    },
+    {
       "id": "dam-crest",
       "nodeName": "Part__dam-crest",
       "name": "坝顶交通桥与防浪墙",
@@ -492,7 +583,18 @@
       "nodeName": "Part__switchyard",
       "name": "110 kV 室外升压站",
       "category": "变电设施",
-      "description": "紧邻副厂房西南侧下台地的 110 kV 室外升压站，含 3 台主变压器、3 排门型出线构架与西坡高压输电铁塔。"
+      "description": "紧邻副厂房西南侧下台地的 110 kV 室外升压站，含主变场地与 3 排门型出线构架。",
+      "nodeNames": [
+        "Part__switchyard",
+        "Part__switchyard_gantry"
+      ]
+    },
+    {
+      "id": "hv-towers",
+      "name": "110 kV 西坡高压输电铁塔",
+      "category": "变电设施",
+      "description": "矗立于锁林升压站西侧山坡的两座 110 kV 镀锌钢高压出线铁塔。",
+      "nodeName": "Part__hv-towers"
     },
     {
       "id": "service-house",
@@ -550,7 +652,7 @@
     "Photogrammetric cross-calibration against public engineering specs (316 m crest, 46 m max height, 3-bay sluice + 2-bay overflow + RCC dam, 60 MW Suolin powerhouse)"
   ],
   "assetVersions": {
-    "model": "1970b0b0",
+    "model": "531fe81e",
     "waterData": "76e4c732",
     "geoSplat": "928b1e2d",
     "foliage": "6635e209",

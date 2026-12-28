@@ -148,6 +148,162 @@
           102,
           -45
         ]
+      },
+      "rockfill-slope": {
+        "position": [
+          -150.8,
+          176.8,
+          -314
+        ],
+        "focus": [
+          0,
+          55,
+          -82
+        ]
+      },
+      "upstream-face": {
+        "position": [
+          -150.8,
+          224.8,
+          246.8
+        ],
+        "focus": [
+          0,
+          103,
+          14.8
+        ]
+      },
+      "dam-crest": {
+        "position": [
+          -146.3,
+          219.9,
+          -252.5
+        ],
+        "focus": [
+          4.5,
+          98.1,
+          -20.5
+        ]
+      },
+      "spillway-crane": {
+        "position": [
+          -217.9,
+          146.1,
+          -61.4
+        ],
+        "focus": [
+          -248,
+          120.8,
+          -15
+        ]
+      },
+      "spillway-tunnels": {
+        "position": [
+          14.5,
+          222.3,
+          -530.3
+        ],
+        "focus": [
+          -136.3,
+          100.5,
+          -298.3
+        ]
+      },
+      "intake-crane": {
+        "position": [
+          211.6,
+          149.6,
+          -4.2
+        ],
+        "focus": [
+          241.7,
+          122.3,
+          -50.6
+        ]
+      },
+      "penstocks": {
+        "position": [
+          78.2,
+          174.1,
+          -377.9
+        ],
+        "focus": [
+          229,
+          52.3,
+          -145.9
+        ]
+      },
+      "tailrace-crane": {
+        "position": [
+          133.8,
+          56.1,
+          -317.9
+        ],
+        "focus": [
+          164,
+          30.8,
+          -271.5
+        ]
+      },
+      "switchyard": {
+        "position": [
+          100.7,
+          146.5,
+          -484
+        ],
+        "focus": [
+          251.5,
+          24.7,
+          -252
+        ]
+      },
+      "transmission": {
+        "position": [
+          306.5,
+          220.1,
+          -399.8
+        ],
+        "focus": [
+          457.3,
+          98.3,
+          -167.8
+        ]
+      },
+      "downstream-bridge": {
+        "position": [
+          76.4,
+          135.8,
+          -560.5
+        ],
+        "focus": [
+          -31.6,
+          48.5,
+          -394.2
+        ]
+      },
+      "gate-1": {
+        "position": [
+          -200.7,
+          127.8,
+          -73.6
+        ],
+        "focus": [
+          -230.9,
+          103.5,
+          -27.2
+        ]
+      },
+      "gate-2": {
+        "position": [
+          -213.1,
+          127.8,
+          -82
+        ],
+        "focus": [
+          -243.2,
+          103.5,
+          -35.6
+        ]
       }
     }
   },
@@ -225,73 +381,136 @@
   "damParts": [
     {
       "id": "rockfill-slope",
-      "nodeName": "Dam_CFRD_DownstreamFace",
       "name": "132.2 m 混凝土面板堆石坝体",
       "category": "挡水枢纽",
-      "description": "公伯峡混凝土面板堆石坝下游堆石坝壳（最大坝高 132.2 m、坝顶长 429 m，菱形混凝土格构护坡）。"
+      "description": "公伯峡 132.2 m 高混凝土面板堆石坝下游堆石坝体与心墙结构。",
+      "nodeName": "Dam_CFRD_DownstreamFace",
+      "nodeNames": [
+        "Dam_CFRD_DownstreamFace",
+        "Dam_Core"
+      ]
     },
     {
       "id": "upstream-face",
-      "nodeName": "Dam_CFRD_UpstreamFace",
       "name": "上游混凝土防渗面板",
       "category": "防渗结构",
-      "description": "面向 2005 m 正常蓄水位库区的钢筋混凝土分缝防渗面板。"
+      "description": "铺设于大坝上游坡面的混凝土防渗面板。",
+      "nodeName": "Dam_CFRD_UpstreamFace"
     },
     {
       "id": "dam-crest",
-      "nodeName": "Dam_Crest_Road",
       "name": "2010 m 坝顶沥青公路与防浪墙",
       "category": "巡检交通",
-      "description": "贯通两岸坝肩的 2010.0 m 高程坝顶交通公路及防浪墙。"
+      "description": "长 468 m、高程 2010 m 的坝顶沥青道路及上游防浪墙护栏。",
+      "nodeName": "Dam_Crest_Road",
+      "nodeNames": [
+        "Dam_Crest_Road",
+        "Dam_Parapet_Walls"
+      ]
     },
     {
       "id": "spillway-chute",
-      "nodeName": "Spillway_Concrete",
       "name": "左岸两孔开敞式溢洪道",
       "category": "泄洪设施",
-      "description": "沿左岸岩坡斜切布置的两孔开敞式混凝土溢洪道泄槽与末端挑流鼻坎。"
+      "description": "左岸 2 孔开敞式溢洪道闸室、417 m 混凝土陡槽与末端挑流鼻坎。",
+      "nodeName": "Spillway_Concrete"
+    },
+    {
+      "id": "spillway-crane",
+      "name": "左岸溢洪道门式启闭机",
+      "category": "启闭设备",
+      "description": "布置于左岸两孔溢洪道闸室顶部的橙色门式启闭机。",
+      "nodeName": "Spillway_Gantry_Orange"
     },
     {
       "id": "spillway-tunnels",
-      "nodeName": "Tunnel_Horseshoe_Portal",
       "name": "泄洪洞马蹄形出口",
       "category": "泄洪设施",
-      "description": "左岸/右岸岸边泄洪隧洞马蹄形混凝土洞脸及消能渠道。"
+      "description": "左岸泄洪洞马蹄形混凝土洞口、暗洞段与下游防冲护渠。",
+      "nodeName": "Tunnel_Horseshoe_Portal",
+      "nodeNames": [
+        "Tunnel_Horseshoe_Portal",
+        "Tunnel_Dark_Bore",
+        "Tunnel_Rust_Channel"
+      ]
     },
     {
       "id": "intake-tower",
-      "nodeName": "Power_Intake_Colonnade",
       "name": "右岸发电引水进水口",
       "category": "取水设施",
-      "description": "右岸 5 机联合发电引水进水口排架、闸墩与橙色门式启闭机。"
+      "description": "右岸 5 台机组联合进水口排架与塔柱结构。",
+      "nodeName": "Power_Intake_Colonnade"
+    },
+    {
+      "id": "intake-crane",
+      "name": "右岸进水口门式启闭机",
+      "category": "启闭设备",
+      "description": "布置于右岸发电引水进水口顶部的橙色门式启闭机。",
+      "nodeName": "Power_Gantry_Orange"
     },
     {
       "id": "penstocks",
-      "nodeName": "Penstocks_5x_Octagonal",
       "name": "5 条坝后明管压力钢管",
       "category": "引水系统",
-      "description": "顺右岸岩坡铺设至厂房的 5 条大直径发电引水压力钢管。"
+      "description": "沿右岸坡面平行敷设的 5 条八边形引水压力明管与混凝土管床。",
+      "nodeName": "Penstocks_5x_Octagonal",
+      "nodeNames": [
+        "Penstocks_5x_Octagonal",
+        "Penstock_Chute_Bed"
+      ]
     },
     {
       "id": "powerhouse",
-      "nodeName": "Powerhouse_Red_Cladding",
       "name": "右岸 1,500 MW 地面厂房",
       "category": "发电设施",
-      "description": "5×300 MW 地面主厂房（标志性砖红外立面与采光窗带）、尾水平台及橙色尾水门机。"
+      "description": "右岸下游 5×300 MW 红色饰面地面发电厂房、混凝土框架、主变防火墙与采光窗带。",
+      "nodeName": "Powerhouse_Red_Cladding",
+      "nodeNames": [
+        "Powerhouse_Red_Cladding",
+        "Powerhouse_Concrete_Frame_Firewalls",
+        "Powerhouse_Glass_A",
+        "Powerhouse_Glass_B",
+        "Powerhouse_Glass_C",
+        "Powerhouse_Window_Interior"
+      ]
+    },
+    {
+      "id": "tailrace-crane",
+      "name": "右岸尾水门式启闭机",
+      "category": "启闭设备",
+      "description": "布置于地面厂房下游尾水平台的橙色门式启闭机。",
+      "nodeName": "Tailrace_Gantry_Orange"
     },
     {
       "id": "switchyard",
-      "nodeName": "Switchyard_GIS_Red",
-      "name": "330 kV 气体绝缘开关站与出线构架",
+      "name": "330 kV 气体绝缘开关站",
       "category": "变电设施",
-      "description": "厂区配套 330 kV 室内封闭式气体绝缘开关站建筑（SF₆ 组合电器）、主变防火墙与钢结构出线构架。"
+      "description": "厂房下游侧 330 kV 室内 GIS 开关站主楼、平台地基与 SF6 组合电器。",
+      "nodeName": "Switchyard_GIS_Red",
+      "nodeNames": [
+        "Switchyard_GIS_Red",
+        "Switchyard_GIS_Roof",
+        "Switchyard_Pad",
+        "Transformers_SF6_GIS"
+      ]
+    },
+    {
+      "id": "transmission",
+      "name": "330 kV 高压出线铁塔与绝缘子",
+      "category": "变电设施",
+      "description": "开关站对外送电的 330 kV 高压钢结构铁塔群与瓷瓶绝缘子串。",
+      "nodeName": "Switchyard_Steel_Towers",
+      "nodeNames": [
+        "Switchyard_Steel_Towers",
+        "Switchyard_Insulators"
+      ]
     },
     {
       "id": "downstream-bridge",
-      "nodeName": "Bridge_Asphalt_Deck",
       "name": "下游跨河交通大桥",
       "category": "下游设施",
-      "description": "横跨公伯峡下游黄河河道的厂区对外交通桥梁及沿崖进场公路。"
+      "description": "跨越黄河下游河道的沥青桥面交通大桥。",
+      "nodeName": "Bridge_Asphalt_Deck"
     },
     {
       "id": "gate-1",

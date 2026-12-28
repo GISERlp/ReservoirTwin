@@ -120,6 +120,49 @@ export interface SimulationTimeseriesResponse {
   points: SimulationDailyPoint[]
 }
 
+export interface ScenarioRegulationRequest {
+  base_run_id?: string | null
+  start_date?: string | null
+  end_date?: string | null
+  inflow_scale: number
+  target_level_offset_m: number
+  max_release_m3s?: number | null
+  min_release_m3s?: number | null
+  initial_level_m?: number | null
+}
+
+export interface ScenarioSummaryMetrics {
+  peak_inflow_m3s: number
+  peak_outflow_m3s: number
+  peak_shaving_pct: number
+  peak_downstream_m3s: number
+  max_level_m: number
+  min_level_m: number
+  end_level_m: number
+  max_storage_mm3: number
+  min_storage_mm3: number
+  total_inflow_mm3: number
+  total_outflow_mm3: number
+  storage_delta_mm3: number
+  mass_balance_error_mm3: number
+  spill_days: number
+  cap_active_days: number
+  overtop_guard_days: number
+  baseline_peak_outflow_m3s: number | null
+  baseline_max_level_m: number | null
+}
+
+export interface ScenarioRegulationResponse {
+  site_id: string
+  base_run_id: string
+  model_code: string
+  scenario_label: string
+  params: ScenarioRegulationRequest
+  summary: ScenarioSummaryMetrics
+  count: number
+  points: SimulationDailyPoint[]
+}
+
 export interface MonitoringChannelLatest {
   site_id: string
   channel_code: string
@@ -312,6 +355,28 @@ export function fetchSimulationTimeseries(
     `/simulations/runs/${encodeURIComponent(runId)}/timeseries${suffix}`,
     signal,
   )
+}
+
+export async function runRegulationScenario(
+  siteId: string,
+  payload: ScenarioRegulationRequest,
+  signal?: AbortSignal,
+): Promise<ScenarioRegulationResponse | null> {
+  try {
+    const res = await fetch(
+      `${API_BASE}/simulations/reservoirs/${encodeURIComponent(siteId)}/scenario`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal,
+      },
+    )
+    if (!res.ok) return null
+    return (await res.json()) as ScenarioRegulationResponse
+  } catch {
+    return null
+  }
 }
 
 export async function fetchSiteMonitoringChannels(

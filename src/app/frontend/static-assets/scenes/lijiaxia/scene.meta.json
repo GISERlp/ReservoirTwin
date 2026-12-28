@@ -570,14 +570,14 @@
     "partViews": {
       "powerhouse": {
         "position": [
-          52,
-          114,
-          -218
+          73.8,
+          229,
+          -255.2
         ],
         "focus": [
           0,
-          58,
-          -38
+          39.4,
+          -55
         ]
       },
       "penstocks": {
@@ -594,14 +594,86 @@
       },
       "spillway-chute": {
         "position": [
-          175,
-          245,
-          -395
+          -150.8,
+          196.8,
+          -284
         ],
         "focus": [
-          -12,
-          72,
-          -25
+          0,
+          75,
+          -52
+        ]
+      },
+      "dam-arch": {
+        "position": [
+          -150.8,
+          179.3,
+          -289.6
+        ],
+        "focus": [
+          0,
+          57.5,
+          -57.6
+        ]
+      },
+      "intake-gates": {
+        "position": [
+          110.4,
+          220.8,
+          -170.1
+        ],
+        "focus": [
+          0,
+          131.6,
+          -0.2
+        ]
+      },
+      "hv-pylons": {
+        "position": [
+          -130.8,
+          306.1,
+          -418.8
+        ],
+        "focus": [
+          20,
+          184.3,
+          -186.8
+        ]
+      },
+      "dam-cranes": {
+        "position": [
+          -74.8,
+          182,
+          -64.1
+        ],
+        "focus": [
+          -105,
+          151.4,
+          -17.7
+        ]
+      },
+      "tailrace-crane": {
+        "position": [
+          -12.2,
+          55.5,
+          -133.2
+        ],
+        "focus": [
+          18,
+          31.2,
+          -86.8
+        ]
+      },
+      "sign-wall": {
+        "position": [
+          -39.8,
+          158.4,
+          -53.9
+        ],
+        "focus": [
+          0,
+          126.2,
+          7.4
         ]
       }
     }
@@ -731,72 +803,83 @@
   "damParts": [
     {
       "id": "dam-arch",
-      "nodeName": "ArchDamShell",
       "name": "155 m 三心圆双曲拱坝",
       "category": "挡水枢纽",
-      "description": "李家峡三心圆混凝土双曲拱坝（最大坝高 155 m、坝顶高程 2185 m、正常蓄水位 2180 m），横跨坎布拉红岩峡谷。",
-      "anchorThree": [
-        0,
-        96,
-        -8
-      ]
+      "description": "李家峡 155 m 高三心圆混凝土双曲拱坝主坝体（正常蓄水位 2180 m）。",
+      "nodeName": "ArchDamShell"
     },
     {
       "id": "spillway-chute",
-      "nodeName": "HydraulicConcrete",
       "name": "左右两岸 4 孔溢洪表孔与泄槽",
       "category": "泄洪设施",
-      "description": "分列拱坝主厂房左右两翼的 4 孔溢洪表孔、导墙及双侧对称挑流泄槽。",
-      "anchorThree": [
-        -62,
-        78,
-        -56
+      "description": "拱坝左右两侧对称布置的 4 孔溢洪表孔、启闭闸室与挑流泄槽。",
+      "nodeName": "Split__spillway_chutes",
+      "nodeNames": [
+        "Split__spillway_chutes",
+        "Split__spillway_hoist_rooms"
       ]
-    },
-    {
-      "id": "powerhouse",
-      "nodeName": "PowerhouseConcrete",
-      "name": "坝后双排机 2,000 MW 发电厂房",
-      "category": "发电设施",
-      "description": "世界首创双排机布置的 5×400 MW 坝后地面厂房、尾水平台及副厂房群。",
-      "anchorThree": [
-        0,
-        58,
-        -38
-      ]
-    },
-    {
-      "id": "penstocks",
-      "nodeName": "SteelPenstocks",
-      "name": "5 条坝后背管引水压力钢管",
-      "category": "引水系统",
-      "description": "紧贴双曲拱坝下游面敷设的 5 条大直径钢衬钢筋混凝土背管。"
-    },
-    {
-      "id": "dam-cranes",
-      "nodeName": "CraneOrangeYellow",
-      "name": "坝顶与尾水门式启闭机",
-      "category": "启闭设备",
-      "description": "拱坝坝顶及双排机厂房尾水平台的橙黄色门式启闭机。"
-    },
-    {
-      "id": "sign-wall",
-      "nodeName": "NameplateSign",
-      "name": "枢纽标识铭牌",
-      "category": "附属设施",
-      "description": "坝后厂房及坝肩位置的“李家峡水电站”工程标识牌。"
     },
     {
       "id": "intake-gates",
-      "nodeName": "DarkSteel",
-      "name": "闸门与机电钢构件",
+      "name": "4 孔溢洪表孔弧形闸门",
       "category": "启闭设备",
-      "description": "表孔泄洪钢闸门、进水口拦污栅及厂区高压出线钢构架。",
-      "anchorThree": [
-        0,
-        128,
-        -4
+      "description": "左右两岸 4 个溢洪表孔的工作弧形钢闸门。",
+      "nodeName": "Split__spillway_gates"
+    },
+    {
+      "id": "penstocks",
+      "name": "5 条坝后背管引水压力钢管",
+      "category": "引水系统",
+      "description": "紧贴拱坝下游面敷设的 5 条坝后背管式发电引水压力钢管。",
+      "nodeName": "SteelPenstocks"
+    },
+    {
+      "id": "powerhouse",
+      "name": "坝后双排机 2,000 MW 发电主厂房",
+      "category": "发电设施",
+      "description": "国内外首创的坝后双排机布置地面主厂房（5×400 MW）、采光窗带与下游尾水挡墙（已剥离原埋于右岸山体内的副楼暗盒）。",
+      "nodeName": "Split__powerhouse_main",
+      "nodeNames": [
+        "Split__powerhouse_main",
+        "Split__powerhouse_glass",
+        "Split__tailrace_wall"
       ]
+    },
+    {
+      "id": "hv-pylons",
+      "name": "330 kV 高压出线铁塔",
+      "category": "变电设施",
+      "description": "矗立于下游两岸山脊的 330 kV 高压输电铁塔及混凝土塔基。",
+      "nodeName": "Split__hv_towers",
+      "nodeNames": [
+        "Split__hv_towers",
+        "Split__pylon_footings"
+      ]
+    },
+    {
+      "id": "dam-cranes",
+      "name": "坝顶门式启闭机",
+      "category": "启闭设备",
+      "description": "布置于拱坝坝顶左岸轨道上的橙黄色门式启闭机。",
+      "nodeName": "Split__crest_crane",
+      "nodeNames": [
+        "Split__crest_crane",
+        "Split__crest_crane_glass"
+      ]
+    },
+    {
+      "id": "tailrace-crane",
+      "name": "坝后尾水门式启闭机",
+      "category": "启闭设备",
+      "description": "布置于双排机主厂房尾水平台上的门式启闭机。",
+      "nodeName": "Split__tailrace_crane"
+    },
+    {
+      "id": "sign-wall",
+      "name": "枢纽标识铭牌",
+      "category": "附属设施",
+      "description": "矗立于大坝醒目位置的李家峡水电站枢纽标识铭牌。",
+      "nodeName": "NameplateSign"
     }
   ],
   "sources": [
@@ -805,7 +888,7 @@
     "Poly Haven CC0 1.0 PBR texture sets"
   ],
   "assetVersions": {
-    "model": "2c8fa16f",
+    "model": "5da9bae5",
     "waterData": "c16bb01a",
     "basinExtension": "650b61d0",
     "hdBathymetry": "e8429feb",

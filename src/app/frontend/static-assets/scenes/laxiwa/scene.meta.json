@@ -554,38 +554,122 @@
       },
       "gis-station": {
         "position": [
-          70,
-          325,
-          -255
+          142.8,
+          295.4,
+          -247.2
         ],
         "focus": [
-          220,
-          222,
-          -65
+          250.1,
+          208.7,
+          -82
         ]
       },
       "dam-cranes": {
         "position": [
-          12,
-          260,
-          -110
+          31.8,
+          254.3,
+          -61
         ],
         "focus": [
-          62,
-          218,
-          -16
+          61.9,
+          225.9,
+          -14.6
         ]
       },
       "spillway-chute": {
         "position": [
-          -22,
-          225,
-          -460
+          -85.9,
+          263.9,
+          -136.5
         ],
         "focus": [
-          5,
-          42,
-          -165
+          0,
+          194.4,
+          -4.3
+        ]
+      },
+      "intake-gates": {
+        "position": [
+          79.8,
+          221.7,
+          -127.8
+        ],
+        "focus": [
+          -0.4,
+          156.1,
+          -4.4
+        ]
+      },
+      "stilling-basin": {
+        "position": [
+          -82.3,
+          262,
+          -457.9
+        ],
+        "focus": [
+          19.2,
+          1,
+          -182.4
+        ]
+      },
+      "dam-crest": {
+        "position": [
+          150.7,
+          303.5,
+          -265.4
+        ],
+        "focus": [
+          -0.1,
+          181.7,
+          -33.4
+        ]
+      },
+      "intake-tower": {
+        "position": [
+          35.9,
+          281.2,
+          321.2
+        ],
+        "focus": [
+          172.9,
+          170.5,
+          110.3
+        ]
+      },
+      "intake-crane": {
+        "position": [
+          144.9,
+          257,
+          169.4
+        ],
+        "focus": [
+          175.1,
+          227.1,
+          123
+        ]
+      },
+      "transmission": {
+        "position": [
+          273.1,
+          383.5,
+          -197.3
+        ],
+        "focus": [
+          348,
+          323,
+          -82
+        ]
+      },
+      "sign-wall": {
+        "position": [
+          -166.3,
+          248.6,
+          -131.5
+        ],
+        "focus": [
+          -196.5,
+          224.2,
+          -85.1
         ]
       }
     }
@@ -716,94 +800,105 @@
   "damParts": [
     {
       "id": "dam-arch",
-      "nodeName": "ArchDamShell",
       "name": "250 m 抛物线双曲薄拱坝",
       "category": "挡水枢纽",
-      "description": "拉西瓦 250 m 级混凝土双曲拱坝（坝顶高程 2460 m、正常蓄水位 2452 m），坝身布置 3 个表孔与 2 个深孔分层挑流泄洪。",
-      "anchorThree": [
-        0,
-        148,
-        -18
+      "description": "拉西瓦 250 m 级混凝土双曲拱坝（坝顶高程 2460 m、正常蓄水位 2452 m），含坝身下游面 3 道水平检修马道。",
+      "nodeName": "ArchDamShell",
+      "nodeNames": [
+        "ArchDamShell",
+        "Split__arch_galleries"
       ]
     },
     {
       "id": "spillway-chute",
-      "nodeName": "StructConcrete",
-      "name": "坝顶闸墩与水垫塘二道坝",
-      "category": "泄洪消能",
-      "description": "主坝表孔泄洪闸墩、右岸地下厂房引水进水口构筑物及下游 240 m 水垫塘与混凝土二道坝。",
-      "anchorThree": [
-        5,
-        48,
-        -165
-      ]
+      "name": "坝顶 3 表孔与 2 深孔挑流闸墩",
+      "category": "泄洪设施",
+      "description": "拱坝坝顶对称布置的 3 个泄洪表孔闸墩、2 个深孔挑流鼻坎与溢流堰混凝土结构。",
+      "nodeName": "Split__spillway_piers"
+    },
+    {
+      "id": "intake-gates",
+      "name": "表深孔 5 孔泄洪弧形闸门",
+      "category": "启闭设备",
+      "description": "拱坝 3 个表孔与 2 个深孔分层挑流泄洪工作弧形钢闸门。",
+      "nodeName": "Split__spillway_gates_steel"
+    },
+    {
+      "id": "stilling-basin",
+      "name": "下游水垫塘与二道坝",
+      "category": "消能结构",
+      "description": "承接拱坝高水头表深孔挑流空中碰撞消能的水垫塘混凝土护坦、边墙与下游二道坝。",
+      "nodeName": "Split__plunge_pool"
     },
     {
       "id": "dam-crest",
-      "nodeName": "PrecastLight",
-      "name": "坝顶交通与护坡格构工程",
+      "name": "坝顶交通桥与钢护栏",
       "category": "巡检交通",
-      "description": "坝顶交通防浪墙、两岸边坡防冲混凝土护坡及附属检修通道。",
-      "anchorThree": [
-        0,
-        214,
-        -8
+      "description": "贯通 460 m 拱坝坝顶的 2460 m 高程交通桥面、两岸防浪墙与安全钢护栏。",
+      "nodeName": "Split__dam_crest_concrete",
+      "nodeNames": [
+        "Split__dam_crest_concrete",
+        "Split__dam_crest_rails"
       ]
     },
     {
       "id": "dam-cranes",
-      "nodeName": "CraneAmber",
-      "name": "坝顶与进水口门式启闭机",
+      "name": "坝顶门式启闭机",
       "category": "启闭设备",
-      "description": "拱坝坝顶及右岸引水进水口平台橙黄色大型门式启闭机。",
-      "anchorThree": [
-        62,
-        224,
-        -16
+      "description": "沿拱坝坝顶轨道运行的琥珀色门式启闭机（负责坝身表深孔检修门启闭）。",
+      "nodeName": "Split__dam_crest_crane",
+      "nodeNames": [
+        "Split__dam_crest_crane",
+        "Split__crane_cab_glass",
+        "Split__crest_crane_steel"
       ]
     },
     {
+      "id": "intake-tower",
+      "name": "右岸引水进水口与控制楼",
+      "category": "取水设施",
+      "description": "位于右岸库区山体的 4,200 MW 地下厂房引水隧洞进水口混凝土塔体、拦污栅钢构与控制楼。",
+      "nodeName": "Split__intake_concrete",
+      "nodeNames": [
+        "Split__intake_concrete",
+        "Split__intake_hall_wall",
+        "Split__intake_hall_glass",
+        "Split__intake_steel"
+      ]
+    },
+    {
+      "id": "intake-crane",
+      "name": "右岸进水口门式启闭机",
+      "category": "启闭设备",
+      "description": "布置于右岸引水进水口平台上的专用门式启闭机。",
+      "nodeName": "Split__intake_crane"
+    },
+    {
       "id": "gis-station",
-      "nodeName": "ArchGlass",
       "name": "右岸 750 kV 气体绝缘开关站",
       "category": "变电设施",
-      "description": "位于右岸高台地的 4,200 MW（6×700 MW）配套 750 kV 室内封闭式组合电器开关站厂房（SF₆ 气体绝缘设备）。",
-      "anchorThree": [
-        220,
-        224,
-        -65
+      "description": "右岸高台地两栋平行布置的 750 kV 室内 GIS 开关站主楼、幕墙玻璃与出线构架。",
+      "nodeName": "Split__gis_hall_walls",
+      "nodeNames": [
+        "Split__gis_hall_walls",
+        "Split__gis_hall_glass",
+        "Split__gis_foundation",
+        "Split__gis_gantry_steel"
       ]
     },
     {
       "id": "transmission",
-      "nodeName": "GalvSteel",
       "name": "750 kV 高压出线铁塔",
       "category": "变电设施",
-      "description": "右岸山脊与河谷上空的 750 kV 镀锌钢格构高压出线架构与输电铁塔。",
-      "anchorThree": [
-        190,
-        255,
-        -110
-      ]
+      "description": "矗立于右岸山脊的两座 750 kV 镀锌钢高压输电出线铁塔。",
+      "nodeName": "Split__hv_towers"
     },
     {
       "id": "sign-wall",
-      "nodeName": "SignLaxiwa",
       "name": "左坝肩枢纽标识牌",
       "category": "附属设施",
-      "description": "左岸花岗岩陡崖坝肩处的“拉西瓦水电站”工程铭牌墙。"
-    },
-    {
-      "id": "intake-gates",
-      "nodeName": "DarkSteel",
-      "name": "泄洪及尾水钢结构设施",
-      "category": "启闭设备",
-      "description": "表深孔钢闸门、进水口拦污栅轨道与尾水出口检修钢构件。",
-      "anchorThree": [
-        0,
-        178,
-        -20
-      ]
+      "description": "矗立于左坝肩山坡的拉西瓦水电站巨幅标识标语。",
+      "nodeName": "SignLaxiwa"
     }
   ],
   "sources": [
@@ -812,7 +907,7 @@
     "Poly Haven CC0 1.0 PBR texture sets"
   ],
   "assetVersions": {
-    "model": "11819edd",
+    "model": "42f8164c",
     "waterData": "43961c76",
     "basinExtension": "b026580c",
     "hdBathymetry": "0fa5c3e3",

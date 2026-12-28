@@ -50,7 +50,7 @@ REAL_SITE_DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "haidianxia": {
         "gate_count": 5,
-        "dead_level_m": None,
+        "dead_level_m": 1990.0,
         "normal_level_m": 2002.0,
         "dead_storage_mm3": None,
         "total_storage_mm3": None,
@@ -326,6 +326,151 @@ def ingest_maerdang_hav(
     return elevs, areas, storages
 
 
+BATHYMETRY_SUMMARY_PATH = REPO_ROOT / "reports/all-reservoirs-bathymetry-20261227/summary.json"
+
+OTHER_8_HAV_SPEC: dict[str, tuple[str, float]] = {
+    "longyangxia": ("bathymetry_tier2_3dlakes_hav", 2600.0),
+    "laxiwa": ("bathymetry_tier1b_srtm2000_hav", 2458.0),
+    "lijiaxia": ("bathymetry_tier2_3dlakes_hav", 2185.0),
+    "gongboxia": ("bathymetry_tier1b_srtm2000_hav", 2009.0),
+    "liujiaxia": ("bathymetry_tier2_3dlakes_hav", 1738.0),
+    "shitouxia": ("bathymetry_tier1a_glo30_hav", 3090.0),
+    "jiudianxia": ("bathymetry_tier1b_srtm2000_hav", 2206.0),
+    "haidianxia": ("bathymetry_tier1b_srtm2000_hav", 2004.0),
+}
+
+
+def ingest_other_8_sites_hav(session: Session) -> dict[str, int]:
+    """
+    基于全 9 站已验收高密水下库盆（field-grid.json 真实底高程栅格 + summary.json 分级库容标定），
+    为玛尔挡以外的其余 8 座实景站生成 1.0 m 等间距、严格单调递增的 H-A-V 曲线并入库，
+    同时回填死库容/总库容（已登记的工程总库容保持原值，仅补全缺失字段）。
+    """
+    prov_by_site: dict[str, dict[str, Any]] = {}
+    if BATHYMETRY_SUMMARY_PATH.is_file():
+        for entry in json.loads(BATHYMETRY_SUMMARY_PATH.read_text(encoding="utf-8")):
+            prov_by_site[str(entry["siteId"])] = entry.get("provenance") or {}
+
+    counts: dict[str, int] = {}
+    for site_id, (source_tag, max_slider_h) in OTHER_8_HAV_SPEC.items():
+        fg_path = SCENES_ROOT / site_id / "field-grid.json"
+        if not fg_path.is_file():
+            continue
+
+        fg = json.loads(fg_path.read_text(encoding="utf-8"))
+        grid = fg["grid"]
+        nx, ny = int(grid["nx"]), int(grid["ny"])
+        dx = (float(grid["xMax"]) - float(grid["xMin"])) / max(1, nx - 1)
+        dz = (float(grid["zMax"]) - float(grid["zMin"])) / max(1, ny - 1)
+        cell_area_m2 = dx * dz
+        valid_bed = [float(v) for v in grid["bedElevM"] if v is not None]
+        if not valid_bed:
+            continue
+
+        h_norm = float(fg["normalPoolLevelM"])
+        h_min = float(math.floor(min(valid_bed)))
+        h_top = float(math.ceil(max(h_norm, max_slider_h)))
+
+        # 用高密库盆（25–85 m）实测面积与体积做轻微比例标定，消除粗网格锯齿误差
+        raw_area_norm = sum(1 for v in valid_bed if h_norm > v) * cell_area_m2 / 1e6
+        raw_vol_norm = sum(max(0.0, h_norm - v) for v in valid_bed) * cell_area_m2 / 1e6
+        prov = prov_by_site.get(site_id, {})
+        ref_area = float(prov.get("areaKm2") or raw_area_norm)
+        ref_vol = float(prov.get("volumeMm3") or raw_vol_norm)
+        area_scale = ref_area / raw_area_norm if raw_area_norm > 1e-6 else 1.0
+        vol_scale = ref_vol / raw_vol_norm if raw_vol_norm > 1e-6 else 1.0
+
+        # 从最低库底至正常蓄水位按 1.0 m 逐层积分；超出正常蓄水位至滑块上限按 dV = A*dH 平滑外推
+        h_int_start = int(h_min)
+        h_int_norm = int(math.floor(h_norm))
+        h_int_top = int(h_top)
+
+        elevs: list[float] = []
+        areas: list[float] = []
+        storages: list[float] = []
+
+        prev_a = 0.0
+        prev_v = 0.0
+        for h_int in range(h_int_start, h_int_norm + 1):
+            h = float(h_int)
+            a_km2 = (sum(1 for v in valid_bed if h > v) * cell_area_m2 / 1e6) * area_scale
+            v_mm3 = (sum(max(0.0, h - v) for v in valid_bed) * cell_area_m2 / 1e6) * vol_scale
+            a_km2 = max(prev_a, a_km2)
+            v_mm3 = max(prev_v, v_mm3)
+            elevs.append(h)
+            areas.append(a_km2)
+            storages.append(v_mm3)
+            prev_a, prev_v = a_km2, v_mm3
+
+        # 精确补上 normalPoolLevelM 非整数点（如海甸峡 1998.5 m）
+        if h_norm > float(h_int_norm) + 1e-4:
+            a_km2 = max(prev_a, ref_area)
+            v_mm3 = max(prev_v, ref_vol)
+            elevs.append(round(h_norm, 2))
+            areas.append(a_km2)
+            storages.append(v_mm3)
+            prev_a, prev_v = a_km2, v_mm3
+
+        # 计算顶层坡面面积增长率（km²/m），用于正常蓄水位至校核/滑块上限间物理守恒积分
+        if len(elevs) >= 6:
+            da_dh = max(0.0, (areas[-1] - areas[-6]) / max(1.0, elevs[-1] - elevs[-6]))
+            da_dh = min(da_dh, areas[-1] * 0.06)
+        else:
+            da_dh = areas[-1] * 0.015
+
+        prev_h = elevs[-1]
+        for h_int in range(h_int_norm + 1, h_int_top + 1):
+            h = float(h_int)
+            if h <= prev_h + 1e-4:
+                continue
+            dh = h - prev_h
+            next_a = prev_a + da_dh * dh
+            # 1 km² * 1 m = 1 Mm³（精确单位换算）
+            next_v = prev_v + 0.5 * (prev_a + next_a) * dh
+            elevs.append(h)
+            areas.append(next_a)
+            storages.append(next_v)
+            prev_h, prev_a, prev_v = h, next_a, next_v
+
+        records = [
+            {
+                "site_id": site_id,
+                "source_tag": source_tag,
+                "elevation_m": round(h, 4),
+                "area_km2": round(a, 6),
+                "storage_mm3": round(v, 6),
+                "is_monotonic": True,
+            }
+            for h, a, v in zip(elevs, areas, storages)
+        ]
+
+        for chunk in _chunked(records, size=400):
+            stmt = pg_insert(ReservoirHavCurve).values(chunk)
+            upsert = stmt.on_conflict_do_update(
+                constraint="uq_hav_site_src_elev",
+                set_={
+                    "area_km2": stmt.excluded.area_km2,
+                    "storage_mm3": stmt.excluded.storage_mm3,
+                    "is_monotonic": stmt.excluded.is_monotonic,
+                },
+            )
+            session.execute(upsert)
+
+        # 用真实 H-A-V 回填缺失的 dead_storage_mm3 / total_storage_mm3
+        res_row = session.get(Reservoir, site_id)
+        if res_row is not None:
+            if res_row.dead_storage_mm3 is None and res_row.dead_level_m is not None:
+                _, _, _, dead_s = interpolate_hav_linear(elevs, areas, storages, res_row.dead_level_m)
+                res_row.dead_storage_mm3 = round(dead_s, 3)
+            if res_row.total_storage_mm3 is None and res_row.normal_level_m is not None:
+                _, _, _, norm_s = interpolate_hav_linear(elevs, areas, storages, res_row.normal_level_m)
+                res_row.total_storage_mm3 = round(norm_s, 3)
+
+        counts[site_id] = len(records)
+
+    return counts
+
+
 def _parse_metrics_table(rows: list[dict[str, str]], key_col: str) -> dict[str, dict[str, Any]]:
     result: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -438,7 +583,11 @@ def ingest_maerdang_26f_or_26g(
             "Cgate_m3s": _parse_float(row.get(f"Cgate_{version}_m3s")),
             "Hspill_m": _parse_float(row.get(f"Hspill_{version}_m")),
             "Cspill_m3s": _parse_float(row.get(f"Cspill_{version}_m3s")),
+            "tau_m": _parse_float(row.get(f"tau_{version}_m")),
+            "eta": _parse_float(row.get(f"eta_{version}")),
             "alpha_route": _parse_float(row.get(f"alpha_route_{version}")),
+            "Q_downstream_m3s": _parse_float(row.get("Q_downstream_m3s")),
+            "Q_routed_m3s": _parse_float(row.get(f"Q_res_out_routed_{version}_m3s")),
         }
 
         series_rows.append(
@@ -958,7 +1107,13 @@ def main() -> None:
                 )
 
                 n_mon = ingest_maerdang_monitoring(session, series_26f, maqu_obs_by_date)
-                print(f"[INGEST] 6/6 玛尔挡监测通道时序已入库: {n_mon} 条")
+                print(f"[INGEST] 6/7 玛尔挡监测通道时序已入库: {n_mon} 条")
+
+                other_hav = ingest_other_8_sites_hav(session)
+                print(
+                    f"[INGEST] 7/7 其余 8 座实景站分级水下库盆 H-A-V 曲线已入库: "
+                    f"{len(other_hav)} 站 / 共 {sum(other_hav.values())} 点 -> {other_hav}"
+                )
         else:
             n_res = ingest_reservoirs(session, None)
             print(f"[INGEST] 未找到 {ARCHIVE_PATH}，仅同步水库台账: {n_res} 座")

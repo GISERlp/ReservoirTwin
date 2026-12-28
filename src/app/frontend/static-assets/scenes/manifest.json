@@ -13,7 +13,7 @@
       "name": "九甸峡水库",
       "bundleLayout": "self-contained",
       "version": 3,
-      "contentVersion": "93a16c53",
+      "contentVersion": "51a2af1b",
       "dracoCompressed": true,
       "metaUrl": "scenes/jiudianxia/scene.meta.json",
       "modelUrl": "scenes/jiudianxia/model.glb",
@@ -23,12 +23,12 @@
       "note": "已统一迁入自包含目录 scenes/jiudianxia/ 并启用 16-bit Draco 几何压缩与 SHA-256 版本防缓存",
       "files": {
         "scenes/jiudianxia/model.glb": {
-          "bytes": 1828092,
-          "sha256": "0f37abcd9e8ab2e661936d13c5b2216ebbe925ddfecf7afcd5814afdaa7a7c9e"
+          "bytes": 1825444,
+          "sha256": "c4c89377b248fc7f1d50b43b73ca8fa2d89e502fcd2136aedfbdc1abf7bc94bb"
         },
         "scenes/jiudianxia/scene.meta.json": {
-          "bytes": 8938,
-          "sha256": "aabcb6cad5edaedcd9341091d84b21f864d9d607dae090d6d38138961fcde3cb"
+          "bytes": 12182,
+          "sha256": "9be28f1d5c5ce5fe2d68d354fa494947e172dc2fadad0842fb68f9490d61eafc"
         },
         "scenes/jiudianxia/water-data.png": {
           "bytes": 70273,
@@ -61,7 +61,7 @@
       "name": "海甸峡水电站",
       "bundleLayout": "self-contained",
       "version": 2,
-      "contentVersion": "60f6d75a",
+      "contentVersion": "7c790b4c",
       "dracoCompressed": true,
       "metaUrl": "scenes/haidianxia/scene.meta.json",
       "modelUrl": "scenes/haidianxia/model.glb",
@@ -71,12 +71,12 @@
       "note": "摄影测量精校 1:1 实景 DEM 枢纽（316 m RCC 闸坝、左3冲沙/右2溢流、错台双槽与锁林 60 MW 厂区），启用 16-bit Draco 压缩",
       "files": {
         "scenes/haidianxia/model.glb": {
-          "bytes": 1262856,
-          "sha256": "1970b0b0b7d6c2196d97d2b5d87290389476a29ffa066b493333dfa2adc0cb6f"
+          "bytes": 1265968,
+          "sha256": "531fe81e97bb647a9a2a83cba33c7c9a6300e4d2486bf26581cf9849dbcd4d43"
         },
         "scenes/haidianxia/scene.meta.json": {
-          "bytes": 15078,
-          "sha256": "ddf964a58b71055521dd924a341d2fc11d89ebb48ccf888a6f3ed990b0476dfc"
+          "bytes": 16976,
+          "sha256": "d08a66e5428729509f0dbeecebfda7dc72c2abdfc032a1805f2d568308d229a7"
         },
         "scenes/haidianxia/water-data.png": {
           "bytes": 28525,
@@ -109,7 +109,7 @@
       "name": "龙羊峡水库",
       "bundleLayout": "self-contained",
       "version": 6,
-      "contentVersion": "79b0ec0b",
+      "contentVersion": "95719e81",
       "dracoCompressed": true,
       "metaUrl": "scenes/longyangxia/scene.meta.json",
       "modelUrl": "scenes/longyangxia/model.glb",
@@ -119,12 +119,12 @@
       "note": "FABDEM + Sentinel-2 10 m · 178 m 重力拱坝与五孔泄洪枢纽（已转 16-bit Draco 压缩与程序化 S 型河道水体）",
       "files": {
         "scenes/longyangxia/model.glb": {
-          "bytes": 3261240,
-          "sha256": "c46483409f68c5a9292a5508b94196264a9b3bee7a72d2960eb0ccf330629a26"
+          "bytes": 3230948,
+          "sha256": "6a5a898adba594c0ed0116de959ab97238e0c741eb5de4b3009b172cd512ef5d"
         },
         "scenes/longyangxia/scene.meta.json": {
-          "bytes": 15287,
-          "sha256": "ee42f6be084066c2dc423e79b16fa9d668fca3381d03591266e0050aed545e8c"
+          "bytes": 21246,
+          "sha256": "4875c757d04980a580c3f6170a51868dd5d855dc95dd4198276c51ba8b0061fa"
         },
         "scenes/longyangxia/water-data.png": {
           "bytes": 60093,
@@ -149,7 +149,7 @@
       "name": "拉西瓦水电站",
       "bundleLayout": "self-contained",
       "version": 3,
-      "contentVersion": "a54596a2",
+      "contentVersion": "7fb45769",
       "dracoCompressed": true,
       "metaUrl": "scenes/laxiwa/scene.meta.json",
       "modelUrl": "scenes/laxiwa/model.glb",
@@ -159,12 +159,12 @@
       "note": "GLO-30 DEM 4.4 km · 250 m 双曲薄拱坝、三表两深分层泄洪与 750 kV GIS 枢纽（16-bit Draco + 三向花岗岩着色）",
       "files": {
         "scenes/laxiwa/model.glb": {
-          "bytes": 1848816,
-          "sha256": "11819edd573fbf3f0ff61365e655bbd106ef30ce77ea675d2cfa93b7361297ce"
+          "bytes": 1876400,
+          "sha256": "42f8164c22355ee278b097decdc4d3f5b5d50b6da86c881aae3a45816a359d34"
         },
         "scenes/laxiwa/scene.meta.json": {
-          "bytes": 16359,
-          "sha256": "efa0c04336dad5ac3b2e1e3eb39c0bb4c0411ebaead96a3fb39285c6367d471f"
+          "bytes": 18773,
+          "sha256": "3ebf8a7d8316e508c0e16a1ae3a5b7c1bafbf989afeda0533bdaa6a10abf5c95"
         },
         "scenes/laxiwa/water-data.png": {
           "bytes": 15657,
@@ -189,7 +189,7 @@
       "name": "刘家峡水库",
       "bundleLayout": "self-contained",
       "version": 2,
-      "contentVersion": "ea300e8f",
+      "contentVersion": "7a6188f9",
       "dracoCompressed": true,
       "metaUrl": "scenes/liujiaxia/scene.meta.json",
       "modelUrl": "scenes/liujiaxia/model.glb",
@@ -199,12 +199,12 @@
       "note": "FABDEM + Sentinel-2 10 m · 147 m 混凝土重力坝、右岸三孔溢洪道与 1,660 MW 混合厂房（16-bit Draco + 丹霞片岩三向岩体）",
       "files": {
         "scenes/liujiaxia/model.glb": {
-          "bytes": 1834680,
-          "sha256": "8298fdcb37fc70e6a71fb1b67d82ec236af0491c395f394bd7f62e30004d6cae"
+          "bytes": 1915860,
+          "sha256": "0a8b28ef0efa0c06090cd8277d4b2c8b10b0fa826a47f7f429e8f5b28ba20c2c"
         },
         "scenes/liujiaxia/scene.meta.json": {
-          "bytes": 13067,
-          "sha256": "2a9db0a76a21eea447b45693bc5adec82cc174c33cb5d8c7a62f6ca10ba0aeaa"
+          "bytes": 16969,
+          "sha256": "7308bbb05f7cfdb5ebf2de32b180efed0978f8a2050e9fcd97eac274ed9985d4"
         },
         "scenes/liujiaxia/water-data.png": {
           "bytes": 52090,
@@ -229,7 +229,7 @@
       "name": "公伯峡水电站",
       "bundleLayout": "self-contained",
       "version": 4,
-      "contentVersion": "50665d37",
+      "contentVersion": "f49857de",
       "dracoCompressed": true,
       "metaUrl": "scenes/gongboxia/scene.meta.json",
       "modelUrl": "scenes/gongboxia/model.glb",
@@ -243,8 +243,8 @@
           "sha256": "32af9863bda660d5c8be86eb9cf21673713ef45d4bf30077fc74d3da13563f5e"
         },
         "scenes/gongboxia/scene.meta.json": {
-          "bytes": 10187,
-          "sha256": "9e240e4cc07435b1e57d8a21923c92703432a2adf1e5e2815c1cc9f95ab5afe9"
+          "bytes": 14443,
+          "sha256": "0ed1f626fd26b1060d4dda261e730a26001f0c705339bea8486f8c75a84d9523"
         },
         "scenes/gongboxia/water-data.png": {
           "bytes": 25003,
@@ -269,7 +269,7 @@
       "name": "李家峡水库",
       "bundleLayout": "self-contained",
       "version": 2,
-      "contentVersion": "805bf4a2",
+      "contentVersion": "356a2fd9",
       "dracoCompressed": true,
       "metaUrl": "scenes/lijiaxia/scene.meta.json",
       "modelUrl": "scenes/lijiaxia/model.glb",
@@ -279,12 +279,12 @@
       "note": "GLO-30 DEM 4.4 km · 155 m 三心圆双曲拱坝、双侧四孔溢洪与 2,000 MW 双排机厂房（16-bit Draco + 坎布拉丹霞层理）",
       "files": {
         "scenes/lijiaxia/model.glb": {
-          "bytes": 982680,
-          "sha256": "2c8fa16f259811cb31ee34e1d477f254fa0d2b8ae0ad82387b0a5b6c4ac5cb5b"
+          "bytes": 1078300,
+          "sha256": "5da9bae5470b88169d9956059ad9693ade2bdbcbd195fa9b9e82037eb6ea953e"
         },
         "scenes/lijiaxia/scene.meta.json": {
-          "bytes": 16301,
-          "sha256": "e2b56f46b35890b3353315c916cf0e931accb31cfedec549ecd98b23ea08e4d2"
+          "bytes": 18102,
+          "sha256": "3b739153f4faedd21ad4f9debcfc77c056b7f814c5db3c93c4c34872a1a6e3bc"
         },
         "scenes/lijiaxia/water-data.png": {
           "bytes": 16095,
@@ -309,7 +309,7 @@
       "name": "石头峡水电站",
       "bundleLayout": "self-contained",
       "version": 4,
-      "contentVersion": "2cccce4e",
+      "contentVersion": "c4e060ec",
       "dracoCompressed": true,
       "metaUrl": "scenes/shitouxia/scene.meta.json",
       "modelUrl": "scenes/shitouxia/model.glb",
@@ -319,12 +319,12 @@
       "note": "GLO-30 DSM 4.4 km · 114.5 m 面板堆石坝、左岸三孔挑流溢洪与大通河 90 MW 厂房（16-bit Draco + 祁连草甸与堆石着色）",
       "files": {
         "scenes/shitouxia/model.glb": {
-          "bytes": 1555448,
-          "sha256": "2f1e4b2102f1ae20f09eada7b6b339b64189c25154567f0b94b9edc65a9c80b8"
+          "bytes": 1658044,
+          "sha256": "d974acbe5c122d2d1d33fee63fcb5c369bf1e55739505331cad3e102969505e5"
         },
         "scenes/shitouxia/scene.meta.json": {
-          "bytes": 18297,
-          "sha256": "9490ce98ae5d7c1eaf92c73d13281ecb543e042a16cf2c2d5134b65c57e5d12d"
+          "bytes": 22560,
+          "sha256": "fc73dc290c9b378b3b3503888e93f35fb1ab1619554fec1db84607b9c952c76d"
         },
         "scenes/shitouxia/water-data.png": {
           "bytes": 17485,
@@ -349,7 +349,7 @@
       "name": "玛尔挡水电站",
       "bundleLayout": "self-contained",
       "version": 1,
-      "contentVersion": "8b0568b0",
+      "contentVersion": "b1c09283",
       "dracoCompressed": true,
       "metaUrl": "scenes/maerdang/scene.meta.json",
       "modelUrl": "scenes/maerdang/model.glb",
@@ -359,12 +359,12 @@
       "note": "GLO-30 DEM 3.2 km · 211 m 高原面板堆石坝、430 m 三孔陡槽溢洪与 2,320 MW 地下厂房（16-bit Draco）",
       "files": {
         "scenes/maerdang/model.glb": {
-          "bytes": 1094964,
-          "sha256": "c49dbc7a603ddbf18744829ca12b0fbe57253771d5a29d3615d0de8874ed6450"
+          "bytes": 1199164,
+          "sha256": "27df689fe5ad65b04983fc1c19a1fd420de5a032ca41145df94ac860106a533d"
         },
         "scenes/maerdang/scene.meta.json": {
-          "bytes": 11968,
-          "sha256": "028753b552df043c171fa529aa8a5b3e842b8231a812ab45aaaf2cf735c16af3"
+          "bytes": 15450,
+          "sha256": "0b365f32f8917199b77f1e5f5792eea7030509913c4aa2f7224a441402fcb577"
         },
         "scenes/maerdang/water-data.png": {
           "bytes": 233330,

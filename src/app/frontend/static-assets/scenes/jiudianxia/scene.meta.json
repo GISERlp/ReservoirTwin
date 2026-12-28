@@ -104,7 +104,11 @@
       "nodeName": "Part__dam-crest",
       "name": "混凝土面板堆石坝顶",
       "category": "挡水枢纽",
-      "description": "九甸峡主坝坝顶（有效长 232 m、宽 11 m，设计高程 2206.5 m），全断面嵌合两岸真实岩体并衔接左岸库边步道。"
+      "description": "九甸峡主坝坝顶（有效长 232 m、宽 11 m，设计高程 2206.5 m），全断面嵌合两岸真实岩体并衔接左岸库边步道。",
+      "nodeNames": [
+        "Part__dam-crest",
+        "Part__dam-crest_trim"
+      ]
     },
     {
       "id": "wave-wall",
@@ -167,7 +171,16 @@
       "nodeName": "Part__intake-tower",
       "name": "右岸发电进水塔与库岸公路",
       "category": "取水设施",
-      "description": "紧邻右坝肩的发电及泄洪进水塔与沿右岸岩壁蜿蜒的库区交通公路。"
+      "description": "紧邻右坝肩的发电及泄洪进水塔与沿右岸岩壁蜿蜒的库区交通公路。",
+      "nodeNames": [
+        "Part__intake-tower",
+        "Part__intake-tower_glass",
+        "Part__intake-tower_road",
+        "Part__intake-tower_roof",
+        "Part__intake-tower_stripe",
+        "Part__intake-tower_wall",
+        "Part__intake-tower_guardrail"
+      ]
     },
     {
       "id": "service-house",
@@ -215,7 +228,7 @@
     "Poly Haven CC0 1.0 PBR texture sets (rock_face, rocky_terrain, aerial_grass_rock: Diffuse + Normal GL + AO + Roughness + Height)"
   ],
   "assetVersions": {
-    "model": "0f37abcd",
+    "model": "c4c89377",
     "waterData": "37a7bbab",
     "geoSplat": "e0471944",
     "foliage": "d1b7f0d2",
@@ -299,5 +312,189 @@
     },
     "hdBathymetryUrl": "scenes/jiudianxia/reservoir-bathymetry-hd.glb",
     "fieldGridUrl": "scenes/jiudianxia/field-grid.json"
+  },
+  "cameraConfig": {
+    "partViews": {
+      "dam-crest": {
+        "position": [
+          -150.8,
+          220.7,
+          -232
+        ],
+        "focus": [
+          0,
+          98.9,
+          0
+        ]
+      },
+      "wave-wall": {
+        "position": [
+          -150.8,
+          220.1,
+          -227.1
+        ],
+        "focus": [
+          0,
+          98.3,
+          4.9
+        ]
+      },
+      "upstream-face": {
+        "position": [
+          -150.8,
+          164,
+          309.4
+        ],
+        "focus": [
+          0,
+          42.2,
+          77.4
+        ]
+      },
+      "rockfill-slope": {
+        "position": [
+          -150.8,
+          166.2,
+          -287
+        ],
+        "focus": [
+          0,
+          44.4,
+          -55
+        ]
+      },
+      "z-berm-road": {
+        "position": [
+          148.8,
+          163.2,
+          -310
+        ],
+        "focus": [
+          -2,
+          41.4,
+          -78
+        ]
+      },
+      "spillway-tunnels": {
+        "position": [
+          -10.5,
+          57.8,
+          -249
+        ],
+        "focus": [
+          -65.7,
+          13.1,
+          -164
+        ]
+      },
+      "stilling-basin": {
+        "position": [
+          75,
+          67.3,
+          -309.1
+        ],
+        "focus": [
+          -10.5,
+          -1.8,
+          -177.5
+        ]
+      },
+      "powerhouse": {
+        "position": [
+          2,
+          67.5,
+          -284
+        ],
+        "focus": [
+          72.1,
+          10.8,
+          -176.2
+        ]
+      },
+      "intake-yintao": {
+        "position": [
+          3.1,
+          142.2,
+          274
+        ],
+        "focus": [
+          83.1,
+          77.5,
+          150.9
+        ]
+      },
+      "intake-tower": {
+        "position": [
+          -150.6,
+          201.8,
+          343.6
+        ],
+        "focus": [
+          0.2,
+          80,
+          111.6
+        ]
+      },
+      "service-house": {
+        "position": [
+          90.8,
+          137.5,
+          -60.2
+        ],
+        "focus": [
+          126,
+          105.5,
+          -6
+        ]
+      },
+      "river-gauge": {
+        "position": [
+          11.1,
+          30.2,
+          -291.4
+        ],
+        "focus": [
+          -19,
+          4.2,
+          -245
+        ]
+      },
+      "gate-1": {
+        "position": [
+          -30.9,
+          47.3,
+          -199.9
+        ],
+        "focus": [
+          -61,
+          22.9,
+          -153.5
+        ]
+      },
+      "gate-2": {
+        "position": [
+          -30.9,
+          47.3,
+          -218.9
+        ],
+        "focus": [
+          -61,
+          22.9,
+          -172.5
+        ]
+      },
+      "gate-3": {
+        "position": [
+          -24.5,
+          33.5,
+          -209.4
+        ],
+        "focus": [
+          -54.6,
+          9.1,
+          -163
+        ]
+      }
+    }
   }
 }

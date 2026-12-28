@@ -1,6 +1,6 @@
 # ReservoirTwin 后端与数据库架构说明（v1）
 
-> 更新日期：2026-12-27  
+> 更新日期：2026-12-28  
 > 技术栈：**Python 3.12 (`uv`) + FastAPI + Pydantic v2 + SQLAlchemy 2.0 (async/asyncpg) + Alembic + PostgreSQL 16**  
 > 目录位置：`src/app/backend/`
 
@@ -43,7 +43,7 @@ src/app/backend/
 ## 3. 8 张核心数据表（Alembic `0001` → `0002` → `0003_add_watershed_chain_tables`）
 
 1. **`reservoirs`**：23 座黄河上游名录水库基础台账（含工程类别 `kind`、坝型 `dam_type`、调节能力 `regulation_type`、9 座 1:1 实景三维标记、闸孔数、特征水位、库容与流域扩展元信息 `metadata_json`；未核实站点的坝型/调节能力严格存 `NULL`）。
-2. **`reservoir_hav_curves`**：水位–面积–库容（H-A-V）单调关系曲线（已导入玛尔挡 167 点归一化曲线 `3109–3275 m`）。
+2. **`reservoir_hav_curves`**：水位–面积–库容（H-A-V）严格单调关系曲线（已导入全部 **9 座实景站共 `1,067` 点**：玛尔挡 167 点实测归一化曲线 + 龙羊峡 137 / 拉西瓦 211 / 李家峡 126 / 公伯峡 111 / 刘家峡 81 / 石头峡 105 / 九甸峡 103 / 海甸峡 26 点蓄水前/3D-LAKES 率定水下地形积分曲线）。
 3. **`simulation_runs`**：水文/水库调度模型方案批次与分阶段精度指标（已导入玛尔挡 `26F` 默认、`26C`、`26G` 共 3 套方案）。
 4. **`simulation_daily_series`**：日尺度模拟与实测过程线（已导入玛尔挡 2021-07-06 至 2026-05-31 共 `5,373` 行；缺测实测水位严格存 `NULL`，绝不补零）。
 5. **`monitoring_observations`**：运行监测通道时序（已导入玛尔挡实测水位 374 天、上游玛曲实测流量 1,791 天、下游军功实测流量 1,791 天及 26F 率定出入库共 `7,538` 条，区分 `source=observed/simulated`）。
@@ -64,6 +64,7 @@ src/app/backend/
 | `GET /api/v1/reservoirs/{site_id}/hav/interpolate?elevation_m=` | 按目标水位在线线性插值计算库容、水面面积与库容比 |
 | `GET /api/v1/simulations/reservoirs/{site_id}/runs` | 获取单库全部模拟模型方案列表及 NSE/KGE/RMSE 指标 |
 | `GET /api/v1/simulations/runs/{run_id}/timeseries` | 查询日尺度过程线（支持 `start_date`、`end_date`、`stage`、`stride`） |
+| `POST /api/v1/simulations/reservoirs/{site_id}/scenario` | **在线径流预测与调度推演引擎**：基于率定 26F 可微物理方程与实测 H-A-V 曲线，毫秒级在线求解“来水倍率 / 目标控蓄偏移 / 下游最大控泄上限”情景下的逐日水位、库容、出库流量、下游演进流量与削峰/防漫顶指标（水量平衡误差 `0.0 Mm³`） |
 | `GET /api/v1/monitoring/reservoirs/{site_id}/channels` | 获取单库各监测通道最新值、来源与质量标 |
 | `GET /api/v1/monitoring/reservoirs/{site_id}/series` | 查询单通道历史时序 |
 | `GET / POST /api/v1/snapshots/reservoirs/{site_id}` | 列出或创建并持久化三维仿真快照 |
