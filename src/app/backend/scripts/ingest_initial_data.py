@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.modules.monitoring.models import MonitoringObservation
 from app.modules.reservoirs.models import Reservoir, ReservoirHavCurve
-from app.modules.reservoirs.service import interpolate_hav_linear
+from app.modules.reservoirs.service import interpolate_hav_by_storage, interpolate_hav_linear
 from app.modules.simulations.models import SimulationDailySeries, SimulationRun
 from app.modules.watershed.models import WatershedDailyProcess, WatershedSubbasin
 
@@ -37,6 +37,9 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 CATALOG_PATH = REPO_ROOT / "src/app/frontend/static-assets/basin-data/catalog.json"
 SCENES_ROOT = REPO_ROOT / "src/app/frontend/static-assets/scenes"
 ARCHIVE_PATH = REPO_ROOT / "data/07_results.zip"
+PUBLIC_HYDRO_DIR = REPO_ROOT / "data/public_hydro"
+GLOFAS_PATH = PUBLIC_HYDRO_DIR / "glofas_v4_9sites.json"
+RESCN_DIR = PUBLIC_HYDRO_DIR / "rescn_7sites"
 
 REAL_SITE_DEFAULTS: dict[str, dict[str, Any]] = {
     "jiudianxia": {
@@ -1056,6 +1059,434 @@ def ingest_maerdang_watershed_chain(
     return len(sub_records), len(daily_records), maqu_obs_by_date
 
 
+def _softplus(x: float) -> float:
+    if x > 30.0:
+        return x
+    if x < -30.0:
+        return math.exp(x)
+    return math.log1p(math.exp(x))
+
+
+def _load_rescn_qc_water_levels(
+    site_id: str, dead_m: float, normal_m: float
+) -> tuple[list[tuple[date, float, str]], str]:
+    """
+    读取并质控 Res-CN 多源卫星测高水位（EGM2008 工程高程基准）：
+    - 优先读取 High_Rate 多星融合列 `meanALLwithsalcs2`；
+    - 无 High_Rate 的站点合并 Standard_Rate 各卫星（IC2/S3B/S3A/SAL，及 wlsd<=1.0m 且非常值的 CS2）；
+    - 严格剔除超出 [dead_m - 12m, normal_m + 3.5m] 的明显粗差与蓄水前伪值。
+    """
+    wl_dir = RESCN_DIR / site_id / "water_level"
+    if not wl_dir.is_dir():
+        return [], ""
+
+    low_bound = dead_m - 12.0
+    high_bound = normal_m + 3.5
+    by_date: dict[date, list[tuple[float, str]]] = {}
+
+    hr_files = sorted(wl_dir.glob("*High_Rate*.csv"))
+    mission_tag = ""
+    if hr_files:
+        hr_file = hr_files[0]
+        is_obs_val = "_OBS_" in hr_file.name
+        mission_tag = "Res-CN 多星融合测高 (实测校验)" if is_obs_val else "Res-CN 多星融合测高"
+        with hr_file.open("r", encoding="utf-8", errors="replace") as fp:
+            reader = csv.DictReader(fp)
+            for r in reader:
+                val = _parse_float(r.get("meanALLwithsalcs2"))
+                if val is None or val < low_bound or val > high_bound:
+                    continue
+                y, m, d = _parse_int(r.get("year")), _parse_int(r.get("month")), _parse_int(r.get("day"))
+                if not (y and m and d):
+                    continue
+                try:
+                    obs_d = date(y, m, d)
+                except ValueError:
+                    continue
+                # 记录当日触发的卫星来源
+                sensors = [
+                    lbl
+                    for col, lbl in [
+                        ("s3a_biascorrected", "S3A"),
+                        ("s3b_biascorrected", "S3B"),
+                        ("sal_biascorrected", "SARAL"),
+                        ("cs2_biascorrected", "CS2"),
+                        ("ic2_biascorrected", "IC2"),
+                    ]
+                    if _parse_float(r.get(col)) is not None
+                ]
+                src_note = f"{mission_tag} [{'/'.join(sensors) if sensors else 'Fusion'}]"
+                by_date.setdefault(obs_d, []).append((val, src_note))
+    else:
+        mission_tag = "Res-CN 多星标频测高"
+        mission_defs = [
+            ("*_IC2_*.csv", "ic2wl", None, "IC2"),
+            ("*_S3A_*.csv", "s3a_wl", "s3a_wlsd", "S3A"),
+            ("*_S3B_*.csv", "s3b_wl", "s3b_wlsd", "S3B"),
+            ("*_SAL_*.csv", "sal_wl", "sal_wlsd", "SARAL"),
+            ("*_CS2_*.csv", "cs2_wl", "cs2_wlsd", "CS2"),
+        ]
+        used_sensors: list[str] = []
+        for pattern, wl_col, sd_col, label in mission_defs:
+            for mf in sorted(wl_dir.glob(pattern)):
+                vals_parsed: list[tuple[date, float]] = []
+                with mf.open("r", encoding="utf-8", errors="replace") as fp:
+                    reader = csv.DictReader(fp)
+                    for r in reader:
+                        val = _parse_float(r.get(wl_col))
+                        if val is None or val < low_bound or val > high_bound:
+                            continue
+                        if sd_col:
+                            sd = _parse_float(r.get(sd_col))
+                            if sd is not None and sd > 1.0:
+                                continue
+                        y, m, d = _parse_int(r.get("year")), _parse_int(r.get("month")), _parse_int(r.get("day"))
+                        if not (y and m and d):
+                            continue
+                        try:
+                            obs_d = date(y, m, d)
+                        except ValueError:
+                            continue
+                        vals_parsed.append((obs_d, val))
+                # 剔除退化常值序列（如蓄水前 CS2 恒定值）
+                if len(vals_parsed) >= 3:
+                    span = max(v for _, v in vals_parsed) - min(v for _, v in vals_parsed)
+                    if span < 0.05:
+                        continue
+                if vals_parsed:
+                    used_sensors.append(label)
+                    for obs_d, val in vals_parsed:
+                        by_date.setdefault(obs_d, []).append((val, f"{mission_tag} [{label}]"))
+        if used_sensors:
+            mission_tag = f"{mission_tag} ({'/'.join(used_sensors)})"
+
+    out: list[tuple[date, float, str]] = []
+    for obs_d in sorted(by_date.keys()):
+        items = by_date[obs_d]
+        mean_val = sum(v for v, _ in items) / len(items)
+        out.append((obs_d, round(mean_val, 3), items[0][1]))
+    return out, mission_tag
+
+
+def ingest_public_hydro_8sites(session: Session) -> dict[str, dict[str, Any]]:
+    """
+    为其余 8 座实景水库入库公开科学数据与规则推演基线（严禁伪造地面实测）：
+    1. Open-Meteo Copernicus GloFAS v4.0 日尺度天然流域径流 -> `monitoring_observations` (source='reanalysis')；
+    2. Zenodo Res-CN 质控多星卫星测高水位（7 站命中） -> `monitoring_observations` (source='satellite')；
+    3. 基于各站实景 H-A-V 曲线 + GloFAS v4 日入流 + 公开设计调节特性生成严格水量守恒的 `SOP-G4` 基线方案
+       （使全部 9 座实景站均支持 `/simulations/reservoirs/{site_id}/scenario` 在线情景推演）。
+    """
+    if not GLOFAS_PATH.is_file():
+        print(f"[INGEST] 未找到公开水文文件 {GLOFAS_PATH}，跳过其余 8 站公开数据入库")
+        return {}
+
+    glofas_doc = json.loads(GLOFAS_PATH.read_text(encoding="utf-8"))
+    glofas_sites: dict[str, Any] = glofas_doc.get("sites", {})
+    target_sites = [
+        "longyangxia",
+        "laxiwa",
+        "lijiaxia",
+        "gongboxia",
+        "liujiaxia",
+        "jiudianxia",
+        "haidianxia",
+        "shitouxia",
+    ]
+    sec_per_day_mm3 = 86400.0 / 1e6
+    report: dict[str, dict[str, Any]] = {}
+
+    for sid in target_sites:
+        g_info = glofas_sites.get(sid)
+        if not g_info:
+            continue
+
+        res = session.get(Reservoir, sid)
+        hav_rows = list(
+            session.scalars(
+                select(ReservoirHavCurve)
+                .where(ReservoirHavCurve.site_id == sid)
+                .order_by(ReservoirHavCurve.elevation_m.asc())
+            )
+        )
+        if res is None or len(hav_rows) < 2:
+            continue
+
+        elevs = [p.elevation_m for p in hav_rows]
+        areas = [p.area_km2 for p in hav_rows]
+        storages = [p.storage_mm3 for p in hav_rows]
+
+        dead_m = float(res.dead_level_m if res.dead_level_m is not None else elevs[0])
+        normal_m = float(res.normal_level_m if res.normal_level_m is not None else elevs[-1])
+        h_lo = max(elevs[0], dead_m - 2.0)
+        h_hi = min(elevs[-1], normal_m)
+        if h_hi <= h_lo + 1.0:
+            h_lo = elevs[0]
+            h_hi = elevs[-1]
+        _, _, _, s_lo = interpolate_hav_linear(elevs, areas, storages, h_lo)
+        _, _, _, s_hi = interpolate_hav_linear(elevs, areas, storages, h_hi)
+        s_range = max(1.0, s_hi - s_lo)
+
+        # 1. 入库 GloFAS v4 日尺度流域径流（source='reanalysis'，绝不标注为实测）
+        mon_records: list[dict[str, Any]] = []
+        hist_pairs: list[tuple[date, float]] = []
+        grid_note = (
+            f"Copernicus GloFAS v4.0 日径流再分析 "
+            f"(像元 {g_info['grid_lat']:.3f}°N,{g_info['grid_lon']:.3f}°E"
+            f"{'·主槽吸附' if g_info.get('channel_snapped') else ''})"
+        )
+        for d_str, q_val in g_info.get("history", []):
+            if q_val is None:
+                continue
+            obs_d = date.fromisoformat(d_str)
+            qf = max(0.0, float(q_val))
+            hist_pairs.append((obs_d, qf))
+            mon_records.append(
+                {
+                    "site_id": sid,
+                    "channel_code": "glofas_inflow_m3s",
+                    "channel_name": "GloFAS v4 流域径流",
+                    "metric_unit": "m³/s",
+                    "observed_at": datetime.combine(obs_d, time(8, 0, tzinfo=UTC)),
+                    "value": round(qf, 2),
+                    "quality": "valid",
+                    "source": "reanalysis",
+                    "note": grid_note,
+                }
+            )
+
+        # 2. 入库 Res-CN 质控多星卫星测高水位（source='satellite'）
+        sat_pts, sat_tag = _load_rescn_qc_water_levels(sid, dead_m, normal_m)
+        for obs_d, wl_m, note_str in sat_pts:
+            mon_records.append(
+                {
+                    "site_id": sid,
+                    "channel_code": "sat_altimetry_level_m",
+                    "channel_name": "卫星测高库水位",
+                    "metric_unit": "m",
+                    "observed_at": datetime.combine(obs_d, time(8, 0, tzinfo=UTC)),
+                    "value": wl_m,
+                    "quality": "valid",
+                    "source": "satellite",
+                    "note": note_str,
+                }
+            )
+
+        for chunk in _chunked(mon_records, size=400):
+            stmt = pg_insert(MonitoringObservation).values(chunk)
+            session.execute(
+                stmt.on_conflict_do_update(
+                    constraint="uq_mon_site_channel_time",
+                    set_={
+                        "channel_name": stmt.excluded.channel_name,
+                        "metric_unit": stmt.excluded.metric_unit,
+                        "value": stmt.excluded.value,
+                        "quality": stmt.excluded.quality,
+                        "source": stmt.excluded.source,
+                        "note": stmt.excluded.note,
+                    },
+                )
+            )
+
+        # 3. 生成严格水量守恒的 SOP-G4 日尺度规则推演基线（对齐玛尔挡 2021-07-06..2026-05-31）
+        sim_pairs = [(d, q) for d, q in hist_pairs if d >= date(2021, 7, 6)]
+        if len(sim_pairs) < 30:
+            continue
+
+        mean_q = sum(q for _, q in sim_pairs) / len(sim_pairs)
+        reg_type = (res.regulation_type or "").strip()
+        sat_median_m = (
+            sorted(v for _, v, _ in sat_pts)[len(sat_pts) // 2] if sat_pts else None
+        )
+
+        # 按真实调节能力区分物理参数（多年/年调节强削峰、季调节中削峰、日调节稳水头过流，绝不产生负削峰过冲）
+        if "多年" in reg_type or "年调节" in reg_type:
+            rpass = 0.45
+            q_min = round(max(20.0, 0.32 * mean_q), 2)
+            c_gate = round(max(80.0, 0.70 * mean_q), 2)
+            c_spill = round(max(180.0, 1.40 * mean_q), 2)
+            eta = 0.48
+            tau_m = 2.5
+            base_target_m = min(
+                h_hi - 6.0,
+                max(
+                    h_lo + 0.50 * (h_hi - h_lo),
+                    (sat_median_m - 2.5) if sat_median_m is not None else h_hi - 8.0,
+                ),
+            )
+            flood_drawdown_m = min(6.0, 0.14 * (h_hi - h_lo))
+            h_spill = max(h_lo + 1.0, h_hi - 2.5)
+        elif "季调节" in reg_type:
+            rpass = 0.62
+            q_min = round(max(8.0, 0.22 * mean_q), 2)
+            c_gate = round(max(30.0, 0.85 * mean_q), 2)
+            c_spill = round(max(60.0, 1.60 * mean_q), 2)
+            eta = 0.35
+            tau_m = 1.5
+            base_target_m = min(
+                h_hi - 3.0,
+                max(
+                    h_lo + 0.48 * (h_hi - h_lo),
+                    (sat_median_m - 1.5) if sat_median_m is not None else h_hi - 4.5,
+                ),
+            )
+            flood_drawdown_m = min(4.0, 0.12 * (h_hi - h_lo))
+            h_spill = max(h_lo + 0.8, h_hi - 1.5)
+        else:
+            # 日调节 / 径流式反调节枢纽：维持高水头平稳过流，无跨季大落差，不放大洪峰
+            rpass = 0.94
+            q_min = 0.0
+            c_gate = round(max(15.0, 0.40 * mean_q), 2)
+            c_spill = round(max(30.0, 0.90 * mean_q), 2)
+            eta = 0.25
+            tau_m = 1.0
+            base_target_m = min(
+                h_hi - 1.2,
+                max(
+                    h_lo + 0.60 * (h_hi - h_lo),
+                    (sat_median_m - 1.0) if sat_median_m is not None else h_hi - 1.5,
+                ),
+            )
+            flood_drawdown_m = 0.0
+            h_spill = max(h_lo + 0.5, h_hi - 0.4)
+
+        _, _, _, s_cur = interpolate_hav_linear(elevs, areas, storages, base_target_m)
+        s_cur = max(s_lo, min(s_hi, s_cur))
+        q_prev = sim_pairs[0][1]
+        q_rt_prev = q_prev
+        alpha_route = 0.25
+
+        run_id = f"{sid}_sop_glofas_2021_2026"
+        series_rows: list[dict[str, Any]] = []
+        peak_in = 0.0
+        peak_out = 0.0
+        s_start = s_cur
+        tot_in_mm3 = 0.0
+        tot_out_mm3 = 0.0
+
+        for obs_d, i_eff in sim_pairs:
+            # 汛前 5-7 月略降控蓄目标预留防洪库容，汛末 9-10 月蓄水保兴利
+            m_num = obs_d.month
+            if m_num in (5, 6, 7):
+                h_tgt_day = max(h_lo + 1.0, base_target_m - flood_drawdown_m)
+            elif m_num == 8:
+                h_tgt_day = max(h_lo + 1.0, base_target_m - 0.5 * flood_drawdown_m)
+            elif m_num in (9, 10, 11):
+                h_tgt_day = min(h_hi - 0.6, base_target_m + 0.35 * flood_drawdown_m)
+            else:
+                h_tgt_day = base_target_m
+
+            _, _, _, s_target = interpolate_hav_linear(elevs, areas, storages, h_tgt_day)
+            _, h_cur, a_cur, _ = interpolate_hav_by_storage(elevs, areas, storages, s_cur)
+
+            xg = (s_cur - s_target) / s_range
+            q_gate = c_gate * (_softplus(12.0 * xg) / 12.0)
+            xsp = (h_cur - h_spill) / tau_m
+            q_spill = c_spill * (_softplus(8.0 * xsp) / 8.0)
+
+            q_cmd = q_min + rpass * i_eff + q_gate + q_spill
+            q_raw = eta * q_prev + (1.0 - eta) * q_cmd
+
+            q_overtop = max(0.0, i_eff - (s_hi - s_cur) / sec_per_day_mm3)
+            q_avail = max(0.0, i_eff + (s_cur - s_lo) / sec_per_day_mm3)
+            q_out = min(q_avail, q_raw)
+            if q_out < q_overtop - 1e-6:
+                q_spill += q_overtop - q_out
+                q_out = q_overtop
+
+            q_routed = (1.0 - alpha_route) * q_out + alpha_route * q_rt_prev
+
+            peak_in = max(peak_in, i_eff)
+            peak_out = max(peak_out, q_out)
+            tot_in_mm3 += i_eff * sec_per_day_mm3
+            tot_out_mm3 += q_out * sec_per_day_mm3
+
+            series_rows.append(
+                {
+                    "run_id": run_id,
+                    "obs_date": obs_d,
+                    "stage_name": "public_reanalysis_sop",
+                    "inflow_pre_m3s": round(i_eff, 2),
+                    "inflow_eff_m3s": round(i_eff, 2),
+                    "outflow_total_m3s": round(q_out, 2),
+                    "outflow_gate_m3s": round(q_gate, 2),
+                    "outflow_spill_m3s": round(q_spill, 2),
+                    "downstream_obs_m3s": None,
+                    "downstream_sim_m3s": round(q_routed, 2),
+                    "storage_mm3": round(s_cur, 3),
+                    "area_km2": round(a_cur, 4),
+                    "level_sim_m": round(h_cur, 3),
+                    "level_obs_m": None,  # 严禁将卫星或规则值写入地面实测列
+                    "extra_json": {
+                        "Qmin_m3s": q_min,
+                        "rpass": rpass,
+                        "Starget_Mm3": round(s_target, 3),
+                        "Cgate_m3s": c_gate,
+                        "Hspill_m": round(h_spill, 3),
+                        "Cspill_m3s": c_spill,
+                        "tau_m": tau_m,
+                        "eta": eta,
+                        "alpha_route": alpha_route,
+                        "Q_downstream_m3s": 0.0,
+                        "Q_routed_m3s": round(q_routed, 3),
+                    },
+                }
+            )
+
+            s_cur = max(s_lo, min(s_hi, s_cur + (i_eff - q_out) * sec_per_day_mm3))
+            q_prev = q_out
+            q_rt_prev = q_routed
+
+        mb_err = round((tot_in_mm3 - tot_out_mm3) - (s_cur - s_start), 4)
+        peak_shaving = round((1.0 - peak_out / peak_in) * 100.0, 2) if peak_in > 1e-6 else 0.0
+        data_tier = "tier_b_public_sat_glofas" if sat_pts else "tier_c_public_glofas_sop"
+
+        run_payload = {
+            "run_id": run_id,
+            "site_id": sid,
+            "model_code": "SOP-G4",
+            "display_name": "GloFAS v4 规则推演基线（无地面率定）",
+            "description": (
+                f"基于 Copernicus GloFAS v4.0 流域日径流再分析与本站实景 H-A-V 库容曲线，"
+                f"按{reg_type or '常规'}设计特征水位构建的水量守恒通用规则基线"
+                f"{f'（参照 {sat_tag} {len(sat_pts)} 点运行中位水位 {sat_median_m:.1f} m）' if sat_pts and sat_median_m else ''}。"
+            ),
+            "source_archive": "data/public_hydro/glofas_v4_9sites.json",
+            "start_date": series_rows[0]["obs_date"],
+            "end_date": series_rows[-1]["obs_date"],
+            "total_days": len(series_rows),
+            "obs_level_days": 0,
+            "is_default": True,
+            "metrics_json": {
+                "overall": {
+                    "data_tier": data_tier,
+                    "inflow_source": "Copernicus GloFAS v4.0",
+                    "sat_wse_source": sat_tag or None,
+                    "sat_wse_count": len(sat_pts),
+                    "sat_wse_median_m": round(sat_median_m, 2) if sat_median_m is not None else None,
+                    "mass_balance_error_mm3": mb_err,
+                    "peak_shaving_pct": peak_shaving,
+                }
+            },
+            "storage_bounds_json": {
+                "H_lower_m": round(h_lo, 2),
+                "H_upper_m": round(h_hi, 2),
+                "S_lower_mm3": round(s_lo, 3),
+                "S_upper_mm3": round(s_hi, 3),
+            },
+        }
+        _upsert_run_and_series(session, run_payload, series_rows)
+        report[sid] = {
+            "glofas_days": len(hist_pairs),
+            "sat_wse_pts": len(sat_pts),
+            "sat_median_m": round(sat_median_m, 2) if sat_median_m is not None else None,
+            "sim_days": len(series_rows),
+            "peak_shaving_pct": peak_shaving,
+            "mb_err_mm3": mb_err,
+        }
+
+    return report
+
+
 def main() -> None:
     settings = get_settings()
     engine = create_engine(settings.database_sync_url)
@@ -1111,9 +1542,14 @@ def main() -> None:
 
                 other_hav = ingest_other_8_sites_hav(session)
                 print(
-                    f"[INGEST] 7/7 其余 8 座实景站分级水下库盆 H-A-V 曲线已入库: "
+                    f"[INGEST] 7/8 其余 8 座实景站分级水下库盆 H-A-V 曲线已入库: "
                     f"{len(other_hav)} 站 / 共 {sum(other_hav.values())} 点 -> {other_hav}"
                 )
+
+                pub_report = ingest_public_hydro_8sites(session)
+                print(f"[INGEST] 8/8 其余 8 站公开水文 (GloFAS v4 + Res-CN 卫星水位 + SOP-G4 规则基线) 已入库: {len(pub_report)} 站")
+                for psid, pstat in pub_report.items():
+                    print(f"    - {psid:12s}: {pstat}")
         else:
             n_res = ingest_reservoirs(session, None)
             print(f"[INGEST] 未找到 {ARCHIVE_PATH}，仅同步水库台账: {n_res} 座")

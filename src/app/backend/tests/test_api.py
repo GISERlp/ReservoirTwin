@@ -258,6 +258,21 @@ async def test_monitoring_and_snapshot_crud(
 ) -> None:
     await seed_maerdang_fixture(db_session)
 
+    # 插入一条非实测再分析通道，验证运行监测默认排除再分析，仅留真实观测
+    db_session.add(
+        MonitoringObservation(
+            site_id="longyangxia",
+            channel_code="glofas_inflow_m3s",
+            channel_name="GloFAS v4 流域径流",
+            metric_unit="m³/s",
+            observed_at=datetime(2025, 5, 3, 8, 0, tzinfo=UTC),
+            value=880.0,
+            quality="valid",
+            source="reanalysis",
+        )
+    )
+    await db_session.commit()
+
     ch_resp = await client.get("/api/v1/monitoring/reservoirs/maerdang/channels")
     assert ch_resp.status_code == 200
     channels = ch_resp.json()
@@ -265,6 +280,52 @@ async def test_monitoring_and_snapshot_crud(
     assert channels[0]["channel_code"] == "level_obs"
     assert channels[0]["source"] == "observed"
     assert channels[0]["latest_value"] == pytest.approx(3241.9)
+    assert channels[0]["is_live_today"] is False
+    assert channels[0]["connection_status"] == "offline_archive"
+    assert channels[0]["stale_days"] > 0
+
+    lyx_default = await client.get("/api/v1/monitoring/reservoirs/longyangxia/channels")
+    assert lyx_default.status_code == 200
+    assert lyx_default.json() == []
+
+    lyx_all = await client.get(
+        "/api/v1/monitoring/reservoirs/longyangxia/channels",
+        params={"include_non_observed": "true"},
+    )
+    assert lyx_all.status_code == 200
+    assert len(lyx_all.json()) == 1
+    assert lyx_all.json()[0]["source"] == "reanalysis"
+
+    # 通过实时写入接口推送今日观测，通道状态立即切换为 online
+    now_iso = datetime.now(UTC).isoformat()
+    ingest_resp = await client.post(
+        "/api/v1/monitoring/ingest",
+        json={
+            "records": [
+                {
+                    "site_id": "maerdang",
+                    "channel_code": "level_obs",
+                    "channel_name": "坝前库水位站",
+                    "metric_unit": "m",
+                    "observed_at": now_iso,
+                    "value": 3255.6,
+                    "quality": "valid",
+                    "source": "observed",
+                    "note": "实时遥测测试推送",
+                }
+            ]
+        },
+    )
+    assert ingest_resp.status_code == 201
+    assert ingest_resp.json()["accepted_count"] == 1
+
+    ch_live_resp = await client.get("/api/v1/monitoring/reservoirs/maerdang/channels")
+    assert ch_live_resp.status_code == 200
+    live_ch = ch_live_resp.json()[0]
+    assert live_ch["latest_value"] == pytest.approx(3255.6)
+    assert live_ch["is_live_today"] is True
+    assert live_ch["stale_days"] == 0
+    assert live_ch["connection_status"] == "online"
 
     create_resp = await client.post(
         "/api/v1/snapshots/reservoirs/maerdang",

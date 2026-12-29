@@ -50,6 +50,7 @@ import BasinWeather from '@/components/BasinWeather.vue'
 import UnifiedSceneHost from '@/components/UnifiedSceneHost.vue'
 import {
   createSiteSnapshot,
+  fetchMonitoringSeries,
   fetchReservoirHav,
   fetchReservoirSummary,
   fetchSiteMonitoringChannels,
@@ -63,6 +64,7 @@ import {
   runRegulationScenario,
   type HavCurveResponse,
   type MonitoringChannelLatest,
+  type MonitoringSeriesResponse,
   type ReservoirSummaryResponse,
   type ScenarioRegulationResponse,
   type SimulationDailyPoint,
@@ -131,6 +133,7 @@ const apiRuns = ref<SimulationRunRecord[]>([])
 const selectedRunId = ref<string | null>(null)
 const apiTimeseries = ref<SimulationTimeseriesResponse | null>(null)
 const apiChannels = ref<MonitoringChannelLatest[]>([])
+const apiSatLevelSeries = ref<MonitoringSeriesResponse | null>(null)
 const apiSnapshots = ref<SnapshotRecord[]>([])
 const apiWatershedSummary = ref<WatershedSummaryResponse | null>(null)
 const apiWatershedDaily = ref<WatershedDailyPoint[]>([])
@@ -160,15 +163,54 @@ const isCustomScenario = computed(
     scenarioMaxReleaseM3s.value !== null,
 )
 
-const scenarioPresets = [
-  { id: 'base', label: '基准', inflow: 1.0, offset: 0, cap: null as number | null },
-  { id: 'wet', label: '偏丰1.3×', inflow: 1.3, offset: 0, cap: null as number | null },
-  { id: 'flood', label: '预泄防洪', inflow: 1.35, offset: -5, cap: 1200 as number | null },
-  { id: 'dry', label: '枯水保蓄', inflow: 0.75, offset: 2, cap: null as number | null },
-] as const
+const siteBaselinePeakFlow = computed(() => {
+  const pts = apiTimeseries.value?.points ?? []
+  let peak = 0
+  for (const p of pts) {
+    const v = p.inflow_eff_m3s ?? p.inflow_pre_m3s ?? 0
+    if (v > peak) peak = v
+  }
+  return peak
+})
+
+const maxReleaseOptions = computed<{ value: number | null; label: string }[]>(() => {
+  if (reservoirId.value === 'maerdang' || siteBaselinePeakFlow.value <= 0) {
+    return [
+      { value: null, label: '不限' },
+      { value: 1800, label: '≤1800' },
+      { value: 1500, label: '≤1500' },
+      { value: 1200, label: '≤1200' },
+      { value: 900, label: '≤900' },
+    ]
+  }
+  const peak = siteBaselinePeakFlow.value
+  const step = peak >= 1500 ? 100 : peak >= 400 ? 50 : 20
+  const roundTo = (v: number) => Math.max(step, Math.round(v / step) * step)
+  const rawCaps = [peak * 0.9, peak * 0.75, peak * 0.6, peak * 0.45].map(roundTo)
+  const uniqueCaps = Array.from(new Set(rawCaps)).sort((a, b) => b - a)
+  return [
+    { value: null, label: '不限' },
+    ...uniqueCaps.map((v) => ({ value: v, label: `≤${v}` })),
+  ]
+})
+
+const scenarioPresets = computed(() => {
+  const isMaerdang = reservoirId.value === 'maerdang'
+  const caps = maxReleaseOptions.value.map((o) => o.value).filter((v): v is number => v != null)
+  const floodCap = isMaerdang ? 1200 : (caps[Math.min(2, caps.length - 1)] ?? 1200)
+  const regType = apiSummary.value?.reservoir.regulation_type ?? ''
+  const isDailyReg = regType.includes('日调节')
+  const floodOffset = isDailyReg ? -3 : -5
+  return [
+    { id: 'base', label: '基准', inflow: 1.0, offset: 0, cap: null as number | null },
+    { id: 'wet', label: '偏丰1.3×', inflow: 1.3, offset: 0, cap: null as number | null },
+    { id: 'flood', label: '预泄防洪', inflow: 1.35, offset: floodOffset, cap: floodCap as number | null },
+    { id: 'dry', label: '枯水保蓄', inflow: 0.75, offset: 2, cap: null as number | null },
+  ]
+})
 
 const activeScenarioPresetId = computed(() => {
-  for (const p of scenarioPresets) {
+  for (const p of scenarioPresets.value) {
     if (
       Math.abs(scenarioInflowScale.value - p.inflow) < 0.01 &&
       Math.abs(scenarioTargetOffsetM.value - p.offset) < 0.1 &&
@@ -182,13 +224,6 @@ const activeScenarioPresetId = computed(() => {
 
 const inflowScaleOptions = [0.6, 0.75, 0.85, 1.0, 1.15, 1.3, 1.35, 1.5, 1.6]
 const targetOffsetOptions = [-10, -8, -5, -3, 0, 2, 4]
-const maxReleaseOptions: { value: number | null; label: string }[] = [
-  { value: null, label: '不限' },
-  { value: 1800, label: '≤1800' },
-  { value: 1500, label: '≤1500' },
-  { value: 1200, label: '≤1200' },
-  { value: 900, label: '≤900' },
-]
 
 const hasWatershedDaily = computed(() => apiWatershedDaily.value.length > 0)
 const watershedDailyByDate = computed(() => new Map(apiWatershedDaily.value.map((pt) => [pt.obs_date, pt])))
@@ -519,72 +554,205 @@ const matchingDamFacilities = computed(() =>
   damFacilities.value.filter((item) => item.searchText.includes(facilityFilter.value.trim())),
 )
 
+function formatLocalDateYmd(): string {
+  const d = new Date()
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+const monitorReferenceDate = computed(() => apiChannels.value[0]?.reference_date ?? formatLocalDateYmd())
+
+const monitorFreshnessSummary = computed(() => {
+  const realChs = apiChannels.value.filter(
+    (ch) => ch.latest_value != null && (ch.source === 'observed' || ch.source === 'satellite'),
+  )
+  if (!realChs.length) {
+    return {
+      tone: 'offline' as const,
+      text: '暂无实时接入',
+    }
+  }
+  const hasLiveGround = realChs.some((ch) => ch.source === 'observed' && ch.is_live_today)
+  if (hasLiveGround) {
+    return {
+      tone: 'online' as const,
+      text: '今日监测在线',
+    }
+  }
+  const groundChs = realChs.filter((ch) => ch.source === 'observed' && ch.latest_observed_at)
+  if (groundChs.length) {
+    const latestDate = groundChs
+      .map((ch) => (ch.latest_observed_at ?? '').slice(0, 10))
+      .sort()
+      .at(-1)
+    return {
+      tone: 'warning' as const,
+      text: latestDate ? `已离线 · 历史至 ${latestDate}` : '设备离线 · 历史归档',
+    }
+  }
+  const satChs = realChs.filter((ch) => ch.source === 'satellite' && ch.latest_observed_at)
+  const latestSat = satChs
+    .map((ch) => (ch.latest_observed_at ?? '').slice(0, 10))
+    .sort()
+    .at(-1)
+  return {
+    tone: 'warning' as const,
+    text: latestSat ? `实时离线 · 卫星至 ${latestSat}` : '实时离线 · 卫星归档',
+  }
+})
+
 const monitoringChannels = computed(() => {
   const base = activeSite.value ? getRealReservoirMonitoringChannels(activeSite.value) : []
   if (!apiChannels.value.length) return base
-  // 运行监测严格只认真实观测（source === 'observed'），绝不混入任何模拟值
-  const observedByCode = new Map(
+  // 运行监测仅允许接入真实观测通道（地面实测 observed / 卫星测高 satellite），严禁混入 GloFAS 再分析或模型模拟
+  const byCode = new Map(
     apiChannels.value
-      .filter((ch) => ch.source === 'observed' && ch.latest_value != null)
+      .filter((ch) => ch.latest_value != null && (ch.source === 'observed' || ch.source === 'satellite'))
       .map((ch) => [ch.channel_code, ch]),
   )
   return base.map((ch) => {
     let matched: MonitoringChannelLatest | undefined
-    if (ch.id.endsWith('-ch-level')) matched = observedByCode.get('level_obs')
-    else if (ch.id.endsWith('-ch-inflow')) matched = observedByCode.get('maqu_q_obs')
-    else if (ch.id.endsWith('-ch-outflow')) matched = observedByCode.get('jungong_q_obs')
+    if (ch.id.endsWith('-ch-level')) {
+      matched = byCode.get('level_obs') ?? byCode.get('sat_altimetry_level_m')
+    } else if (ch.id.endsWith('-ch-inflow')) {
+      matched = byCode.get('maqu_q_obs') ?? byCode.get('inflow_q_obs')
+    } else if (ch.id.endsWith('-ch-outflow')) {
+      matched = byCode.get('jungong_q_obs') ?? byCode.get('outflow_q_obs')
+    }
     if (!matched || matched.latest_value == null) return ch
     const decimals = matched.metric_unit === 'm' ? 1 : 0
+    if (matched.source === 'observed') {
+      return {
+        ...ch,
+        readingLabel: `${matched.latest_value.toFixed(decimals)}`,
+        status: matched.is_live_today ? ('normal' as const) : ('warning' as const),
+        statusLabel: matched.is_live_today ? '实时在线' : '已离线',
+      }
+    }
     return {
       ...ch,
       readingLabel: `${matched.latest_value.toFixed(decimals)}`,
-      status: 'normal' as const,
-      statusLabel: '历史实测',
+      status: matched.is_live_today ? ('normal' as const) : ('warning' as const),
+      statusLabel: matched.is_live_today ? '卫星在线' : '卫星离线',
     }
   })
 })
 const monitorChannelColumns: readonly TwinTableColumn[] = [
   { key: 'name', label: '测点' },
   { key: 'readingLabel', label: '当前值', width: '54px', align: 'center' },
-  { key: 'statusLabel', label: '状态', width: '90px', align: 'center' },
+  { key: 'statusLabel', label: '状态', width: '94px', align: 'center' },
 ]
 const monitorChannelRows = computed(() => monitoringChannels.value.map((ch) => ({ ...ch })))
 
 const monitorKpiLevel = computed(() => {
+  const groundCh = apiChannels.value.find(
+    (ch) => ch.channel_code === 'level_obs' && ch.source === 'observed' && ch.latest_value != null,
+  )
+  if (groundCh?.latest_value != null) {
+    const dt = groundCh.latest_observed_at ? groundCh.latest_observed_at.slice(0, 10) : ''
+    return {
+      value: groundCh.latest_value.toFixed(1),
+      status: groundCh.is_live_today ? ('normal' as const) : ('warning' as const),
+      label: groundCh.is_live_today ? '实时在线' : '已离线',
+      dateHint: groundCh.is_live_today ? '今日实时' : dt ? `至 ${dt.slice(2)}` : '历史归档',
+      title: groundCh.is_live_today
+        ? `坝前库水位站实时在线（${dt}）`
+        : `实时设备已离线（今日 ${monitorReferenceDate.value} 未更新），展示数据库历史观测（最近 ${dt}）`,
+    }
+  }
   const s = apiSummary.value
   if (s?.latest_observed_level_m != null) {
+    const dt = s.latest_observed_level_date ?? ''
+    const isLive = dt >= monitorReferenceDate.value
     return {
       value: s.latest_observed_level_m.toFixed(1),
-      status: 'normal' as const,
-      label: '历史实测',
-      title: s.latest_observed_level_date
-        ? `历史实测归档（最近日期 ${s.latest_observed_level_date}）`
+      status: isLive ? ('normal' as const) : ('warning' as const),
+      label: isLive ? '实时在线' : '已离线',
+      dateHint: isLive ? '今日实时' : dt ? `至 ${dt.slice(2)}` : '历史归档',
+      title: dt
+        ? `实时设备已离线（今日 ${monitorReferenceDate.value} 未更新），展示历史实测归档（最近 ${dt}）`
         : '坝前库水位历史实测',
     }
   }
-  return { value: '—', status: 'offline' as const, label: '未连接', title: '实时水位测点未连接' }
+  const satCh = apiChannels.value.find(
+    (ch) => ch.channel_code === 'sat_altimetry_level_m' && ch.source === 'satellite' && ch.latest_value != null,
+  )
+  if (satCh?.latest_value != null) {
+    const dt = satCh.latest_observed_at ? satCh.latest_observed_at.slice(0, 10) : ''
+    return {
+      value: satCh.latest_value.toFixed(1),
+      status: 'warning' as const,
+      label: '卫星离线',
+      dateHint: dt ? `卫星 ${dt.slice(2, 7)}` : '卫星归档',
+      title: `实时水位设备未接入（今日 ${monitorReferenceDate.value} 无实时数据），展示 Res-CN 多星测高历史归档（最近过境 ${dt} · 共 ${satCh.observation_count} 点）`,
+    }
+  }
+  return {
+    value: '—',
+    status: 'offline' as const,
+    label: '未连接',
+    dateHint: '',
+    title: '实时水位测点未连接',
+  }
 })
 
 const monitorKpiOutflow = computed(() => {
-  const obsFlow = apiChannels.value.find(
-    (ch) => ch.channel_code === 'jungong_q_obs' && ch.source === 'observed' && ch.latest_value != null,
+  const inCh = apiChannels.value.find(
+    (ch) =>
+      (ch.channel_code === 'maqu_q_obs' || ch.channel_code === 'inflow_q_obs') &&
+      ch.source === 'observed' &&
+      ch.latest_value != null,
   )
-  if (obsFlow?.latest_value != null) {
-    const dt = obsFlow.latest_observed_at ? obsFlow.latest_observed_at.slice(0, 10) : ''
+  const outCh = apiChannels.value.find(
+    (ch) =>
+      (ch.channel_code === 'jungong_q_obs' || ch.channel_code === 'outflow_q_obs') &&
+      ch.source === 'observed' &&
+      ch.latest_value != null,
+  )
+  if (inCh?.latest_value != null && outCh?.latest_value != null) {
+    const isLive = inCh.is_live_today || outCh.is_live_today
+    const dt = (outCh.latest_observed_at ?? inCh.latest_observed_at ?? '').slice(0, 10)
     return {
-      value: obsFlow.latest_value.toFixed(0),
-      status: 'normal' as const,
-      label: '历史实测',
-      title: dt ? `下游军功水文站历史实测（最近日期 ${dt}）` : '下游军功水文站实测流量',
+      fieldLabel: '入/出库',
+      value: `${inCh.latest_value.toFixed(0)}/${outCh.latest_value.toFixed(0)}`,
+      status: isLive ? ('normal' as const) : ('warning' as const),
+      label: isLive ? '实时在线' : '已离线',
+      dateHint: isLive ? '今日实时' : dt ? `至 ${dt.slice(2)}` : '历史归档',
+      title: isLive
+        ? `上游玛曲(近似入库) / 下游军功(近似出库) 实时在线（${dt}）`
+        : `实时设备已离线（今日 ${monitorReferenceDate.value} 未更新），展示上下游水文站近似出入库历史实测（最近 ${dt}）`,
     }
   }
-  return { value: '—', status: 'offline' as const, label: '未连接', title: '实时流量测点未连接' }
+  const singleCh = outCh ?? inCh
+  if (singleCh?.latest_value != null) {
+    const dt = singleCh.latest_observed_at ? singleCh.latest_observed_at.slice(0, 10) : ''
+    return {
+      fieldLabel: outCh ? '出库流' : '入库流',
+      value: singleCh.latest_value.toFixed(0),
+      status: singleCh.is_live_today ? ('normal' as const) : ('warning' as const),
+      label: singleCh.is_live_today ? '实时在线' : '已离线',
+      dateHint: singleCh.is_live_today ? '今日实时' : dt ? `至 ${dt.slice(2)}` : '历史归档',
+      title: singleCh.is_live_today
+        ? `${singleCh.channel_name}实时在线（${dt}）`
+        : `实时设备已离线（今日 ${monitorReferenceDate.value} 未更新），展示历史实测（最近 ${dt}）`,
+    }
+  }
+  return {
+    fieldLabel: '实测流量',
+    value: '—',
+    status: 'offline' as const,
+    label: '未连接',
+    dateHint: '',
+    title: '实时径流测站未连接（开源 GloFAS 径流请在“虚拟仿真”中查看）',
+  }
 })
 
-const monitorRangeOptions = [
+const monitorRangeOptions = computed(() => ([
   { value: 'recent', label: '投产期' },
   { value: 'all', label: '全期' },
-] as const
+] as const))
 
 const activeRun = computed<SimulationRunRecord | null>(
   () => apiRuns.value.find((r) => r.run_id === selectedRunId.value) ?? apiRuns.value[0] ?? null,
@@ -596,7 +764,12 @@ const activeRunMetricBadge = computed(() => {
   const parts: string[] = []
   if (typeof overall.Q_NSE === 'number') parts.push(`NSE ${overall.Q_NSE.toFixed(3)}`)
   if (typeof overall.H_RMSE_m === 'number') parts.push(`RMSE ${overall.H_RMSE_m.toFixed(2)}m`)
-  return parts.join(' · ')
+  if (parts.length > 0) return parts.join(' · ')
+  if (overall.inflow_source) {
+    const ps = typeof overall.peak_shaving_pct === 'number' ? ` · 削峰 ${overall.peak_shaving_pct.toFixed(1)}%` : ''
+    return `GloFAS v4 规则推演${ps}`
+  }
+  return ''
 })
 
 const filteredMonitorPoints = computed<SimulationDailyPoint[]>(() => {
@@ -607,7 +780,30 @@ const filteredMonitorPoints = computed<SimulationDailyPoint[]>(() => {
   return operational.length >= 30 ? operational : pts
 })
 
-// 运行监测·实测径流（严禁混入模拟曲线，仅绘制上游玛曲与下游军功真实水文站观测序列）
+const hasObservedRunoff = computed(() =>
+  filteredMonitorPoints.value.some(
+    (p) => p.downstream_obs_m3s != null || watershedDailyByDate.value.get(p.obs_date)?.upstream_obs_m3s != null,
+  ),
+)
+
+const hasLiveGroundRunoff = computed(() =>
+  apiChannels.value.some(
+    (ch) =>
+      (ch.channel_code === 'maqu_q_obs' ||
+        ch.channel_code === 'jungong_q_obs' ||
+        ch.channel_code === 'inflow_q_obs' ||
+        ch.channel_code === 'outflow_q_obs') &&
+      ch.source === 'observed' &&
+      ch.is_live_today,
+  ),
+)
+
+const monitorRunoffPanelTitle = computed(() => {
+  if (!hasObservedRunoff.value) return '实测径流'
+  return hasLiveGroundRunoff.value ? '实时径流' : '历史径流'
+})
+
+// 运行监测·径流过程线（严格仅绘制真实地面站观测；无地面站时保持空态“实测径流未连接”，不混入 GloFAS 再分析）
 const runoffChartOption = computed(() => {
   const pts = filteredMonitorPoints.value.filter(
     (p) => p.downstream_obs_m3s != null || watershedDailyByDate.value.get(p.obs_date)?.upstream_obs_m3s != null,
@@ -619,7 +815,7 @@ const runoffChartOption = computed(() => {
   const series: Record<string, unknown>[] = []
   if (hasUpstreamObs) {
     series.push({
-      name: '上游玛曲实测',
+      name: '玛曲(近似入库)',
       type: 'line',
       showSymbol: false,
       connectNulls: false,
@@ -632,7 +828,7 @@ const runoffChartOption = computed(() => {
     })
   }
   series.push({
-    name: '下游军功实测',
+    name: '军功(近似出库)',
     type: 'line',
     showSymbol: false,
     connectNulls: false,
@@ -697,22 +893,112 @@ const runoffChartOption = computed(() => {
   }
 })
 
-// 运行监测·实测水位（仅绘制实测库水位归档，彻底剥离模拟水位与模型率定指标）
+// 运行监测·水位（优先展示地面实测归档，无地面站时展示 Res-CN 多星卫星测高水位离散过境点，严禁混入模拟水位）
 const observedLevelPoints = computed<SimulationDailyPoint[]>(() =>
   (apiTimeseries.value?.points ?? []).filter((p) => p.level_obs_m != null),
 )
 
+const satLevelPoints = computed(() =>
+  (apiSatLevelSeries.value?.points ?? []).filter((p) => p.value != null),
+)
+
+const hasLiveGroundLevel = computed(() =>
+  apiChannels.value.some((ch) => ch.channel_code === 'level_obs' && ch.source === 'observed' && ch.is_live_today),
+)
+
+const monitorLevelPanelTitle = computed(() => {
+  if (observedLevelPoints.value.length) return hasLiveGroundLevel.value ? '实时实测水位' : '历史实测水位'
+  if (satLevelPoints.value.length) return '卫星历史水位'
+  return '实测水位'
+})
+
 const observedLevelRangeTag = computed(() => {
   const pts = observedLevelPoints.value
-  if (!pts.length) return ''
-  const first = pts[0].obs_date.slice(2, 7)
-  const last = pts[pts.length - 1].obs_date.slice(2, 7)
-  return `${first}~${last} · ${pts.length}天`
+  if (pts.length) {
+    const first = pts[0].obs_date.slice(2, 7)
+    const last = pts[pts.length - 1].obs_date.slice(2, 7)
+    return `${first}~${last} · ${pts.length}天`
+  }
+  const sPts = satLevelPoints.value
+  if (sPts.length) {
+    const first = sPts[0].observed_at.slice(2, 7)
+    const last = sPts[sPts.length - 1].observed_at.slice(2, 7)
+    return `${first}~${last} · ${sPts.length}点`
+  }
+  return ''
 })
 
 const levelChartOption = computed(() => {
   const pts = observedLevelPoints.value
-  if (!pts.length) return null
+  if (!pts.length) {
+    const sPts = satLevelPoints.value
+    if (!sPts.length) return null
+    const dates = sPts.map((p) => p.observed_at.slice(0, 10))
+    return {
+      backgroundColor: 'transparent',
+      animation: false,
+      tooltip: {
+        trigger: 'axis',
+        confine: true,
+        backgroundColor: 'rgba(8, 22, 39, 0.94)',
+        borderColor: 'rgba(167, 139, 250, 0.5)',
+        borderWidth: 1,
+        textStyle: { color: '#E6F1FF', fontSize: 11 },
+      },
+      legend: {
+        top: 0,
+        left: 4,
+        itemWidth: 10,
+        itemHeight: 3,
+        itemGap: 8,
+        textStyle: { color: '#94ACC9', fontSize: 10 },
+      },
+      grid: { left: 42, right: 8, top: 24, bottom: 20 },
+      xAxis: {
+        type: 'category',
+        data: dates,
+        axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+        axisTick: { show: false },
+        axisLabel: {
+          color: '#8EA8C7',
+          fontSize: 9.5,
+          formatter: (v: string) => v.slice(2, 7),
+        },
+      },
+      yAxis: {
+        type: 'value',
+        scale: true,
+        splitNumber: 3,
+        splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+        axisLabel: { color: '#8EA8C7', fontSize: 9.5 },
+      },
+      series: [
+        {
+          name: 'Res-CN 多星测高',
+          type: 'line',
+          showSymbol: true,
+          symbolSize: 3.5,
+          connectNulls: false,
+          lineStyle: { color: '#A78BFA', width: 1.3 },
+          itemStyle: { color: '#C4B5FD' },
+          areaStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: 'rgba(167, 139, 250, 0.24)' },
+                { offset: 1, color: 'rgba(167, 139, 250, 0.02)' },
+              ],
+            },
+          },
+          data: sPts.map((p) => Number((p.value as number).toFixed(2))),
+        },
+      ],
+    }
+  }
   const dates = pts.map((p) => p.obs_date)
   return {
     backgroundColor: 'transparent',
@@ -972,15 +1258,19 @@ const simHydroChartOption = computed(() => {
               },
             ]
           : []),
-        {
-          name: '实测水位',
-          type: 'line',
-          showSymbol: false,
-          connectNulls: false,
-          lineStyle: { color: '#F59E0B', width: 1.4 },
-          itemStyle: { color: '#F59E0B' },
-          data: pts.map((p) => (p.level_obs_m != null ? Number(p.level_obs_m.toFixed(2)) : null)),
-        },
+        ...(pts.some((p) => p.level_obs_m != null)
+          ? [
+              {
+                name: '实测水位',
+                type: 'line',
+                showSymbol: false,
+                connectNulls: false,
+                lineStyle: { color: '#F59E0B', width: 1.4 },
+                itemStyle: { color: '#F59E0B' },
+                data: pts.map((p) => (p.level_obs_m != null ? Number(p.level_obs_m.toFixed(2)) : null)),
+              },
+            ]
+          : []),
       ],
     }
   }
@@ -1097,9 +1387,10 @@ const simHydroChartOption = computed(() => {
 
   const wsMap = watershedDailyByDate.value
   const hasMaquObs = pts.some((p) => wsMap.get(p.obs_date)?.upstream_obs_m3s != null)
+  const isMaerdangRun = reservoirId.value === 'maerdang' || pts.some((p) => p.downstream_obs_m3s != null)
   const runoffSeries: Record<string, unknown>[] = [
     {
-      name: isCustomScenario.value ? '入库预测' : '入库模拟',
+      name: isCustomScenario.value ? '入库预测' : isMaerdangRun ? '入库模拟' : '入库(GloFAS)',
       type: 'line',
       showSymbol: false,
       connectNulls: false,
@@ -1109,7 +1400,7 @@ const simHydroChartOption = computed(() => {
       data: pts.map((p) => (p.inflow_eff_m3s != null ? Number(p.inflow_eff_m3s.toFixed(1)) : null)),
     },
     {
-      name: isCustomScenario.value ? '调度出库' : '出库模拟',
+      name: isCustomScenario.value ? '调度出库' : isMaerdangRun ? '出库模拟' : '规则出库',
       type: 'line',
       showSymbol: false,
       connectNulls: false,
@@ -1117,18 +1408,22 @@ const simHydroChartOption = computed(() => {
       itemStyle: { color: '#38BDF8' },
       data: pts.map((p) => (p.outflow_total_m3s != null ? Number(p.outflow_total_m3s.toFixed(1)) : null)),
     },
-    {
-      name: isCustomScenario.value ? '军功演进' : '军功实测',
-      type: 'line',
-      showSymbol: false,
-      connectNulls: false,
-      lineStyle: { color: '#F59E0B', width: 1.3 },
-      itemStyle: { color: '#F59E0B' },
-      data: pts.map((p) => {
-        const v = isCustomScenario.value ? p.downstream_sim_m3s : p.downstream_obs_m3s
-        return v != null ? Number(v.toFixed(1)) : null
-      }),
-    },
+    ...(isMaerdangRun
+      ? [
+          {
+            name: isCustomScenario.value ? '军功演进' : '军功实测',
+            type: 'line',
+            showSymbol: false,
+            connectNulls: false,
+            lineStyle: { color: '#F59E0B', width: 1.3 },
+            itemStyle: { color: '#F59E0B' },
+            data: pts.map((p) => {
+              const v = isCustomScenario.value ? p.downstream_sim_m3s : p.downstream_obs_m3s
+              return v != null ? Number(v.toFixed(1)) : null
+            }),
+          },
+        ]
+      : []),
   ]
   if (!isCustomScenario.value && hasMaquObs) {
     runoffSeries.push({
@@ -1285,8 +1580,8 @@ const waterLevelOffsetM = computed(() => {
   return Number((cur - defaultSimLevelM.value).toFixed(2))
 })
 
-function toStatusKind(val: unknown): 'normal' | 'unknown' | 'offline' | 'demo' {
-  if (val === 'normal' || val === 'offline' || val === 'demo') return val
+function toStatusKind(val: unknown): 'normal' | 'warning' | 'danger' | 'unknown' | 'offline' | 'demo' {
+  if (val === 'normal' || val === 'warning' || val === 'danger' || val === 'offline' || val === 'demo') return val
   return 'unknown'
 }
 
@@ -1305,9 +1600,16 @@ function applySimulationDayPoint(pt: SimulationDailyPoint) {
   const totalFlow = pt.outflow_total_m3s ?? 0
   const count = activeGateCount.value
   let openNum = 0
-  if (spillFlow > 160 || totalFlow > 1100) openNum = Math.min(count, 3)
-  else if (spillFlow > 45 || totalFlow > 750) openNum = Math.min(count, 2)
-  else if (spillFlow > 10 || totalFlow > 500) openNum = Math.min(count, 1)
+  if (reservoirId.value === 'maerdang') {
+    if (spillFlow > 160 || totalFlow > 1100) openNum = Math.min(count, 3)
+    else if (spillFlow > 45 || totalFlow > 750) openNum = Math.min(count, 2)
+    else if (spillFlow > 10 || totalFlow > 500) openNum = Math.min(count, 1)
+  } else {
+    const refPeak = Math.max(180, siteBaselinePeakFlow.value)
+    if (spillFlow > Math.max(25, refPeak * 0.22) || totalFlow > refPeak * 0.78) openNum = Math.min(count, 3)
+    else if (spillFlow > Math.max(10, refPeak * 0.1) || totalFlow > refPeak * 0.58) openNum = Math.min(count, 2)
+    else if (spillFlow > 3 || totalFlow > refPeak * 0.4) openNum = Math.min(count, 1)
+  }
   gateStates.value = Array.from({ length: Math.max(virtualGateCount, count) }, (_, idx) => idx < openNum)
 }
 
@@ -1410,6 +1712,7 @@ watch(
     selectedRunId.value = null
     apiTimeseries.value = null
     apiChannels.value = []
+    apiSatLevelSeries.value = null
     apiSnapshots.value = []
     apiWatershedSummary.value = null
     apiWatershedDaily.value = []
@@ -1463,6 +1766,15 @@ watch(
       }
       if (runs.length > 0) {
         selectedRunId.value = runs.find((r) => r.is_default)?.run_id ?? runs[0].run_id
+      }
+
+      // 运行监测仅按需加载真实观测中的卫星测高水位（Res-CN）；GloFAS 再分析归属虚拟仿真
+      const hasSatChannel = channels.some((ch) => ch.channel_code === 'sat_altimetry_level_m')
+      if (hasSatChannel) {
+        const satSeries = await fetchMonitoringSeries(nextId, 'sat_altimetry_level_m', undefined, controller.signal)
+        if (!controller.signal.aborted) {
+          apiSatLevelSeries.value = satSeries
+        }
       }
     })()
   },
@@ -2085,13 +2397,15 @@ function onCameraSelect(key: string | number) {
                     <TwinStatusTag :status="monitorKpiLevel.status" :label="monitorKpiLevel.label" compact />
                   </div>
                   <div class="kpi-cell__val twin-tabular">{{ monitorKpiLevel.value }} <small>m</small></div>
+                  <div v-if="monitorKpiLevel.dateHint" class="kpi-cell__sub twin-tabular">{{ monitorKpiLevel.dateHint }}</div>
                 </div>
                 <div class="kpi-cell" :title="monitorKpiOutflow.title">
                   <div class="kpi-cell__head">
-                    <span>下游流</span>
+                    <span>{{ monitorKpiOutflow.fieldLabel }}</span>
                     <TwinStatusTag :status="monitorKpiOutflow.status" :label="monitorKpiOutflow.label" compact />
                   </div>
                   <div class="kpi-cell__val twin-tabular">{{ monitorKpiOutflow.value }} <small>m³/s</small></div>
+                  <div v-if="monitorKpiOutflow.dateHint" class="kpi-cell__sub twin-tabular">{{ monitorKpiOutflow.dateHint }}</div>
                 </div>
               </div>
               <dl class="spec-grid">
@@ -2517,6 +2831,14 @@ function onCameraSelect(key: string | number) {
           <!-- MODE 1 RIGHT: MONITOR (STRICTLY OBSERVED OR UNCONNECTED) -->
           <template v-if="activeMode === 'monitor'">
             <TwinPanel title="监测通道" frame-style="P04" class="panel-fixed">
+              <div
+                class="monitor-freshness-bar twin-tabular"
+                :class="`monitor-freshness-bar--${monitorFreshnessSummary.tone}`"
+                data-testid="single-monitor-freshness"
+              >
+                <span class="monitor-freshness-bar__today">今日 {{ monitorReferenceDate }}</span>
+                <span class="monitor-freshness-bar__state">{{ monitorFreshnessSummary.text }}</span>
+              </div>
               <div class="table-full">
                 <TwinTable
                   :columns="monitorChannelColumns"
@@ -2535,13 +2857,13 @@ function onCameraSelect(key: string | number) {
               </div>
             </TwinPanel>
 
-            <TwinPanel title="实测径流" unit="m³/s" frame-style="P04" class="panel-fill" data-testid="single-monitor-runoff-panel">
+            <TwinPanel :title="monitorRunoffPanelTitle" unit="m³/s" frame-style="P04" class="panel-fill" data-testid="single-monitor-runoff-panel">
               <template v-if="runoffChartOption" #extra>
                 <TwinSegmented
                   v-model="monitorRangeMode"
                   :options="monitorRangeOptions"
                   size="sm"
-                  aria-label="实测径流时段范围"
+                  aria-label="径流时段范围"
                 />
               </template>
               <div class="chart-fill">
@@ -2556,7 +2878,7 @@ function onCameraSelect(key: string | number) {
               </div>
             </TwinPanel>
 
-            <TwinPanel title="实测水位" unit="m" frame-style="P04" class="panel-fill" data-testid="single-monitor-level-panel">
+            <TwinPanel :title="monitorLevelPanelTitle" unit="m" frame-style="P04" class="panel-fill" data-testid="single-monitor-level-panel">
               <template v-if="observedLevelRangeTag" #extra>
                 <span class="metric-mini-tag twin-tabular">{{ observedLevelRangeTag }}</span>
               </template>
@@ -2893,7 +3215,7 @@ function onCameraSelect(key: string | number) {
                   <strong>{{ scenarioMetricsBadge }}</strong>
                 </div>
                 <div v-else-if="simHydroChartOption && activeRunMetricBadge" class="sim-chart-metrics-strip twin-tabular">
-                  <span>{{ activeRun?.model_code }} 率定指标</span>
+                  <span>{{ activeRun?.model_code === 'SOP-G4' ? 'SOP-G4 基线' : `${activeRun?.model_code} 率定指标` }}</span>
                   <strong>{{ activeRunMetricBadge }}</strong>
                 </div>
                 <div class="chart-fill">
@@ -3025,17 +3347,30 @@ function onCameraSelect(key: string | number) {
 }
 
 .kpi-cell__val {
-  margin-top: 4px;
-  font-size: 16px;
+  margin-top: 3px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--twin-color-text);
-  line-height: 1.1;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .kpi-cell__val small {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 400;
   color: var(--twin-color-muted);
+}
+
+.kpi-cell__sub {
+  margin-top: 2px;
+  font-size: 10px;
+  color: #f59e0b;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Compact 2-column engineering spec grid */
@@ -3181,6 +3516,55 @@ function onCameraSelect(key: string | number) {
 .search-stack :deep(.twin-table) {
   width: 100%;
   table-layout: fixed;
+}
+
+.monitor-freshness-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 7px;
+  margin-bottom: 5px;
+  font-size: 10.5px;
+  background: rgba(var(--twin-color-canvas-rgb), 0.72);
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.9);
+  border-left: 2.5px solid var(--twin-color-muted);
+}
+
+.monitor-freshness-bar--online {
+  border-left-color: #22c55e;
+}
+
+.monitor-freshness-bar--warning {
+  border-left-color: #f59e0b;
+}
+
+.monitor-freshness-bar--offline {
+  border-left-color: #64748b;
+}
+
+.monitor-freshness-bar__today {
+  color: var(--twin-color-muted);
+  white-space: nowrap;
+}
+
+.monitor-freshness-bar__state {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.monitor-freshness-bar--online .monitor-freshness-bar__state {
+  color: #4ade80;
+}
+
+.monitor-freshness-bar--warning .monitor-freshness-bar__state {
+  color: #fbbf24;
+}
+
+.monitor-freshness-bar--offline .monitor-freshness-bar__state {
+  color: var(--twin-color-muted);
 }
 
 .table-full {
@@ -3474,10 +3858,17 @@ function onCameraSelect(key: string | number) {
   color: var(--twin-color-muted);
 }
 
+.sim-kpi-card__head span {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .sim-kpi-card__head small {
   color: #f59e0b;
   font-size: 9.5px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sim-kpi-card strong {

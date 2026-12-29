@@ -170,10 +170,31 @@ export interface MonitoringChannelLatest {
   metric_unit: string
   latest_value: number | null
   latest_observed_at: string | null
+  reference_date: string
+  is_live_today: boolean
+  stale_days: number | null
+  connection_status: 'online' | 'offline_archive' | 'unconnected'
   quality: 'valid' | 'stale' | 'missing' | 'invalid' | 'unknown'
-  source: 'observed' | 'simulated' | 'demo'
+  source: 'observed' | 'satellite' | 'reanalysis' | 'simulated' | 'demo'
   observation_count: number
   note: string | null
+}
+
+export interface MonitoringPointRecord {
+  observed_at: string
+  value: number | null
+  quality: string
+  source: 'observed' | 'satellite' | 'reanalysis' | 'simulated' | 'demo'
+  note: string | null
+}
+
+export interface MonitoringSeriesResponse {
+  site_id: string
+  channel_code: string
+  channel_name: string | null
+  metric_unit: string | null
+  count: number
+  points: MonitoringPointRecord[]
 }
 
 export interface SnapshotCreatePayload {
@@ -388,6 +409,21 @@ export async function fetchSiteMonitoringChannels(
     signal,
   )
   return data ?? []
+}
+
+export function fetchMonitoringSeries(
+  siteId: string,
+  channelCode: string,
+  params?: { startDate?: string; endDate?: string },
+  signal?: AbortSignal,
+): Promise<MonitoringSeriesResponse | null> {
+  const qs = new URLSearchParams({ channel_code: channelCode })
+  if (params?.startDate) qs.set('start_date', params.startDate)
+  if (params?.endDate) qs.set('end_date', params.endDate)
+  return fetchJsonOrNull<MonitoringSeriesResponse>(
+    `/monitoring/reservoirs/${encodeURIComponent(siteId)}/series?${qs.toString()}`,
+    signal,
+  )
 }
 
 export async function fetchSiteSnapshots(

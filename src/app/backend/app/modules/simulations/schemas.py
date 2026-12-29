@@ -68,8 +68,8 @@ class ScenarioRegulationRequest(BaseModel):
     )
     max_release_m3s: float | None = Field(
         default=None,
-        ge=150.0,
-        le=4000.0,
+        ge=20.0,
+        le=10000.0,
         description="下游控泄上限 (m³/s)，防漫顶时自动释放以确保库容安全",
     )
     min_release_m3s: float | None = Field(

@@ -7,6 +7,7 @@ STAGE_DISPLAY_LABELS: dict[str, str] = {
     "impoundment_before_generation": "初期下闸蓄水期",
     "partial_operation": "部分机组投产运行期",
     "full_operation": "全面投产运行期",
+    "public_reanalysis_sop": "再分析推演期",
 }
 
 

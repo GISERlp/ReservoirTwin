@@ -1,0 +1,331 @@
+{
+  "checks": {
+    "longyangxia_monitor": {
+      "freshnessText": "今日 2026-12-29 实时离线 · 卫星至 2022-04-15",
+      "hasTodayPrefix": true,
+      "hasSatLabel": true,
+      "hasReanalysisLabel": false,
+      "hasGlofasTitle": false,
+      "hasOfflineLabel": true,
+      "hasUnconnectedLabel": true,
+      "hasEmptyRunoffHint": true,
+      "hasEmptyLevelHint": false,
+      "hasSopG4": false,
+      "hasJungong": false,
+      "hasMaqu": false,
+      "rightRailText": "业务模式 运行监测 视频监控 虚拟仿真 监测通道 今日 2026-12-29 实时离线 · 卫星至 2022-04-15 测点 当前值 状态 坝前库水位站 2586.4 离线·卫星 入库断面流量 — 未连接 出库断面流量 — 未连接 大坝安全监测 — 未连接 实测径流 m³/s 实测径流未连接 卫星历史水位 m 10-11~22-04 · 239点",
+      "leftRailText": "工程概况 青海 · 黄河干流 库水位 离线·卫星 2586.4 m 卫星 22-04 实测流量 未连接 — m³/s 坝型 混凝土重力拱坝 调节能力 多年调节 总库容 274.00 亿m³ 坝址坐标 100.92°E, 36.12°N 水下地形 3D-LAKES (ICESat-2) 反演 枢纽构筑物 复位 搜索本库构筑物 坝顶交通桥与双电梯竖井塔 下游消力池与尾水护岸 坝后 1,280 MW 混合式发电厂房 下游左岸 330 kV 升压开关站 1 号右岸泄槽表孔闸门 178 m 混凝土重力拱坝 右岸重力墩与副坝 左岸重力墩与副坝 右岸 2 孔泄槽式溢洪道 左岸挑流槽与贴崖锚固大护坡 11/12 号坝段深底孔闸室与泄槽 主坝坝顶门式启闭机 右岸溢洪道门式启闭机 厂后尾水门式启闭机 厂顶 330 kV 出线构架与母线 两岸 330 kV 高压输电铁塔 近坝下游跨河交通桥 龙羊峡黄河双塔悬索吊桥 下游沿崖防落石明洞与护岸公路 上游龙羊峡镇建筑群 2 号右岸泄槽表孔闸门 3 号左岸高孔挑流泄洪闸门 4 号主坝深孔泄水闸门 5 号主坝底孔排沙闸门"
+    },
+    "longyangxia_sim_flood": {
+      "baseHasSopG4": true,
+      "baseHasJungong": false,
+      "summary": {
+        "peak_inflow_m3s": 2618.85,
+        "peak_outflow_m3s": 2489.43,
+        "peak_shaving_pct": 4.94,
+        "peak_downstream_m3s": 2485.6,
+        "max_level_m": 2600,
+        "min_level_m": 2587.56,
+        "end_level_m": 2587.95,
+        "max_storage_mm3": 27893.85,
+        "min_storage_mm3": 23059.54,
+        "total_inflow_mm3": 64988.55,
+        "total_outflow_mm3": 66873.7,
+        "storage_delta_mm3": -1885.15,
+        "mass_balance_error_mm3": 0,
+        "spill_days": 507,
+        "cap_active_days": 391,
+        "overtop_guard_days": 118,
+        "baseline_peak_outflow_m3s": 1676.12,
+        "baseline_max_level_m": 2598.76
+      },
+      "metricsStrip": "在线调节 削峰 5% · 峰 2489 · 2600.0m · 防漫顶118天",
+      "afterSnap": {
+        "freshnessText": "",
+        "hasTodayPrefix": false,
+        "hasSatLabel": false,
+        "hasReanalysisLabel": true,
+        "hasGlofasTitle": false,
+        "hasOfflineLabel": false,
+        "hasUnconnectedLabel": false,
+        "hasEmptyRunoffHint": false,
+        "hasEmptyLevelHint": false,
+        "hasSopG4": false,
+        "hasJungong": false,
+        "hasMaqu": false,
+        "rightRailText": "业务模式 运行监测 视频监控 虚拟仿真 仿真参数 基准 偏丰1.3× 预泄防洪 枯水保蓄 来水 0.6× 0.75× 0.85× 1.0× 1.15× 1.3× 1.35× 1.5× 1.6× 控蓄 -10m -8m -5m -3m 0m +2m +4m 控泄 不限 ≤1700 ≤1500 ≤1200 ≤900 模拟水位 2600.0 m 库容 / 水面 27893.8 Mm³· 411.4 km² 入库 / 出库 1455 / 1455 m³/s 开启闸门 再分析推演 3 / 5 孔 模拟水位 2600m 2528m 2564m 2600m 推演控制 2025-10-22 2024-04-01 第 570 / 791 天 2026-05-31 开始 1× 复位 停止 水位过程线 m 水位 径流 在线调节 削峰 5% · 峰 2489 · 2600.0m · 防漫顶118天",
+        "leftRailText": "场景控制 观察视角 枢纽 库区 下游 复位 全流域 全库区 水下库盆 水体与气象 正常水面 半透明 隐藏水体 晴天 阴天 雨天 雾天 水库三维场可视化 关闭 立体场 平面场 纵剖面 保存当前情景快照 闸门控制 演示 1号闸 开 2号闸 开 3号闸 开 4号闸 关 5号闸 关 全关"
+      }
+    },
+    "liujiaxia_monitor": {
+      "freshnessText": "今日 2026-12-29 实时离线 · 卫星至 2022-05-18",
+      "hasTodayPrefix": true,
+      "hasSatLabel": true,
+      "hasReanalysisLabel": false,
+      "hasGlofasTitle": false,
+      "hasOfflineLabel": true,
+      "hasUnconnectedLabel": true,
+      "hasEmptyRunoffHint": true,
+      "hasEmptyLevelHint": false,
+      "hasSopG4": false,
+      "hasJungong": false,
+      "hasMaqu": false,
+      "rightRailText": "业务模式 运行监测 视频监控 虚拟仿真 监测通道 今日 2026-12-29 实时离线 · 卫星至 2022-05-18 测点 当前值 状态 坝前库水位站 1726.5 离线·卫星 入库断面流量 — 未连接 出库断面流量 — 未连接 大坝安全监测 — 未连接 实测径流 m³/s 实测径流未连接 卫星历史水位 m 10-09~22-05 · 183点",
+      "leftRailText": "工程概况 甘肃 · 黄河干流 库水位 离线·卫星 1726.5 m 卫星 22-05 实测流量 未连接 — m³/s 坝型 混凝土重力坝 调节能力 不完全年调节 总库容 57.00 亿m³ 坝址坐标 103.35°E, 35.93°N 水下地形 3D-LAKES (ICESat-2) 反演 枢纽构筑物 复位 搜索本库构筑物 1 号右岸溢洪道表孔闸门 147 m 混凝土重力坝（10 坝段） 主坝坝顶交通与两岸混凝土副坝 右岸远端混凝土副坝 右岸 395.25 m 黄土心墙堆石副坝 右岸 3 孔溢洪道与泄槽 左岸泄洪洞出口构筑物 坝后主发电厂房 5 机尾水出口与护坦 厂顶 330/220 kV 气体绝缘母线出线 330 kV 高压出线铁塔群 主坝坝顶门式启闭机 右岸溢洪道门式启闭机 坝后尾水门式启闭机 S105 刘兰公路与下游跨河大桥 2 号右岸溢洪道表孔闸门 3 号右岸溢洪道表孔闸门 4 号主坝 8 坝段泄水道闸门 5 号右岸泄洪洞出口闸门"
+    },
+    "jiudianxia_sim_flood": {
+      "capOptions": [
+        "不限",
+        "≤400",
+        "≤350",
+        "≤300",
+        "≤200"
+      ],
+      "summary": {
+        "peak_inflow_m3s": 633,
+        "peak_outflow_m3s": 611.47,
+        "peak_shaving_pct": 3.4,
+        "peak_downstream_m3s": 594.34,
+        "max_level_m": 2202,
+        "min_level_m": 2184.74,
+        "end_level_m": 2195.94,
+        "max_storage_mm3": 856.62,
+        "min_storage_mm3": 557,
+        "total_inflow_mm3": 10745.57,
+        "total_outflow_mm3": 10548.99,
+        "storage_delta_mm3": 196.58,
+        "mass_balance_error_mm3": 0,
+        "spill_days": 182,
+        "cap_active_days": 90,
+        "overtop_guard_days": 58,
+        "baseline_peak_outflow_m3s": 432.59,
+        "baseline_max_level_m": 2201.53
+      },
+      "metricsStrip": "在线调节 削峰 3% · 峰 611 · 2202.0m · 防漫顶58天",
+      "afterSnap": {
+        "freshnessText": "",
+        "hasTodayPrefix": false,
+        "hasSatLabel": false,
+        "hasReanalysisLabel": true,
+        "hasGlofasTitle": false,
+        "hasOfflineLabel": false,
+        "hasUnconnectedLabel": false,
+        "hasEmptyRunoffHint": false,
+        "hasEmptyLevelHint": false,
+        "hasSopG4": false,
+        "hasJungong": false,
+        "hasMaqu": false,
+        "rightRailText": "业务模式 运行监测 视频监控 虚拟仿真 仿真参数 基准 偏丰1.3× 预泄防洪 枯水保蓄 来水 0.6× 0.75× 0.85× 1.0× 1.15× 1.3× 1.35× 1.5× 1.6× 控蓄 -10m -8m -5m -3m 0m +2m +4m 控泄 不限 ≤400 ≤350 ≤300 ≤200 模拟水位 2202.0 m 库容 / 水面 856.6 Mm³· 19.6 km² 入库 / 出库 482 / 482 m³/s 开启闸门 再分析推演 3 / 3 孔 模拟水位 2202m 2164m 2183m 2202m 推演控制 2025-10-22 2024-04-01 第 570 / 791 天 2026-05-31 开始 1× 复位 停止 径流过程线 m³/s 水位 径流 在线调节 削峰 3% · 峰 611 · 2202.0m · 防漫顶58天",
+        "leftRailText": "场景控制 观察视角 枢纽 库区 下游 复位 全流域 全库区 水下库盆 水体与气象 正常水面 半透明 隐藏水体 晴天 阴天 雨天 雾天 水库三维场可视化 关闭 立体场 平面场 纵剖面 保存当前情景快照 闸门控制 演示 1号闸 开 2号闸 开 3号闸 开 全关"
+      }
+    },
+    "haidianxia_monitor": {
+      "freshnessText": "今日 2026-12-29 暂无实时接入",
+      "hasTodayPrefix": true,
+      "hasSatLabel": false,
+      "hasReanalysisLabel": false,
+      "hasGlofasTitle": false,
+      "hasOfflineLabel": false,
+      "hasUnconnectedLabel": true,
+      "hasEmptyRunoffHint": true,
+      "hasEmptyLevelHint": true,
+      "hasSopG4": false,
+      "hasJungong": false,
+      "hasMaqu": false,
+      "rightRailText": "业务模式 运行监测 视频监控 虚拟仿真 监测通道 今日 2026-12-29 暂无实时接入 测点 当前值 状态 坝前库水位站 — 未连接 入库断面流量 — 未连接 出库断面流量 — 未连接 大坝安全监测 — 未连接 实测径流 m³/s 实测径流未连接 实测水位 m 实测水位未连接",
+      "leftRailText": "工程概况 甘肃 · 洮河 库水位 未连接 — m 实测流量 未连接 — m³/s 总装机容量 60 MW（3×20 MW） 坝顶长 / 最大坝高 316 m / 46 m 正常蓄水位 2002.0 m 坝址坐标 103.81°E, 35.10°N 水下地形 蓄水前 SRTM 2000 实测河谷 枢纽构筑物 复位 搜索本库构筑物 2 孔溢流表孔坝段 3 孔泄洪冲沙闸与朱红门机 碾压混凝土非溢流坝段 坝顶交通桥与防浪墙 L 形错台双槽消力池与消力墩 左岸发电引水进水口 石家山引水调压井 锁林 60 MW 发电厂房 110 kV 室外升压站 1 号泄洪冲沙闸门 锁林厂区管理调度楼 右岸西南盘山进场公路 110 kV 西坡高压输电铁塔 2 号泄洪冲沙闸门 3 号泄洪冲沙闸门 4 号溢流表孔闸门 5 号溢流表孔闸门"
+    },
+    "maerdang_monitor": {
+      "freshnessText": "今日 2026-12-29 已离线 · 历史至 2026-05-31",
+      "hasTodayPrefix": true,
+      "hasSatLabel": false,
+      "hasReanalysisLabel": false,
+      "hasGlofasTitle": false,
+      "hasOfflineLabel": true,
+      "hasUnconnectedLabel": true,
+      "hasEmptyRunoffHint": false,
+      "hasEmptyLevelHint": false,
+      "hasSopG4": false,
+      "hasJungong": true,
+      "hasMaqu": true,
+      "rightRailText": "业务模式 运行监测 视频监控 虚拟仿真 监测通道 今日 2026-12-29 已离线 · 历史至 2026-05-31 测点 当前值 状态 坝前库水位站 3238.0 已离线 上游玛曲水文站 542 已离线 下游军功水文站 628 已离线 大坝安全监测 — 未连接 历史实测径流 m³/s 投产期 全期 历史实测水位 m 25-05~26-05 · 374天",
+      "leftRailText": "工程概况 青海 · 黄河干流 库水位 已离线 3238.0 m 至 26-05-10 入/出库 已离线 542/628 m³/s 至 26-05-31 坝型 混凝土面板堆石坝 调节能力 季调节 总库容 12.17 亿m³ 坝址坐标 100.70°E, 34.67°N 水下地形 蓄水前 GLO-30 + 实测 H-A-V 枢纽构筑物 复位 搜索本库构筑物 430 m 陡槽泄洪道与挑流鼻坎 3283 m 坝顶公路与防浪墙 下游高原堆石坝体 地下厂房尾水出口 750 kV 气体绝缘开关站主厂房 右岸 5 机地下厂房引水塔 211 m 高混凝土防渗面板 右岸三孔溢洪道控制闸室 右岸溢洪道双台门式启闭机 5 机引水塔门式启闭机 开关站继保与副厂房建筑群 750 kV 高压出线铁塔群 尾水下游通气与观测塔楼 下游黄河跨河大桥 山坡枢纽标识标语"
+    }
+  },
+  "layout": {
+    "longyangxia_monitor": {
+      "viewport": {
+        "w": 1600,
+        "h": 900
+      },
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 133
+        }
+      ]
+    },
+    "longyangxia_sim_flood": {
+      "viewport": {
+        "w": 1600,
+        "h": 900
+      },
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 155
+        }
+      ]
+    },
+    "liujiaxia_monitor": {
+      "viewport": {
+        "w": 1600,
+        "h": 900
+      },
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 133
+        }
+      ]
+    },
+    "jiudianxia_sim_flood": {
+      "viewport": {
+        "w": 1600,
+        "h": 900
+      },
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 155
+        }
+      ]
+    },
+    "haidianxia_monitor": {
+      "viewport": {
+        "w": 1600,
+        "h": 900
+      },
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": []
+    },
+    "maerdang_monitor": {
+      "viewport": {
+        "w": 1600,
+        "h": 900
+      },
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 116
+        },
+        {
+          "w": 288,
+          "h": 133
+        }
+      ]
+    }
+  },
+  "proxyApiCheck": {
+    "longyangxia": {
+      "channelCodes": [
+        "sat_altimetry_level_m:satellite:offline_archive(239)"
+      ],
+      "scenarioStatus": 200,
+      "modelCode": "SOP-G4",
+      "count": 791,
+      "peakShavingPct": 7.96,
+      "mbErrMm3": 0
+    },
+    "laxiwa": {
+      "channelCodes": [
+        "sat_altimetry_level_m:satellite:offline_archive(23)"
+      ],
+      "scenarioStatus": 200,
+      "modelCode": "SOP-G4",
+      "count": 791,
+      "peakShavingPct": 0,
+      "mbErrMm3": 0
+    },
+    "lijiaxia": {
+      "channelCodes": [
+        "sat_altimetry_level_m:satellite:offline_archive(53)"
+      ],
+      "scenarioStatus": 200,
+      "modelCode": "SOP-G4",
+      "count": 791,
+      "peakShavingPct": 0,
+      "mbErrMm3": 0
+    },
+    "gongboxia": {
+      "channelCodes": [
+        "sat_altimetry_level_m:satellite:offline_archive(88)"
+      ],
+      "scenarioStatus": 200,
+      "modelCode": "SOP-G4",
+      "count": 791,
+      "peakShavingPct": 0,
+      "mbErrMm3": 0
+    },
+    "liujiaxia": {
+      "channelCodes": [
+        "sat_altimetry_level_m:satellite:offline_archive(183)"
+      ],
+      "scenarioStatus": 200,
+      "modelCode": "SOP-G4",
+      "count": 791,
+      "peakShavingPct": 0,
+      "mbErrMm3": 0
+    },
+    "jiudianxia": {
+      "channelCodes": [
+        "sat_altimetry_level_m:satellite:offline_archive(59)"
+      ],
+      "scenarioStatus": 200,
+      "modelCode": "SOP-G4",
+      "count": 791,
+      "peakShavingPct": 3.4,
+      "mbErrMm3": 0
+    },
+    "haidianxia": {
+      "channelCodes": [],
+      "scenarioStatus": 200,
+      "modelCode": "SOP-G4",
+      "count": 791,
+      "peakShavingPct": 0,
+      "mbErrMm3": 0
+    },
+    "shitouxia": {
+      "channelCodes": [
+        "sat_altimetry_level_m:satellite:offline_archive(27)"
+      ],
+      "scenarioStatus": 200,
+      "modelCode": "SOP-G4",
+      "count": 791,
+      "peakShavingPct": 0,
+      "mbErrMm3": 0
+    }
+  },
+  "errors": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": []
+  }
+}
