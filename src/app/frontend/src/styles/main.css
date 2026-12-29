@@ -49,3 +49,14 @@ textarea {
 .el-select__wrapper.is-focused {
   box-shadow: 0 0 0 1px var(--twin-color-accent) inset !important;
 }
+
+/* Industrial HUD dark unit chip override (replaces light-mode Scientific Pro fallback) */
+.twin-sec-title__meta-chip {
+  padding: 0 5px !important;
+  font-size: 10.5px !important;
+  line-height: 16px !important;
+  color: var(--twin-color-accent) !important;
+  background: rgba(var(--twin-color-accent-rgb), 0.1) !important;
+  border: 1px solid rgba(var(--twin-color-accent-rgb), 0.36) !important;
+  border-radius: 0 !important;
+}

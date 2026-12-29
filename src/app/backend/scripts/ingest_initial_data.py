@@ -1183,6 +1183,7 @@ def ingest_public_hydro_8sites(session: Session) -> dict[str, dict[str, Any]]:
     glofas_doc = json.loads(GLOFAS_PATH.read_text(encoding="utf-8"))
     glofas_sites: dict[str, Any] = glofas_doc.get("sites", {})
     target_sites = [
+        "maerdang",
         "longyangxia",
         "laxiwa",
         "lijiaxia",
@@ -1254,8 +1255,10 @@ def ingest_public_hydro_8sites(session: Session) -> dict[str, dict[str, Any]]:
                 }
             )
 
-        # 2. 入库 Res-CN 质控多星卫星测高水位（source='satellite'）
-        sat_pts, sat_tag = _load_rescn_qc_water_levels(sid, dead_m, normal_m)
+        # 2. 入库 Res-CN 质控多星卫星测高水位（source='satellite'；玛尔挡已具备地面实测故不写再分析/卫星到监测表）
+        sat_pts, sat_tag = ([], "") if sid == "maerdang" else _load_rescn_qc_water_levels(sid, dead_m, normal_m)
+        if sid == "maerdang":
+            mon_records = []
         for obs_d, wl_m, note_str in sat_pts:
             mon_records.append(
                 {
@@ -1455,7 +1458,7 @@ def ingest_public_hydro_8sites(session: Session) -> dict[str, dict[str, Any]]:
             "end_date": series_rows[-1]["obs_date"],
             "total_days": len(series_rows),
             "obs_level_days": 0,
-            "is_default": True,
+            "is_default": sid != "maerdang",
             "metrics_json": {
                 "overall": {
                     "data_tier": data_tier,

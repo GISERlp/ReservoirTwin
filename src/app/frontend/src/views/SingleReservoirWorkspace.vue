@@ -132,6 +132,7 @@ const apiHav = ref<HavCurveResponse | null>(null)
 const apiRuns = ref<SimulationRunRecord[]>([])
 const selectedRunId = ref<string | null>(null)
 const apiTimeseries = ref<SimulationTimeseriesResponse | null>(null)
+const apiMonitorTimeseries = ref<SimulationTimeseriesResponse | null>(null)
 const apiChannels = ref<MonitoringChannelLatest[]>([])
 const apiSatLevelSeries = ref<MonitoringSeriesResponse | null>(null)
 const apiSnapshots = ref<SnapshotRecord[]>([])
@@ -148,20 +149,54 @@ const simSpeedMultiplier = ref<1 | 2 | 4>(1)
 const snapshotSaving = ref(false)
 let simReplayTimer: ReturnType<typeof setInterval> | null = null
 
-// 在线径流预测与水库调度情景调节状态（基于 26F 物理方程实时求解）
+// 在线径流预测与水库调度情景调节状态（支持任意方案/数据源 + 自定义起止日期物理求解）
 const scenarioInflowScale = ref<number>(1.0)
 const scenarioTargetOffsetM = ref<number>(0.0)
 const scenarioMaxReleaseM3s = ref<number | null>(null)
+const simStartDate = ref<string>('')
+const simEndDate = ref<string>('')
+const simDateError = ref<string>('')
+const simScenarioForced = ref<boolean>(false)
 const apiScenario = ref<ScenarioRegulationResponse | null>(null)
 const scenarioRunning = ref<boolean>(false)
 let scenarioAbort: AbortController | null = null
 
 const isCustomScenario = computed(
   () =>
+    simScenarioForced.value ||
     Math.abs(scenarioInflowScale.value - 1.0) >= 0.01 ||
     Math.abs(scenarioTargetOffsetM.value) >= 0.1 ||
     scenarioMaxReleaseM3s.value !== null,
 )
+
+function formatSimRunOptionLabel(run: SimulationRunRecord): string {
+  const code = run.model_code.toUpperCase()
+  if (code === '26F') return '26F 通用可微模型 · 自研'
+  if (code === '26C') return '26C 水位监督模型 · 自研'
+  if (code === '26G') return '26G 分阶段可微模型 · 自研'
+  if (code === 'SOP-G4') return 'SOP-G4 GloFAS v4 · 开源'
+  return `${run.model_code} ${run.display_name}`
+}
+
+const simRunOptions = computed(() =>
+  apiRuns.value.map((r) => ({
+    value: r.run_id,
+    label: formatSimRunOptionLabel(r),
+  })),
+)
+
+const activeRunMinDate = computed(() => activeRun.value?.start_date ?? '')
+const activeRunMaxDate = computed(() => activeRun.value?.end_date ?? '')
+
+function resolveDefaultDateWindow(run: SimulationRunRecord | null): { start: string; end: string } {
+  if (!run) return { start: '', end: '' }
+  const end = run.end_date
+  const preferredStart = '2024-04-01'
+  if (run.start_date <= preferredStart && end >= '2024-05-01') {
+    return { start: preferredStart, end }
+  }
+  return { start: run.start_date, end }
+}
 
 const siteBaselinePeakFlow = computed(() => {
   const pts = apiTimeseries.value?.points ?? []
@@ -773,7 +808,7 @@ const activeRunMetricBadge = computed(() => {
 })
 
 const filteredMonitorPoints = computed<SimulationDailyPoint[]>(() => {
-  const pts = apiTimeseries.value?.points ?? []
+  const pts = apiMonitorTimeseries.value?.points ?? apiTimeseries.value?.points ?? []
   if (!pts.length) return []
   if (monitorRangeMode.value === 'all') return pts
   const operational = pts.filter((p) => p.obs_date >= '2024-04-01')
@@ -895,7 +930,7 @@ const runoffChartOption = computed(() => {
 
 // 运行监测·水位（优先展示地面实测归档，无地面站时展示 Res-CN 多星卫星测高水位离散过境点，严禁混入模拟水位）
 const observedLevelPoints = computed<SimulationDailyPoint[]>(() =>
-  (apiTimeseries.value?.points ?? []).filter((p) => p.level_obs_m != null),
+  (apiMonitorTimeseries.value?.points ?? apiTimeseries.value?.points ?? []).filter((p) => p.level_obs_m != null),
 )
 
 const satLevelPoints = computed(() =>
@@ -1068,6 +1103,12 @@ const levelChartOption = computed(() => {
 const baselinePlaybackPoints = computed<SimulationDailyPoint[]>(() => {
   const pts = apiTimeseries.value?.points ?? []
   if (!pts.length) return []
+  const start = simStartDate.value
+  const end = simEndDate.value
+  if (start || end) {
+    const sliced = pts.filter((p) => (!start || p.obs_date >= start) && (!end || p.obs_date <= end))
+    if (sliced.length) return sliced
+  }
   const op = pts.filter((p) => p.obs_date >= '2024-04-01')
   return op.length >= 30 ? op : pts
 })
@@ -1386,8 +1427,9 @@ const simHydroChartOption = computed(() => {
   }
 
   const wsMap = watershedDailyByDate.value
-  const hasMaquObs = pts.some((p) => wsMap.get(p.obs_date)?.upstream_obs_m3s != null)
-  const isMaerdangRun = reservoirId.value === 'maerdang' || pts.some((p) => p.downstream_obs_m3s != null)
+  const isOpenSourceRun = activeRun.value?.model_code === 'SOP-G4'
+  const isMaerdangRun = !isOpenSourceRun && (reservoirId.value === 'maerdang' || pts.some((p) => p.downstream_obs_m3s != null))
+  const hasMaquObs = isMaerdangRun && pts.some((p) => wsMap.get(p.obs_date)?.upstream_obs_m3s != null)
   const runoffSeries: Record<string, unknown>[] = [
     {
       name: isCustomScenario.value ? '入库预测' : isMaerdangRun ? '入库模拟' : '入库(GloFAS)',
@@ -1711,6 +1753,7 @@ watch(
     apiRuns.value = []
     selectedRunId.value = null
     apiTimeseries.value = null
+    apiMonitorTimeseries.value = null
     apiChannels.value = []
     apiSatLevelSeries.value = null
     apiSnapshots.value = []
@@ -1726,6 +1769,10 @@ watch(
     scenarioInflowScale.value = 1.0
     scenarioTargetOffsetM.value = 0.0
     scenarioMaxReleaseM3s.value = null
+    simStartDate.value = ''
+    simEndDate.value = ''
+    simDateError.value = ''
+    simScenarioForced.value = false
     apiScenario.value = null
     scenarioRunning.value = false
     scenarioAbort?.abort()
@@ -1788,9 +1835,22 @@ watch(
     shellStore.simulation.playing = false
     simCursorIdx.value = -1
     simIsManualLevel.value = false
+    apiScenario.value = null
+    simDateError.value = ''
     if (!runId) {
       apiTimeseries.value = null
+      simStartDate.value = ''
+      simEndDate.value = ''
       return
+    }
+    const run = apiRuns.value.find((r) => r.run_id === runId) ?? null
+    if (run) {
+      if (!simStartDate.value || simStartDate.value < run.start_date || simStartDate.value > run.end_date) {
+        simStartDate.value = resolveDefaultDateWindow(run).start
+      }
+      if (!simEndDate.value || simEndDate.value > run.end_date || simEndDate.value < simStartDate.value) {
+        simEndDate.value = resolveDefaultDateWindow(run).end
+      }
     }
     const controller = new AbortController()
     cleanup(() => controller.abort())
@@ -1798,6 +1858,17 @@ watch(
       const ts = await fetchSimulationTimeseries(runId, undefined, controller.signal)
       if (controller.signal.aborted) return
       apiTimeseries.value = ts
+      if (run?.is_default || !apiMonitorTimeseries.value) {
+        apiMonitorTimeseries.value = ts
+      }
+      if (isCustomScenario.value) {
+        void executeOnlineScenario(simScenarioForced.value)
+      } else if (ts?.points.length) {
+        const sliced = baselinePlaybackPoints.value
+        if (sliced.length) {
+          applySimulationDayPoint(sliced[sliced.length - 1])
+        }
+      }
     })()
   },
 )
@@ -1969,11 +2040,19 @@ function closeAllGates() {
   gateStates.value = new Array<boolean>(Math.max(virtualGateCount, activeGateCount.value)).fill(false)
 }
 
-async function executeOnlineScenario() {
+async function executeOnlineScenario(forceRun = false) {
   const siteId = reservoirId.value
   if (!siteId || !apiRuns.value.length) return
+  if (simStartDate.value && simEndDate.value && simStartDate.value > simEndDate.value) {
+    simDateError.value = '开始日期不能晚于结束日期'
+    return
+  }
+  simDateError.value = ''
+  if (forceRun) {
+    simScenarioForced.value = true
+  }
   scenarioAbort?.abort()
-  if (!isCustomScenario.value) {
+  if (!isCustomScenario.value && !forceRun) {
     apiScenario.value = null
     scenarioRunning.value = false
     const pt = activeSimPoint.value
@@ -1988,6 +2067,8 @@ async function executeOnlineScenario() {
       siteId,
       {
         base_run_id: selectedRunId.value,
+        start_date: simStartDate.value || null,
+        end_date: simEndDate.value || null,
         inflow_scale: scenarioInflowScale.value,
         target_level_offset_m: scenarioTargetOffsetM.value,
         max_release_m3s: scenarioMaxReleaseM3s.value,
@@ -2012,10 +2093,51 @@ async function executeOnlineScenario() {
   }
 }
 
+function handleRunSelect(event: Event) {
+  const nextRunId = (event.target as HTMLSelectElement).value
+  if (!nextRunId || nextRunId === selectedRunId.value) return
+  selectedRunId.value = nextRunId
+}
+
+function handleSimStartDateChange(event: Event) {
+  simStartDate.value = (event.target as HTMLInputElement).value
+  simDateError.value =
+    simStartDate.value && simEndDate.value && simStartDate.value > simEndDate.value
+      ? '开始日期不能晚于结束日期'
+      : ''
+  if (!simDateError.value) {
+    simCursorIdx.value = -1
+    if (isCustomScenario.value) {
+      void executeOnlineScenario(simScenarioForced.value)
+    } else if (baselinePlaybackPoints.value.length) {
+      applySimulationDayPoint(baselinePlaybackPoints.value[baselinePlaybackPoints.value.length - 1])
+    }
+  }
+}
+
+function handleSimEndDateChange(event: Event) {
+  simEndDate.value = (event.target as HTMLInputElement).value
+  simDateError.value =
+    simStartDate.value && simEndDate.value && simStartDate.value > simEndDate.value
+      ? '开始日期不能晚于结束日期'
+      : ''
+  if (!simDateError.value) {
+    simCursorIdx.value = -1
+    if (isCustomScenario.value) {
+      void executeOnlineScenario(simScenarioForced.value)
+    } else if (baselinePlaybackPoints.value.length) {
+      applySimulationDayPoint(baselinePlaybackPoints.value[baselinePlaybackPoints.value.length - 1])
+    }
+  }
+}
+
 function applyScenarioPreset(inflow: number, offset: number, cap: number | null) {
   scenarioInflowScale.value = inflow
   scenarioTargetOffsetM.value = offset
   scenarioMaxReleaseM3s.value = cap
+  if (Math.abs(inflow - 1.0) < 0.01 && Math.abs(offset) < 0.1 && cap === null) {
+    simScenarioForced.value = false
+  }
   void executeOnlineScenario()
 }
 
@@ -2045,6 +2167,11 @@ function handleSimReset() {
   scenarioInflowScale.value = 1.0
   scenarioTargetOffsetM.value = 0.0
   scenarioMaxReleaseM3s.value = null
+  simScenarioForced.value = false
+  simDateError.value = ''
+  const defWin = resolveDefaultDateWindow(activeRun.value)
+  simStartDate.value = defWin.start
+  simEndDate.value = defWin.end
   apiScenario.value = null
   scenarioRunning.value = false
   simCursorIdx.value = -1
@@ -2933,6 +3060,55 @@ function onCameraSelect(key: string | number) {
                 class="sim-scenario-strip"
                 data-testid="single-sim-scenario-controls"
               >
+                <div class="sim-scheme-row">
+                  <label class="sim-scenario-field sim-scenario-field--full">
+                    <span>方案</span>
+                    <select
+                      :value="selectedRunId ?? ''"
+                      aria-label="选择模拟模型或开源数据集方案"
+                      data-testid="single-sim-run-select"
+                      @change="handleRunSelect"
+                    >
+                      <option v-for="opt in simRunOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="sim-date-range-row twin-tabular">
+                  <span class="sim-date-range-label">时段</span>
+                  <input
+                    type="date"
+                    class="sim-date-input"
+                    :value="simStartDate"
+                    :min="activeRunMinDate"
+                    :max="simEndDate || activeRunMaxDate"
+                    aria-label="模拟开始日期"
+                    data-testid="single-sim-start-date"
+                    @change="handleSimStartDateChange"
+                  />
+                  <span class="sim-date-sep">~</span>
+                  <input
+                    type="date"
+                    class="sim-date-input"
+                    :value="simEndDate"
+                    :min="simStartDate || activeRunMinDate"
+                    :max="activeRunMaxDate"
+                    aria-label="模拟结束日期"
+                    data-testid="single-sim-end-date"
+                    @change="handleSimEndDateChange"
+                  />
+                  <button
+                    type="button"
+                    class="sim-run-exec-btn"
+                    :disabled="scenarioRunning || Boolean(simDateError)"
+                    data-testid="single-sim-run-btn"
+                    @click="executeOnlineScenario(true)"
+                  >
+                    {{ scenarioRunning ? '…' : '推演' }}
+                  </button>
+                </div>
+                <div v-if="simDateError" class="sim-date-error">{{ simDateError }}</div>
+
                 <div class="sim-scenario-presets" role="group" aria-label="快捷径流调节情景">
                   <button
                     v-for="preset in scenarioPresets"
@@ -3682,8 +3858,91 @@ function onCameraSelect(key: string | number) {
 .sim-scenario-strip {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin-bottom: 6px;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+
+.sim-scheme-row {
+  display: flex;
+  width: 100%;
+}
+
+.sim-scenario-field--full {
+  width: 100%;
+  gap: 8px;
+}
+
+.sim-date-range-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.9);
+  background: rgba(var(--twin-color-canvas-rgb), 0.72);
+}
+
+.sim-date-range-label {
+  font-size: 9.5px;
+  color: var(--twin-color-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sim-date-input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--twin-color-text);
+  font-size: 10px;
+  padding: 1px 0;
+  outline: none;
+  color-scheme: dark;
+}
+
+.sim-date-input::-webkit-calendar-picker-indicator {
+  filter: invert(0.8) sepia(0.3) saturate(2) hue-rotate(165deg);
+  cursor: pointer;
+  padding: 0;
+  margin-left: 1px;
+  width: 11px;
+  height: 11px;
+}
+
+.sim-date-sep {
+  font-size: 10px;
+  color: var(--twin-color-muted);
+  flex-shrink: 0;
+}
+
+.sim-run-exec-btn {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border: 1px solid rgba(var(--twin-color-accent-rgb), 0.7);
+  background: rgba(var(--twin-color-accent-rgb), 0.16);
+  color: #e8f8ff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sim-run-exec-btn:hover:not(:disabled) {
+  background: rgba(var(--twin-color-accent-rgb), 0.28);
+  border-color: var(--twin-color-accent);
+}
+
+.sim-run-exec-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sim-date-error {
+  font-size: 10px;
+  color: #f87171;
+  line-height: 1.2;
 }
 
 .sim-scenario-presets {
@@ -3742,6 +4001,14 @@ function onCameraSelect(key: string | number) {
   outline: none;
   cursor: pointer;
   text-align: right;
+}
+
+.sim-scenario-field--full select {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  text-align: left;
+  font-weight: 600;
 }
 
 .sim-scenario-field select option {
@@ -3835,17 +4102,17 @@ function onCameraSelect(key: string | number) {
 .sim-kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-  margin-bottom: 7px;
+  gap: 4px;
+  margin-bottom: 5px;
 }
 
 .sim-kpi-card {
-  padding: 5px 7px;
+  padding: 4px 6px;
   background: rgba(var(--twin-color-canvas-rgb), 0.62);
   border: 1px solid rgba(var(--twin-color-structure-rgb), 0.88);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 

@@ -1,0 +1,131 @@
+{
+  "checks": {
+    "maerdang_custom_dates": {
+      "runOptions": [
+        {
+          "value": "maerdang_26f_2021_2026",
+          "label": "26F 通用可微模型 · 自研"
+        },
+        {
+          "value": "maerdang_26c_2021_2026",
+          "label": "26C 水位监督模型 · 自研"
+        },
+        {
+          "value": "maerdang_26g_2021_2026",
+          "label": "26G 分阶段可微模型 · 自研"
+        },
+        {
+          "value": "maerdang_sop_glofas_2021_2026",
+          "label": "SOP-G4 GloFAS v4 · 开源"
+        }
+      ],
+      "requestPayload": {
+        "base_run_id": "maerdang_26f_2021_2026",
+        "start_date": "2024-06-01",
+        "end_date": "2024-11-30",
+        "inflow_scale": 1,
+        "target_level_offset_m": 0,
+        "max_release_m3s": null
+      },
+      "count": 183,
+      "firstDate": "2024-06-01",
+      "lastDate": "2024-11-30",
+      "mbErrMm3": 0,
+      "progressText": "2024-06-01 第 132 / 183 天 2024-11-30"
+    },
+    "maerdang_switch_glofas": {
+      "baseRunId": "maerdang_sop_glofas_2021_2026",
+      "modelCode": "SOP-G4",
+      "count": 183,
+      "mbErrMm3": 0
+    },
+    "maerdang_monitor_after_scheme_switch": {
+      "hasRunoffCanvas": true,
+      "hasLevelCanvas": true
+    },
+    "longyangxia_custom_dates_flood": {
+      "requestPayload": {
+        "base_run_id": "longyangxia_sop_glofas_2021_2026",
+        "start_date": "2022-05-01",
+        "end_date": "2023-10-31",
+        "inflow_scale": 1.35,
+        "target_level_offset_m": -5,
+        "max_release_m3s": 1200
+      },
+      "count": 549,
+      "firstDate": "2022-05-01",
+      "lastDate": "2023-10-31",
+      "peakShavingPct": 1.6,
+      "mbErrMm3": 0
+    }
+  },
+  "layout": {
+    "maerdang_monitor": {
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "unitChip": {
+        "text": "m³/s",
+        "bg": "rgba(0, 216, 255, 0.1)",
+        "color": "rgb(0, 216, 255)",
+        "borderRadius": "0px"
+      },
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 116
+        },
+        {
+          "w": 288,
+          "h": 133
+        }
+      ]
+    },
+    "maerdang_sim_26f_dates": {
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "unitChip": null,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 110
+        }
+      ]
+    },
+    "maerdang_sim_glofas": {
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "unitChip": null,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 110
+        }
+      ]
+    },
+    "longyangxia_sim": {
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "unitChip": {
+        "text": "m",
+        "bg": "rgba(0, 216, 255, 0.1)",
+        "color": "rgb(0, 216, 255)",
+        "borderRadius": "0px"
+      },
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 110
+        }
+      ]
+    }
+  },
+  "errors": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": []
+  }
+}
