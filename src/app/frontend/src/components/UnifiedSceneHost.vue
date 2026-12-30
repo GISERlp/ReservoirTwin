@@ -12,7 +12,13 @@ import type {
   ReservoirFieldGridAsset,
 } from '@/engines/three/reservoirField3D'
 import type { WatershedChainLiveValues } from '@/engines/three/watershedChain3D'
-import type { UnifiedEngineKind, UnifiedSceneState, UnifiedSpatialAdapter } from '@/engines/sceneTypes'
+import {
+  hasRealDamModel,
+  type CascadeMapOverlay,
+  type UnifiedEngineKind,
+  type UnifiedSceneState,
+  type UnifiedSpatialAdapter,
+} from '@/engines/sceneTypes'
 
 const VirtualDamPreview = defineAsyncComponent(() => import('@/components/VirtualDamPreview.vue'))
 
@@ -27,6 +33,7 @@ const props = withDefaults(
     showNetwork?: boolean
     showEnclosed?: boolean
     basemap?: BasemapId
+    cascadeOverlay?: CascadeMapOverlay | null
     cesiumTerrain?: boolean
     // Three.js engineering dam props (only consumed when engine === 'three-dam')
     damTitle?: string
@@ -52,6 +59,7 @@ const props = withDefaults(
     showNetwork: false,
     showEnclosed: false,
     basemap: 'esri-sat',
+    cascadeOverlay: null,
     cesiumTerrain: true,
     damTitle: '水库枢纽 · 三维演示',
     selectedPartId: null,
@@ -140,9 +148,10 @@ watch(
       if (engine === 'ol-2d') {
         const { mountUpperYellowMap } = await import('@/engines/openlayers/upperYellowMap')
         controller.signal.throwIfAborted()
+        const enrichedSites = props.sites.map((s) => ({ ...s, has3d: hasRealDamModel(s.id) }))
         const mounted = await mountUpperYellowMap(
           container,
-          props.sites,
+          enrichedSites,
           (id) => emit('select-site', id),
           controller.signal,
           (status) => updateImagery(status),
@@ -155,6 +164,8 @@ watch(
         adapter = mounted
         adapter.showNetwork(props.showNetwork)
         adapter.showEnclosed(props.showEnclosed)
+        adapter.setCascadeOverlay?.(props.cascadeOverlay ?? null)
+        adapter.setVisible?.(!isPageHidden.value)
         mountCount.value += 1
         syncActiveSite()
         updateState('ready')
@@ -223,6 +234,14 @@ watch(
 )
 
 watch(
+  () => props.cascadeOverlay,
+  (overlay) => {
+    if (props.engine === 'ol-2d') adapter?.setCascadeOverlay?.(overlay ?? null)
+  },
+  { deep: true },
+)
+
+watch(
   () => props.cesiumTerrain,
   (enabled) => {
     if (props.engine === 'cesium-3d') adapter?.setTerrainEnabled?.(enabled)
@@ -254,6 +273,10 @@ function focus(site: BasinFacility) {
   adapter?.focus(site)
 }
 
+function focusExtent(bounds: [number, number, number, number], maxZoom?: number) {
+  adapter?.focusExtent?.(bounds, maxZoom)
+}
+
 function retryImagery() {
   adapter?.retryImagery?.()
 }
@@ -266,6 +289,7 @@ defineExpose({
   zoom,
   fit,
   focus,
+  focusExtent,
   retryImagery,
   reload,
 })
@@ -308,7 +332,11 @@ defineExpose({
       ref="mapHost"
       :key="engine"
       class="unified-scene-host__canvas"
-      :class="{ 'unified-scene-host__canvas--cesium': engine === 'cesium-3d' }"
+      :class="{
+        'unified-scene-host__canvas--cesium': engine === 'cesium-3d',
+        'unified-scene-host__canvas--ol': engine === 'ol-2d',
+        'unified-scene-host__canvas--rail-left': leftRailOpen,
+      }"
       :data-testid="engine === 'ol-2d' ? 'upper-yellow-map' : 'basin-cesium-globe'"
       :data-map-state="sceneState"
       :data-imagery-state="imageryState"
@@ -348,15 +376,48 @@ defineExpose({
   transform: translateX(-50%);
 }
 
+.unified-scene-host__canvas--ol::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(ellipse 68% 66% at 50% 50%, rgba(5, 14, 28, 0) 56%, rgba(4, 11, 22, 0.56) 100%);
+}
+
 .unified-scene-host__canvas :deep(.ol-scale-line) {
-  bottom: 108px;
-  left: max(16px, calc(50% - 215px));
-  background: #0e3048e0;
+  bottom: 16px;
+  left: 18px;
+  z-index: 4;
+  padding: 4px 8px 5px;
+  background: rgba(6, 18, 32, 0.86);
+  border: 1px solid rgba(56, 232, 255, 0.36);
+  border-radius: 0;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  transition: left 0.2s ease;
+}
+
+.unified-scene-host__canvas--rail-left :deep(.ol-scale-line) {
+  left: calc(var(--twin-sidebar-width, 320px) + 26px);
 }
 
 .unified-scene-host__canvas :deep(.ol-scale-line-inner) {
-  color: #d8edf8;
-  border-color: #92c7df;
+  color: #dff7ff;
+  border-color: #4ef0ff;
+  border-width: 1.5px;
+  font-family: var(--twin-font-mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  padding: 0 4px 2px;
+}
+
+@media (max-width: 1050px) {
+  .unified-scene-host__canvas--rail-left :deep(.ol-scale-line) {
+    left: 18px;
+  }
 }
 
 .unified-scene-host__status {
@@ -378,7 +439,8 @@ defineExpose({
 
 @media (max-width: 560px) {
   .unified-scene-host__canvas :deep(.ol-scale-line) {
-    bottom: 121px;
+    bottom: 62px;
+    left: 12px;
   }
 }
 </style>

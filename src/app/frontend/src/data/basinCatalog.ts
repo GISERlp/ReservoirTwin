@@ -19,6 +19,7 @@ export interface BasinCatalogInfo {
   name?: string
   scope?: string
   source?: string
+  areaKm2?: number
   subbasinCount: number
   displayReachCount: number
   gdwBarrierCount: number

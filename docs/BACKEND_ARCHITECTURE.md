@@ -28,6 +28,7 @@ src/app/backend/
 │   └── modules/                 # 按业务域切片（每域固定 5 文件：router/schemas/service/repository/models）
 │       ├── reservoirs/          # 水库基础台账与 H-A-V 水位-面积-库容曲线
 │       ├── simulations/         # 模拟模型批次与日尺度出入库/库容/水位过程线
+│       ├── cascade/             # 黄河上游干支流 6+2 实景梯级拓扑与串联联调求解引擎
 │       ├── monitoring/          # 运行监测通道最新状态与时序（严格保留 quality，缺测存 NULL）
 │       ├── snapshots/           # 三维仿真场景快照（新建/查询/恢复/删除）
 │       └── watershed/           # 全链条流域产汇流（34 子流域台账、ERA5 降水/HBV-Snow 融雪/日产流过程）
@@ -65,6 +66,8 @@ src/app/backend/
 | `GET /api/v1/simulations/reservoirs/{site_id}/runs` | 获取单库全部模拟模型方案列表及 NSE/KGE/RMSE 指标 |
 | `GET /api/v1/simulations/runs/{run_id}/timeseries` | 查询日尺度过程线（支持 `start_date`、`end_date`、`stage`、`stride`） |
 | `POST /api/v1/simulations/reservoirs/{site_id}/scenario` | **全 9 座实景站在线径流预测与调度推演引擎**：玛尔挡基于率定 `26F` 可微物理方程，其余 8 站基于 `SOP-G4` 规则与 1,067 点真实 H-A-V 曲线，毫秒级在线求解“来水倍率 / 目标控蓄偏移 / 下游最大控泄上限（支持 `20–10,000 m³/s` 跨干支流量级）”情景下的逐日水位、库容、出库流量与削峰/防漫顶指标（全站水量平衡误差 `0.0 Mm³`） |
+| `GET /api/v1/cascade/topology` | 获取黄河上游干流 6 库（玛尔挡→龙羊峡→拉西瓦→李家峡→公伯峡→刘家峡）+ 洮河支流 2 库（九甸峡→海甸峡）拓扑结构、河段滞时与 4 套预置联调方案 |
+| `POST /api/v1/cascade/simulate` | **6+2 梯级联合调度求解引擎**：全线统一 Copernicus GloFAS v4.0 天然来水口径 + 非负区间产流剥离 + 河道滞时坦化演进 + 8 库 H-A-V 严格水量守恒串联求解（支持干支流分倍率、自定义起止日期及龙羊峡/刘家峡/九甸峡控蓄控泄联控，全线总误差 `0.00 Mm³`） |
 | `GET /api/v1/monitoring/reservoirs/{site_id}/channels` | 获取单库真实观测通道（默认仅返回 `observed`/`satellite`，排除 GloFAS 再分析），含后端 `UTC+8` 今日日期新鲜度核查（`online` / `offline_archive` / `unconnected`、`is_live_today`、`stale_days`） |
 | `POST /api/v1/monitoring/ingest` | 实时/批量幂等写入监测数据（`ON CONFLICT DO UPDATE`），任意通道写入今日数据后自动从 `已离线/未连接` 切换为 `实时在线` |
 | `GET /api/v1/monitoring/reservoirs/{site_id}/series` | 查询单通道历史/实时观测时序 |

@@ -1,7 +1,9 @@
 import { VALID_BUSINESS_MODES, VALID_SINGLE_SCENES, type BusinessMode, type SceneKind } from '@/types/contracts'
-import type { BasinMarker, ImageryStatus } from '@/engines/openlayers/upperYellowMap'
+import type { BasinMarker, CascadeMapOverlay, ImageryStatus } from '@/engines/openlayers/upperYellowMap'
 import type { BasemapId } from '@/engines/basemaps'
 import { getRealSceneSiteIds } from '@/data/realSceneRegistry'
+
+export type { CascadeMapNodeBadge, CascadeMapOverlay } from '@/engines/openlayers/upperYellowMap'
 
 export type OverviewSpatialEngine = '2d' | '3d'
 export type UnifiedEngineKind = 'ol-2d' | 'cesium-3d' | 'three-dam'
@@ -24,11 +26,13 @@ export function hasRealDamModel(siteId: string): boolean {
 export interface UnifiedSpatialAdapter {
   select(id: string): void
   focus(site: BasinMarker): void
+  focusExtent?(bounds: [number, number, number, number], maxZoom?: number): void
   fit(): void
   zoom(delta: 1 | -1): void
   showNetwork(show: boolean): void
   showEnclosed(show: boolean): void
   setBasemap?(id: BasemapId): void
+  setCascadeOverlay?(overlay: CascadeMapOverlay | null): void
   setTerrainEnabled?(enabled: boolean): void
   retryImagery?(): void
   setVisible?(visible: boolean): void

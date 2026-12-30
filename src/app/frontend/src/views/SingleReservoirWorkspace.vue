@@ -432,7 +432,7 @@ const fieldProfileChartOption = computed(() => {
 const modeMeta: Record<BusinessMode, { label: string; statusLabel: string }> = {
   monitor: { label: '运行监测', statusLabel: '运行监测' },
   video: { label: '视频监控', statusLabel: '视频监控' },
-  simulation: { label: '虚拟仿真', statusLabel: '仿真演示' },
+  simulation: { label: '虚拟仿真', statusLabel: '虚拟仿真' },
 }
 
 const modeSwitcherOptions: readonly TwinSwitcherOption[] = [
@@ -2365,11 +2365,9 @@ function onCameraSelect(key: string | number) {
           data-testid="single-sim-visual-badge"
           role="status"
         >
-          <TwinStatusTag
-            status="demo"
-            :label="isFieldActive ? '三维场演示' : activeWatershedChainState.visible ? '全链条孪生' : '虚拟仿真'"
-            compact
-          />
+          <span class="sim-visual-banner__tag">
+            {{ isFieldActive ? '三维水动力场' : activeWatershedChainState.visible ? '全链条孪生' : '虚拟仿真' }}
+          </span>
           <span v-if="isFieldActive">
             {{ fieldVariable === 'temperature' ? '水温分层场' : '流速分布场' }} · {{ fieldSeasonLabel }}
           </span>
@@ -2799,8 +2797,6 @@ function onCameraSelect(key: string | number) {
             <TwinPanel
               v-if="isFieldActive"
               title="三维场调控"
-              status="demo"
-              status-label="演示场"
               frame-style="P04"
               class="panel-fixed"
               data-testid="single-field-control-panel"
@@ -2879,8 +2875,6 @@ function onCameraSelect(key: string | number) {
             <TwinPanel
               v-else
               title="闸门控制"
-              status="demo"
-              status-label="演示"
               frame-style="P04"
               class="panel-fixed"
               data-testid="single-sim-gate-panel"
@@ -3273,7 +3267,7 @@ function onCameraSelect(key: string | number) {
                         ? '自定义水位情景'
                         : activeSimPoint
                           ? activeSimPoint.obs_date
-                          : '手动情景演示'
+                          : '手动工况调节'
                     }}
                   </span>
                 </template>
@@ -3810,6 +3804,15 @@ function onCameraSelect(key: string | number) {
   font-size: 12px;
   color: var(--twin-color-text);
   pointer-events: auto;
+}
+
+.sim-visual-banner__tag {
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #dff7ff;
+  background: rgba(var(--twin-color-accent-rgb), 0.16);
+  border: 1px solid rgba(var(--twin-color-accent-rgb), 0.48);
 }
 
 /* Full-width equal-column TwinSegmented wrapper (zero edits to twin-ui) */

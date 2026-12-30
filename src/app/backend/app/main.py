@@ -11,6 +11,7 @@ from app.core.config import Settings, get_settings
 from app.core.database import engine, get_db
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
+from app.modules.cascade.router import router as cascade_router
 from app.modules.monitoring.router import router as monitoring_router
 from app.modules.reservoirs.router import router as reservoirs_router
 from app.modules.simulations.router import router as simulations_router
@@ -56,6 +57,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     api_prefix = "/api/v1"
     app.include_router(reservoirs_router, prefix=api_prefix)
     app.include_router(simulations_router, prefix=api_prefix)
+    app.include_router(cascade_router, prefix=api_prefix)
     app.include_router(monitoring_router, prefix=api_prefix)
     app.include_router(snapshots_router, prefix=api_prefix)
     app.include_router(watershed_router, prefix=api_prefix)

@@ -2,15 +2,24 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
-  Activity, ArrowLeft, Box, Building2, ChevronRight, ChevronsRight, Droplets, Gauge, Globe2, Landmark, Layers,
-  LocateFixed, Map as MapIcon, MapPin, PanelTopClose, RotateCcw, Search, Waves,
+  Activity, ArrowLeft, Box, Building2, ChevronDown, ChevronRight, ChevronsRight, Crosshair, Droplets, Gauge, GitBranch, Globe2, Landmark, Layers,
+  LocateFixed, Map as MapIcon, MapPin, Maximize2, PanelTopClose, Pause, Play, RotateCcw, Search, SlidersHorizontal, Waves,
 } from '@lucide/vue'
 import { TwinButton, TwinHeader, TwinLayout, TwinMapToolbar, TwinPanel, TwinSegmented, TwinStyleScope, type TwinMapAction } from '@reservoirtwin/twin-ui'
 import BasinWeather from '@/components/BasinWeather.vue'
 import UnifiedSceneHost from '@/components/UnifiedSceneHost.vue'
+import {
+  fetchCascadeTopology,
+  simulateCascade,
+  type CascadeNodeOverride,
+  type CascadeNodeResult,
+  type CascadePresetMeta,
+  type CascadeSimulateResponse,
+  type CascadeTopologyResponse,
+} from '@/api/reservoirApi'
 import { fetchBasinCatalog, type BasinCatalogInfo, type BasinFacility } from '@/data/basinCatalog'
-import { BASEMAP_PRESETS, getBasemapSpec, type BasemapId } from '@/engines/basemaps'
-import { hasRealDamModel, normalizeOverviewEngine, resolveHostEngine, type OverviewSpatialEngine, type UnifiedSceneState } from '@/engines/sceneTypes'
+import { BASEMAP_PRESETS, type BasemapId } from '@/engines/basemaps'
+import { hasRealDamModel, normalizeOverviewEngine, resolveHostEngine, type CascadeMapOverlay, type OverviewSpatialEngine, type UnifiedSceneState } from '@/engines/sceneTypes'
 import type { ImageryStatus } from '@/engines/openlayers/upperYellowMap'
 import type { DamCamera, DamWeather } from '@/engines/three/virtualDam'
 import { damParts, virtualGateCount, type DamPart } from '@/engines/three/virtualDamParts'
@@ -43,14 +52,724 @@ const selectedPartId = ref<string | null>(null)
 const cameraRequest = ref<{ view: DamCamera; partId?: string }>({ view: 'dam' })
 
 const overviewEngine = computed<OverviewSpatialEngine>(() => normalizeOverviewEngine(route.query.engine))
+const isCascadeMode = computed(() => !props.model && route.query.mode === 'cascade')
+const realSceneCount = computed(() => sites.value.filter((s) => hasRealDamModel(s.id)).length)
+const basinAreaText = computed(() =>
+  basinInfo.value?.areaKm2 ? `${(basinInfo.value.areaKm2 / 10000).toFixed(1)} 万km²` : '41.5 万km²',
+)
+const basinRiverStats = computed(() => {
+  const counts = new Map<string, { label: string; filterKey: string; count: number; accent: 'mainstem' | 'taohe' | 'other' }>([
+    ['黄河干流', { label: '黄河干流', filterKey: '黄河干流', count: 0, accent: 'mainstem' }],
+    ['清水河', { label: '清水河水系', filterKey: '清水河', count: 0, accent: 'other' }],
+    ['洮河', { label: '洮河支流', filterKey: '洮河', count: 0, accent: 'taohe' }],
+    ['大通河', { label: '大通河', filterKey: '大通河', count: 0, accent: 'other' }],
+    ['其他支流', { label: '其他支流', filterKey: '', count: 0, accent: 'other' }],
+  ])
+  for (const s of sites.value) {
+    const r = s.river ?? ''
+    if (r.includes('黄河干流')) counts.get('黄河干流')!.count += 1
+    else if (r.includes('清水河')) counts.get('清水河')!.count += 1
+    else if (r.includes('洮河')) counts.get('洮河')!.count += 1
+    else if (r.includes('大通河')) counts.get('大通河')!.count += 1
+    else counts.get('其他支流')!.count += 1
+  }
+  const rows = [...counts.values()].filter((row) => row.count > 0)
+  const max = Math.max(1, ...rows.map((r) => r.count))
+  return rows.map((r) => ({ ...r, pct: Math.round((r.count / max) * 100) }))
+})
+function toggleRiverFilter(filterKey: string) {
+  if (!filterKey) {
+    filter.value = ''
+    return
+  }
+  filter.value = filter.value === filterKey ? '' : filterKey
+}
 const activeHostEngine = computed(() =>
   props.model ? 'three-dam' : resolveHostEngine('overview', { overviewEngine: overviewEngine.value }),
 )
-const activeBasemapSpec = computed(() => getBasemapSpec(basemap.value))
 const engineOptions = [
   { value: '2d', label: '2D 地图', icon: MapIcon },
   { value: '3d', label: '3D 地球', icon: Globe2 },
 ]
+
+// 梯级联调情景配置（大白话说明 + 对应地图特点区自动缩放边界）
+interface CascadeScenarioProfile {
+  title: string
+  sub: string
+  kind: 'normal' | 'flood' | 'drought'
+  focusSite: string
+  regionLabel: string
+  bounds: [number, number, number, number]
+  maxZoom: number
+}
+
+const CASCADE_SCENARIO_PROFILES: Record<string, CascadeScenarioProfile> = {
+  baseline: {
+    title: '正常来水',
+    sub: '2024实况基准演进',
+    kind: 'normal',
+    focusSite: 'liujiaxia',
+    regionLabel: '全流域全景',
+    bounds: [99.6, 34.15, 104.6, 36.75],
+    maxZoom: 7.7,
+  },
+  mainstem_flood: {
+    title: '上游大洪水',
+    sub: '龙羊峡主力拦洪护下游',
+    kind: 'flood',
+    focusSite: 'longyangxia',
+    regionLabel: '龙羊峡拦洪段',
+    bounds: [100.12, 35.42, 102.58, 36.52],
+    maxZoom: 9.2,
+  },
+  confluence_stagger: {
+    title: '干支洪峰碰头',
+    sub: '九甸峡错峰保刘家峡总闸',
+    kind: 'flood',
+    focusSite: 'liujiaxia',
+    regionLabel: '刘家峡汇口区',
+    bounds: [101.72, 34.68, 104.35, 36.26],
+    maxZoom: 8.8,
+  },
+  dry_supplement: {
+    title: '枯水保供',
+    sub: '群库蓄水保下游不断流',
+    kind: 'drought',
+    focusSite: 'liujiaxia',
+    regionLabel: '龙刘蓄水廊道',
+    bounds: [100.2, 34.72, 104.25, 36.48],
+    maxZoom: 8.2,
+  },
+}
+
+function getScenarioProfile(presetId: string): CascadeScenarioProfile {
+  return CASCADE_SCENARIO_PROFILES[presetId] ?? CASCADE_SCENARIO_PROFILES.confluence_stagger
+}
+
+// 梯级联调状态（统一 GloFAS v4.0 口径驱动 + H-A-V 质量守恒求解）
+const cascadeTopology = ref<CascadeTopologyResponse | null>(null)
+const cascadeResult = ref<CascadeSimulateResponse | null>(null)
+const cascadeLoading = ref(false)
+const cascadeError = ref('')
+const cascadePresetId = ref<string>('confluence_stagger')
+const cascadeStartDate = ref<string>('2024-05-01')
+const cascadeEndDate = ref<string>('2024-11-30')
+const cascadeInflowScale = ref<number>(1.25)
+const cascadeTaoheScale = ref<number>(1.6)
+const cascadeFocusSiteId = ref<string>('liujiaxia')
+const cascadeNodeChartTab = ref<'flow' | 'level'>('flow')
+const cascadeCompareNatural = ref<boolean>(false)
+const cascadeShowAdvanced = ref<boolean>(false)
+const cascadeDayIndex = ref<number>(0)
+const cascadePlaying = ref<boolean>(false)
+let cascadePlayTimer: number | undefined
+const cascadeHubOverrides = ref<Record<string, { offset: number; cap: number | null }>>({
+  longyangxia: { offset: -7, cap: 1300 },
+  liujiaxia: { offset: -6, cap: 1800 },
+  jiudianxia: { offset: -6, cap: 260 },
+})
+let cascadeAbort: AbortController | null = null
+
+const activeScenarioProfile = computed(() => getScenarioProfile(cascadePresetId.value))
+const activeScenarioKind = computed<'normal' | 'flood' | 'drought'>(() => {
+  if (cascadePresetId.value && cascadePresetId.value in CASCADE_SCENARIO_PROFILES) {
+    return CASCADE_SCENARIO_PROFILES[cascadePresetId.value].kind
+  }
+  if (cascadeInflowScale.value <= 0.85 && cascadeTaoheScale.value <= 0.85) return 'drought'
+  if (cascadeInflowScale.value >= 1.15 || cascadeTaoheScale.value >= 1.25) return 'flood'
+  return 'normal'
+})
+
+const cascadeInflowOptions = [0.75, 1.0, 1.15, 1.2, 1.25, 1.35, 1.5, 1.6]
+const cascadeOffsetOptions = [-10, -8, -7, -6, -4, 0, 2, 4]
+const cascadeCapOptionsBySite: Record<string, { value: number | null; label: string }[]> = {
+  longyangxia: [
+    { value: null, label: '不限' },
+    { value: 1600, label: '≤1600' },
+    { value: 1350, label: '≤1350' },
+    { value: 1300, label: '≤1300' },
+    { value: 1100, label: '≤1100' },
+  ],
+  liujiaxia: [
+    { value: null, label: '不限' },
+    { value: 2100, label: '≤2100' },
+    { value: 1850, label: '≤1850' },
+    { value: 1800, label: '≤1800' },
+    { value: 1550, label: '≤1550' },
+  ],
+  jiudianxia: [
+    { value: null, label: '不限' },
+    { value: 350, label: '≤350' },
+    { value: 260, label: '≤260' },
+    { value: 220, label: '≤220' },
+  ],
+}
+const cascadeNodeChartTabOptions = [
+  { value: 'flow', label: '流量' },
+  { value: 'level', label: '水位' },
+] as const
+
+const cascadeMainstemNodes = computed<CascadeNodeResult[]>(() =>
+  (cascadeResult.value?.nodes ?? []).filter((n) => n.branch === 'mainstem'),
+)
+const cascadeTaoheNodes = computed<CascadeNodeResult[]>(() =>
+  (cascadeResult.value?.nodes ?? []).filter((n) => n.branch === 'taohe'),
+)
+const focusedCascadeNode = computed<CascadeNodeResult | null>(() => {
+  const list = cascadeResult.value?.nodes ?? []
+  if (!list.length) return null
+  return list.find((n) => n.site_id === cascadeFocusSiteId.value) ?? list[list.length - 1]
+})
+const cascadeOutletNode = computed<CascadeNodeResult | null>(() => {
+  const list = cascadeResult.value?.nodes ?? []
+  return list.find((n) => n.site_id === 'liujiaxia') ?? list[list.length - 1] ?? null
+})
+const cascadeTotalDays = computed(() => cascadeOutletNode.value?.points.length ?? cascadeResult.value?.total_days ?? 0)
+const cascadeSafeDayIndex = computed(() => {
+  const maxIdx = Math.max(0, cascadeTotalDays.value - 1)
+  return Math.max(0, Math.min(maxIdx, cascadeDayIndex.value))
+})
+const cascadeCurrentDate = computed(() => {
+  const pts = cascadeOutletNode.value?.points
+  if (!pts?.length) return cascadeStartDate.value
+  return pts[cascadeSafeDayIndex.value]?.obs_date ?? cascadeStartDate.value
+})
+
+function computeCascadeKeyDayIndex(res: CascadeSimulateResponse, presetId: string): number {
+  const profile = getScenarioProfile(presetId)
+  const refSiteId = presetId === 'mainstem_flood' ? 'longyangxia' : 'liujiaxia'
+  const refNode = res.nodes.find((n) => n.site_id === refSiteId) ?? res.nodes[res.nodes.length - 1]
+  const pts = refNode?.points ?? []
+  if (!pts.length) return 0
+  let bestIdx = 0
+  if (profile.kind === 'drought') {
+    let bestVal = Infinity
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i].natural_inflow_m3s < bestVal) {
+        bestVal = pts[i].natural_inflow_m3s
+        bestIdx = i
+      }
+    }
+    return bestIdx
+  }
+  let bestVal = -Infinity
+  for (let i = 0; i < pts.length; i++) {
+    if (pts[i].natural_inflow_m3s > bestVal) {
+      bestVal = pts[i].natural_inflow_m3s
+      bestIdx = i
+    }
+  }
+  return bestIdx
+}
+
+const cascadeKeyDayIndex = computed(() =>
+  cascadeResult.value ? computeCascadeKeyDayIndex(cascadeResult.value, cascadePresetId.value) : 0,
+)
+const cascadeKeyDayTag = computed(() => {
+  if (cascadeSafeDayIndex.value === cascadeKeyDayIndex.value) {
+    if (activeScenarioKind.value === 'drought') return '最枯保供日'
+    if (cascadePresetId.value === 'mainstem_flood') return '龙羊峡洪峰日'
+    return '汇口洪峰日'
+  }
+  return `第 ${cascadeSafeDayIndex.value + 1}/${Math.max(1, cascadeTotalDays.value)} 天`
+})
+
+function getNodeDayPoint(node: CascadeNodeResult) {
+  const pts = node.points
+  if (!pts.length) return null
+  return pts[Math.min(cascadeSafeDayIndex.value, pts.length - 1)] ?? null
+}
+
+// 枯水情景专用统计（下游最小下泄保障 + 群库期末净蓄水变化）
+const cascadeDroughtStats = computed(() => {
+  const outlet = cascadeOutletNode.value
+  const nodes = cascadeResult.value?.nodes ?? []
+  if (!outlet?.points.length) return { minOutflow: 0, minNatural: 0, deltaStorageMm3: 0 }
+  let minOut = Infinity
+  let minNat = Infinity
+  for (const p of outlet.points) {
+    if (p.outflow_m3s < minOut) minOut = p.outflow_m3s
+    if (p.natural_inflow_m3s < minNat) minNat = p.natural_inflow_m3s
+  }
+  let deltaS = 0
+  for (const n of nodes) {
+    if (n.points.length >= 2) {
+      deltaS += n.points[n.points.length - 1].storage_mm3 - n.points[0].storage_mm3
+    }
+  }
+  return {
+    minOutflow: Number.isFinite(minOut) ? minOut : 0,
+    minNatural: Number.isFinite(minNat) ? minNat : 0,
+    deltaStorageMm3: deltaS,
+  }
+})
+
+// 一句话白话调度简报（随工况 + 联控/天然对比 + 当前演进日实时变化）
+const cascadeStoryBrief = computed(() => {
+  const res = cascadeResult.value
+  if (!res) return '正在计算全流域梯级联调过程…'
+  const outNode = cascadeOutletNode.value
+  const outPt = outNode ? getNodeDayPoint(outNode) : null
+  const lyxNode = res.nodes.find((n) => n.site_id === 'longyangxia')
+  const jdxNode = res.nodes.find((n) => n.site_id === 'jiudianxia')
+  if (cascadeCompareNatural.value) {
+    if (activeScenarioKind.value === 'drought') {
+      return `【无调度对比】偏枯来水下未蓄水调节，刘家峡最低下泄将跌至 ${Math.round(cascadeDroughtStats.value.minNatural)} m³/s。`
+    }
+    return `【无调度对比】关闭联控后洪峰直冲下游，${cascadeCurrentDate.value} 刘家峡天然来水高达 ${Math.round(outPt?.natural_inflow_m3s ?? res.system_peak_natural_m3s)} m³/s，河道全线超警！`
+  }
+  if (activeScenarioKind.value === 'drought') {
+    const sign = cascadeDroughtStats.value.deltaStorageMm3 >= 0 ? '+' : ''
+    return `偏枯来水下龙羊峡、刘家峡联合保蓄，全期稳住下游最小下泄 ${Math.round(cascadeDroughtStats.value.minOutflow)} m³/s，群库蓄水变化 ${sign}${Math.round(cascadeDroughtStats.value.deltaStorageMm3)} Mm³。`
+  }
+  if (cascadePresetId.value === 'mainstem_flood') {
+    const lyxShave = lyxNode ? lyxNode.peak_shaving_vs_natural_pct.toFixed(1) : '19.9'
+    return `上游暴雨来水激增，龙羊峡主力拦蓄削峰 ${lyxShave}%，下游拉西瓦至公伯峡河段明显减压降温。`
+  }
+  if (cascadePresetId.value === 'confluence_stagger') {
+    const jdxShave = jdxNode ? jdxNode.peak_shaving_vs_natural_pct.toFixed(1) : '36.1'
+    const drop = Math.round(res.system_peak_natural_m3s - res.system_peak_outflow_m3s)
+    return `黄河干流与洮河洪峰在刘家峡遭遇，九甸峡提前截留错峰 ${jdxShave}%，保住总闸洪峰压降 ${drop} m³/s。`
+  }
+  return `2024 年正常来水基准下 8 座梯级有序接力运行，当日刘家峡出库 ${Math.round(outPt?.outflow_m3s ?? 0)} m³/s，全线平稳。`
+})
+
+const cascadeMapOverlay = computed<CascadeMapOverlay | null>(() => {
+  if (!isCascadeMode.value) return null
+  return {
+    active: true,
+    focusSiteId: cascadeFocusSiteId.value,
+    scenarioKind: activeScenarioKind.value,
+    compareNatural: cascadeCompareNatural.value,
+    dayLabel: cascadeCurrentDate.value,
+    nodes: (cascadeResult.value?.nodes ?? []).map((n) => {
+      const pt = getNodeDayPoint(n)
+      return {
+        siteId: n.site_id,
+        name: n.name,
+        branch: n.branch,
+        inflowM3s: pt?.inflow_m3s ?? n.peak_inflow_m3s,
+        outflowM3s: pt?.outflow_m3s ?? n.peak_outflow_m3s,
+        naturalM3s: pt?.natural_inflow_m3s ?? n.peak_natural_m3s,
+        fillRatioPct: pt?.fill_ratio_pct ?? n.max_fill_ratio_pct,
+        peakOutflowM3s: n.peak_outflow_m3s,
+        peakShavingPct: n.peak_shaving_vs_natural_pct,
+        riskLevel: n.risk_level,
+      }
+    }),
+  }
+})
+
+function stopCascadePlayback() {
+  cascadePlaying.value = false
+  if (cascadePlayTimer !== undefined) {
+    window.clearInterval(cascadePlayTimer)
+    cascadePlayTimer = undefined
+  }
+}
+
+function toggleCascadePlayback() {
+  if (cascadePlaying.value) {
+    stopCascadePlayback()
+    return
+  }
+  if (cascadeTotalDays.value <= 1) return
+  if (cascadeSafeDayIndex.value >= cascadeTotalDays.value - 1) {
+    cascadeDayIndex.value = 0
+  }
+  cascadePlaying.value = true
+  cascadePlayTimer = window.setInterval(() => {
+    if (!isCascadeMode.value || cascadeTotalDays.value <= 1) {
+      stopCascadePlayback()
+      return
+    }
+    cascadeDayIndex.value = (cascadeDayIndex.value + 1) % cascadeTotalDays.value
+  }, 190)
+}
+
+function jumpToCascadeKeyDay() {
+  stopCascadePlayback()
+  cascadeDayIndex.value = cascadeKeyDayIndex.value
+}
+
+function focusScenarioCharacteristicRegion() {
+  const profile = activeScenarioProfile.value
+  if (overviewEngine.value === '2d') {
+    sceneHostRef.value?.focusExtent(profile.bounds, profile.maxZoom)
+  }
+}
+
+function focusCascadeFullBasin() {
+  sceneHostRef.value?.fit()
+}
+
+function shortReservoirLabel(name: string): string {
+  return name.replace('水电站', '').replace('水库', '')
+}
+
+function setOverviewMode(mode: 'overview' | 'cascade') {
+  if (mode !== 'cascade') stopCascadePlayback()
+  void router.push({
+    name: 'basin-overview',
+    query: {
+      facility: mode === 'cascade' ? undefined : activeId.value || undefined,
+      engine: overviewEngine.value === '3d' ? '3d' : undefined,
+      mode: mode === 'cascade' ? 'cascade' : undefined,
+    },
+  })
+}
+
+function buildCascadeOverridesPayload(): CascadeNodeOverride[] {
+  const list: CascadeNodeOverride[] = []
+  for (const [siteId, cfg] of Object.entries(cascadeHubOverrides.value)) {
+    if (Math.abs(cfg.offset) >= 0.1 || cfg.cap !== null) {
+      list.push({
+        site_id: siteId,
+        target_level_offset_m: cfg.offset,
+        max_release_m3s: cfg.cap,
+      })
+    }
+  }
+  return list
+}
+
+async function runCascadeSimulation(autoFocusRegion = false) {
+  if (cascadeStartDate.value && cascadeEndDate.value && cascadeStartDate.value > cascadeEndDate.value) {
+    cascadeError.value = '开始日期不能晚于结束日期'
+    return
+  }
+  stopCascadePlayback()
+  cascadeError.value = ''
+  cascadeAbort?.abort()
+  const ctrl = new AbortController()
+  cascadeAbort = ctrl
+  cascadeLoading.value = true
+  try {
+    const res = await simulateCascade(
+      {
+        driver_code: 'glofas_v4',
+        start_date: cascadeStartDate.value || null,
+        end_date: cascadeEndDate.value || null,
+        inflow_scale: cascadeInflowScale.value,
+        taohe_inflow_scale: cascadeTaoheScale.value,
+        overrides: buildCascadeOverridesPayload(),
+        preset_id: cascadePresetId.value || null,
+      },
+      ctrl.signal,
+    )
+    if (ctrl.signal.aborted) return
+    if (!res) {
+      cascadeError.value = '梯级联调求解失败，请检查后端服务'
+      return
+    }
+    cascadeResult.value = res
+    cascadeDayIndex.value = computeCascadeKeyDayIndex(res, cascadePresetId.value)
+    if (autoFocusRegion && overviewEngine.value === '2d' && mapState.value === 'ready') {
+      focusScenarioCharacteristicRegion()
+    }
+  } finally {
+    if (!ctrl.signal.aborted) cascadeLoading.value = false
+  }
+}
+
+function applyCascadePreset(preset: CascadePresetMeta) {
+  cascadePresetId.value = preset.preset_id
+  cascadeCompareNatural.value = false
+  const profile = getScenarioProfile(preset.preset_id)
+  cascadeFocusSiteId.value = profile.focusSite
+  cascadeInflowScale.value = preset.inflow_scale
+  cascadeTaoheScale.value = preset.taohe_inflow_scale
+  const nextOv: Record<string, { offset: number; cap: number | null }> = {
+    longyangxia: { offset: 0, cap: null },
+    liujiaxia: { offset: 0, cap: null },
+    jiudianxia: { offset: 0, cap: null },
+  }
+  for (const ov of preset.overrides) {
+    if (ov.site_id in nextOv) {
+      nextOv[ov.site_id] = { offset: ov.target_level_offset_m, cap: ov.max_release_m3s }
+    }
+  }
+  cascadeHubOverrides.value = nextOv
+  void runCascadeSimulation(true)
+}
+
+function updateCascadeHubOverride(siteId: string, field: 'offset' | 'cap', raw: string) {
+  cascadePresetId.value = ''
+  const cur = cascadeHubOverrides.value[siteId] ?? { offset: 0, cap: null }
+  if (field === 'offset') {
+    const val = Number(raw)
+    if (Number.isFinite(val)) {
+      cascadeHubOverrides.value = { ...cascadeHubOverrides.value, [siteId]: { ...cur, offset: val } }
+    }
+  } else {
+    cascadeHubOverrides.value = {
+      ...cascadeHubOverrides.value,
+      [siteId]: { ...cur, cap: raw === '' ? null : Number(raw) },
+    }
+  }
+  void runCascadeSimulation(false)
+}
+
+function selectCascadeNode(siteId: string) {
+  cascadeFocusSiteId.value = siteId
+  const target = sites.value.find((s) => s.id === siteId)
+  if (target && overviewEngine.value === '2d') {
+    sceneHostRef.value?.focus(target)
+  }
+}
+
+function jumpToSite3dSim(siteId: string) {
+  void router.push({
+    name: 'reservoir-twin',
+    params: { reservoirId: siteId },
+    query: {
+      mode: 'simulation',
+      fromEngine: overviewEngine.value === '3d' ? '3d' : undefined,
+    },
+  })
+}
+
+// 沿程 8 库天然洪峰 vs 联调出峰对比柱状图
+const cascadeProfileChartOption = computed(() => {
+  const nodes = cascadeResult.value?.nodes ?? []
+  if (!nodes.length) return null
+  const ordered = [
+    ...nodes.filter((n) => n.branch === 'mainstem'),
+    ...nodes.filter((n) => n.branch === 'taohe'),
+  ]
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      confine: true,
+      backgroundColor: 'rgba(8, 22, 39, 0.94)',
+      borderColor: 'rgba(0, 216, 255, 0.42)',
+      borderWidth: 1,
+      textStyle: { color: '#E6F1FF', fontSize: 11 },
+    },
+    legend: {
+      top: 0,
+      left: 4,
+      itemWidth: 9,
+      itemHeight: 6,
+      itemGap: 10,
+      textStyle: { color: '#94ACC9', fontSize: 9.5 },
+    },
+    grid: { left: 38, right: 8, top: 24, bottom: 26 },
+    xAxis: {
+      type: 'category',
+      data: ordered.map((n) => shortReservoirLabel(n.name)),
+      axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#9BB7D4', fontSize: 9, interval: 0, rotate: 22 },
+    },
+    yAxis: {
+      type: 'value',
+      splitNumber: 3,
+      splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+      axisLabel: { color: '#8EA8C7', fontSize: 9.5 },
+    },
+    series: [
+      {
+        name: '天然洪峰',
+        type: 'bar',
+        barGap: '14%',
+        barWidth: 7,
+        itemStyle: { color: 'rgba(245, 158, 11, 0.72)' },
+        data: ordered.map((n) => Math.round(n.peak_natural_m3s)),
+      },
+      {
+        name: '联调出峰',
+        type: 'bar',
+        barWidth: 7,
+        itemStyle: { color: '#00D8FF' },
+        data: ordered.map((n) => Math.round(n.peak_outflow_m3s)),
+      },
+    ],
+  }
+})
+
+// 单库聚焦过程线（天然来水 vs 梯级入库 vs 联调出库 / 联调水位）
+const cascadeNodeChartOption = computed(() => {
+  const node = focusedCascadeNode.value
+  if (!node?.points.length) return null
+  const dates = node.points.map((p) => p.obs_date)
+  if (cascadeNodeChartTab.value === 'level') {
+    return {
+      backgroundColor: 'transparent',
+      animation: false,
+      tooltip: {
+        trigger: 'axis',
+        confine: true,
+        backgroundColor: 'rgba(8, 22, 39, 0.94)',
+        borderColor: 'rgba(0, 216, 255, 0.42)',
+        borderWidth: 1,
+        textStyle: { color: '#E6F1FF', fontSize: 11 },
+      },
+      legend: {
+        top: 0,
+        left: 4,
+        itemWidth: 10,
+        itemHeight: 3,
+        textStyle: { color: '#94ACC9', fontSize: 9.5 },
+      },
+      grid: { left: 42, right: 8, top: 24, bottom: 20 },
+      xAxis: {
+        type: 'category',
+        data: dates,
+        axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+        axisTick: { show: false },
+        axisLabel: { color: '#8EA8C7', fontSize: 9.5, formatter: (v: string) => v.slice(5) },
+      },
+      yAxis: {
+        type: 'value',
+        scale: true,
+        splitNumber: 3,
+        splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+        axisLabel: { color: '#8EA8C7', fontSize: 9.5 },
+      },
+      series: [
+        {
+          name: `${shortReservoirLabel(node.name)}联调水位`,
+          type: 'line',
+          showSymbol: false,
+          lineStyle: { color: '#38F2D2', width: 1.6 },
+          itemStyle: { color: '#38F2D2' },
+          areaStyle: {
+            color: {
+              type: 'linear',
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: 'rgba(56, 242, 210, 0.24)' },
+                { offset: 1, color: 'rgba(56, 242, 210, 0.02)' },
+              ],
+            },
+          },
+          data: node.points.map((p) => p.level_m),
+          markLine: {
+            symbol: 'none',
+            silent: true,
+            lineStyle: { color: '#ffd36b', width: 1.2, type: 'dashed' },
+            label: { show: false },
+            data: [{ xAxis: cascadeCurrentDate.value }],
+          },
+        },
+      ],
+    }
+  }
+  return {
+    backgroundColor: 'transparent',
+    animation: false,
+    tooltip: {
+      trigger: 'axis',
+      confine: true,
+      backgroundColor: 'rgba(8, 22, 39, 0.94)',
+      borderColor: 'rgba(0, 216, 255, 0.42)',
+      borderWidth: 1,
+      textStyle: { color: '#E6F1FF', fontSize: 11 },
+    },
+    legend: {
+      top: 0,
+      left: 4,
+      itemWidth: 9,
+      itemHeight: 3,
+      itemGap: 8,
+      textStyle: { color: '#94ACC9', fontSize: 9.5 },
+    },
+    grid: { left: 40, right: 8, top: 24, bottom: 20 },
+    xAxis: {
+      type: 'category',
+      data: dates,
+      axisLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.35)' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#8EA8C7', fontSize: 9.5, formatter: (v: string) => v.slice(5) },
+    },
+    yAxis: {
+      type: 'value',
+      splitNumber: 3,
+      splitLine: { lineStyle: { color: 'rgba(92, 138, 184, 0.16)', type: 'dashed' } },
+      axisLabel: { color: '#8EA8C7', fontSize: 9.5 },
+    },
+    series: [
+      {
+        name: '天然来水',
+        type: 'line',
+        showSymbol: false,
+        lineStyle: { color: 'rgba(245, 158, 11, 0.85)', width: 1.2, type: 'dashed' },
+        itemStyle: { color: '#F59E0B' },
+        data: node.points.map((p) => p.natural_inflow_m3s),
+      },
+      {
+        name: '梯级入库',
+        type: 'line',
+        showSymbol: false,
+        lineStyle: { color: '#38BDF8', width: 1.3 },
+        itemStyle: { color: '#38BDF8' },
+        data: node.points.map((p) => p.inflow_m3s),
+      },
+      {
+        name: '联调出库',
+        type: 'line',
+        showSymbol: false,
+        lineStyle: { color: '#00D8FF', width: 1.7 },
+        itemStyle: { color: '#00D8FF' },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(0, 216, 255, 0.2)' },
+              { offset: 1, color: 'rgba(0, 216, 255, 0.02)' },
+            ],
+          },
+        },
+        data: node.points.map((p) => p.outflow_m3s),
+        markLine: {
+          symbol: 'none',
+          silent: true,
+          lineStyle: { color: cascadeCompareNatural.value ? '#ff5c4d' : '#ffd36b', width: 1.2, type: 'dashed' },
+          label: { show: false },
+          data: [{ xAxis: cascadeCurrentDate.value }],
+        },
+      },
+    ],
+  }
+})
+
+watch(
+  isCascadeMode,
+  async (active) => {
+    if (!active) {
+      stopCascadePlayback()
+      cascadeCompareNatural.value = false
+      return
+    }
+    showNetwork.value = true
+    if (!cascadeTopology.value) {
+      cascadeTopology.value = await fetchCascadeTopology()
+    }
+    if (!cascadeResult.value) {
+      await runCascadeSimulation(true)
+    } else if (overviewEngine.value === '2d' && mapState.value === 'ready') {
+      focusScenarioCharacteristicRegion()
+    }
+  },
+  { immediate: true },
+)
+
+watch(mapState, (state) => {
+  if (state === 'ready' && isCascadeMode.value && overviewEngine.value === '2d') {
+    focusScenarioCharacteristicRegion()
+  }
+})
 
 const cameraViews = [
   { id: 'dam', label: '枢纽定位', icon: LocateFixed },
@@ -88,6 +807,7 @@ function setOverviewEngine(next: string) {
     query: {
       facility: activeId.value || undefined,
       engine: normalized === '3d' ? '3d' : undefined,
+      mode: isCascadeMode.value ? 'cascade' : undefined,
     },
   })
 }
@@ -244,11 +964,15 @@ watch(
 
 function select(id: string) {
   if (compact.value) leftCollapsed.value = true
+  if (isCascadeMode.value && cascadeResult.value?.nodes.some((n) => n.site_id === id)) {
+    cascadeFocusSiteId.value = id
+  }
   void router.push({
     name: 'basin-overview',
     query: {
       facility: id,
       engine: overviewEngine.value === '3d' ? '3d' : undefined,
+      mode: isCascadeMode.value ? 'cascade' : undefined,
     },
   })
 }
@@ -280,6 +1004,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  stopCascadePlayback()
   narrowScreen?.removeEventListener('change', syncRails)
 })
 </script>
@@ -297,31 +1022,46 @@ onBeforeUnmount(() => {
       <template #header>
         <TwinHeader
           :title="compact ? '水库流域' : '水库流域数字孪生系统'"
-          :subtitle="model ? '单库三维演示 · 枢纽模型' : overviewEngine === '3d' ? '河源至河口镇 · Cesium 三维地形' : '河源至河口镇 · 流域与水库'"
+          :subtitle="model ? '单库三维实景 · 枢纽模型' : isCascadeMode ? '黄河上游干支流 · 梯级联合调度' : overviewEngine === '3d' ? '河源至河口镇 · 三维地形态势' : '河源至河口镇 · 流域与水库'"
           variant="telemetry-circuit"
           fx="full"
           pulse-mode="symmetric"
           :compact="compact"
-          :status="model ? 'demo' : 'unknown'"
-          :status-label="model ? '虚拟调度' : overviewEngine === '3d' ? '三维地形' : '流域总览'"
-          :class="{ 'upper-header--weather': showHeaderWeather }"
+          :class="['upper-header--clean', { 'upper-header--weather': showHeaderWeather }]"
         >
           <template #left>
             <nav v-if="!compact" class="upper-nav" :class="{ 'upper-nav--reservoir': model }" aria-label="工作台导航">
-              <RouterLink :to="{ name: 'basin-overview', query: overviewEngine === '3d' ? { engine: '3d' } : {} }">
-                <Layers v-if="model" :size="17" aria-hidden="true" />流域总览
+              <RouterLink
+                v-if="model"
+                :to="{ name: 'basin-overview', query: overviewEngine === '3d' ? { engine: '3d' } : {} }"
+              >
+                <Layers :size="17" aria-hidden="true" />流域总览
               </RouterLink>
+              <button
+                v-else
+                type="button"
+                class="upper-nav-tab"
+                :class="{ 'upper-nav-tab--active': !isCascadeMode }"
+                data-testid="overview-mode-tab-basin"
+                @click="setOverviewMode('overview')"
+              >
+                <Layers :size="14" aria-hidden="true" />流域总览
+              </button>
+              <button
+                v-if="!model"
+                type="button"
+                class="upper-nav-tab"
+                :class="{ 'upper-nav-tab--active': isCascadeMode }"
+                data-testid="overview-mode-tab-cascade"
+                @click="setOverviewMode('cascade')"
+              >
+                <GitBranch :size="14" aria-hidden="true" />梯级联调
+              </button>
               <RouterLink v-if="model" :to="{ name: 'basin-overview', query: { facility: activeId } }">
                 <ArrowLeft :size="17" aria-hidden="true" />返回所选水库
               </RouterLink>
               <RouterLink v-if="model && active" :to="{ name: 'reservoir-twin', params: { reservoirId: active.id }, query: { mode: 'monitor' } }">
                 <Activity :size="16" aria-hidden="true" />三态工作台
-              </RouterLink>
-              <RouterLink
-                v-else-if="!model"
-                :to="{ name: 'basin-overview', query: { facility: 'jiudianxia', engine: overviewEngine === '3d' ? '3d' : undefined } }"
-              >
-                洮河 · 九甸峡
               </RouterLink>
             </nav>
           </template>
@@ -329,6 +1069,21 @@ onBeforeUnmount(() => {
             <TwinPanel title="库区天气" variant="overlay" frame-style="P04" hide-header :padded="false" data-testid="upper-header-weather">
               <BasinWeather :longitude="active.longitude" :latitude="active.latitude" :location-name="active.name" compact />
             </TwinPanel>
+          </template>
+          <template v-else-if="!compact" #right>
+            <div class="upper-header-badge twin-tabular" data-testid="upper-header-context">
+              <template v-if="isCascadeMode">
+                <span>GloFAS v4.0</span>
+                <i aria-hidden="true" />
+                <strong v-if="cascadeResult">误差 {{ cascadeResult.total_mass_balance_error_mm3.toFixed(2) }} Mm³</strong>
+                <strong v-else>梯级联合调度</strong>
+              </template>
+              <template v-else>
+                <span>黄河上游</span>
+                <i aria-hidden="true" />
+                <strong>{{ sites.length || 23 }} 处工程</strong>
+              </template>
+            </div>
           </template>
         </TwinHeader>
       </template>
@@ -358,6 +1113,205 @@ onBeforeUnmount(() => {
           </div>
         </TwinPanel>
 
+        <template v-else-if="!model && isCascadeMode">
+          <TwinPanel title="梯级联调情景" frame-style="P04" variant="highlight" class="upper-panel-fixed" data-testid="cascade-control-panel">
+            <div class="cascade-presets-grid" role="group" aria-label="梯级联调情景选择">
+              <button
+                v-for="p in cascadeTopology?.presets ?? []"
+                :key="p.preset_id"
+                type="button"
+                class="cascade-preset-card"
+                :class="{ 'cascade-preset-card--active': cascadePresetId === p.preset_id }"
+                :data-testid="`cascade-preset-${p.preset_id}`"
+                @click="applyCascadePreset(p)"
+              >
+                <strong>{{ getScenarioProfile(p.preset_id).title }}</strong>
+                <small>{{ getScenarioProfile(p.preset_id).sub }}</small>
+              </button>
+            </div>
+
+            <div class="cascade-compare-bar" role="group" aria-label="联控与无调度天然对比">
+              <button
+                type="button"
+                class="cascade-compare-btn"
+                :class="{ 'cascade-compare-btn--on': !cascadeCompareNatural }"
+                data-testid="cascade-compare-regulated"
+                @click="cascadeCompareNatural = false"
+              >
+                开启梯级联控
+              </button>
+              <button
+                type="button"
+                class="cascade-compare-btn"
+                :class="{ 'cascade-compare-btn--warn': cascadeCompareNatural }"
+                data-testid="cascade-compare-natural"
+                @click="cascadeCompareNatural = true"
+              >
+                关闭联控（天然）
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="cascade-adv-toggle"
+              :aria-expanded="cascadeShowAdvanced"
+              data-testid="cascade-advanced-toggle"
+              @click="cascadeShowAdvanced = !cascadeShowAdvanced"
+            >
+              <span><SlidersHorizontal :size="11" aria-hidden="true" />参数微调（日期 / 来水 / 控泄）</span>
+              <ChevronDown :size="13" :class="{ 'is-open': cascadeShowAdvanced }" aria-hidden="true" />
+            </button>
+
+            <div v-if="cascadeShowAdvanced" class="cascade-adv-body">
+              <div class="cascade-date-row twin-tabular">
+                <span>时段</span>
+                <input
+                  v-model="cascadeStartDate"
+                  type="date"
+                  :min="cascadeTopology?.available_start_date ?? '2021-07-06'"
+                  :max="cascadeEndDate || cascadeTopology?.available_end_date || '2026-05-31'"
+                  aria-label="梯级联调开始日期"
+                  data-testid="cascade-start-date"
+                />
+                <i>~</i>
+                <input
+                  v-model="cascadeEndDate"
+                  type="date"
+                  :min="cascadeStartDate || cascadeTopology?.available_start_date || '2021-07-06'"
+                  :max="cascadeTopology?.available_end_date ?? '2026-05-31'"
+                  aria-label="梯级联调结束日期"
+                  data-testid="cascade-end-date"
+                />
+                <button
+                  type="button"
+                  class="cascade-run-btn"
+                  :disabled="cascadeLoading"
+                  data-testid="cascade-run-btn"
+                  @click="runCascadeSimulation(false)"
+                >
+                  {{ cascadeLoading ? '…' : '联调' }}
+                </button>
+              </div>
+              <p v-if="cascadeError" class="cascade-error">{{ cascadeError }}</p>
+
+              <div class="cascade-scale-row twin-tabular">
+                <label class="cascade-select-field">
+                  <span>干流来水</span>
+                  <select
+                    :value="cascadeInflowScale"
+                    data-testid="cascade-inflow-scale"
+                    @change="cascadePresetId = ''; cascadeInflowScale = Number(($event.target as HTMLSelectElement).value); runCascadeSimulation(false)"
+                  >
+                    <option v-for="v in cascadeInflowOptions" :key="v" :value="v">{{ v.toFixed(2).replace(/0$/, '') }}×</option>
+                  </select>
+                </label>
+                <label class="cascade-select-field">
+                  <span>洮河来水</span>
+                  <select
+                    :value="cascadeTaoheScale"
+                    data-testid="cascade-taohe-scale"
+                    @change="cascadePresetId = ''; cascadeTaoheScale = Number(($event.target as HTMLSelectElement).value); runCascadeSimulation(false)"
+                  >
+                    <option v-for="v in cascadeInflowOptions" :key="v" :value="v">{{ v.toFixed(2).replace(/0$/, '') }}×</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="cascade-hubs-block twin-tabular">
+                <div
+                  v-for="hub in [
+                    { id: 'longyangxia', label: '龙羊峡' },
+                    { id: 'liujiaxia', label: '刘家峡' },
+                    { id: 'jiudianxia', label: '九甸峡' },
+                  ]"
+                  :key="hub.id"
+                  class="cascade-hub-row"
+                >
+                  <span class="cascade-hub-name">{{ hub.label }}</span>
+                  <select
+                    :value="cascadeHubOverrides[hub.id]?.offset ?? 0"
+                    :aria-label="`${hub.label}控蓄偏移`"
+                    :data-testid="`cascade-hub-${hub.id}-offset`"
+                    @change="updateCascadeHubOverride(hub.id, 'offset', ($event.target as HTMLSelectElement).value)"
+                  >
+                    <option v-for="v in cascadeOffsetOptions" :key="v" :value="v">
+                      {{ v < 0 ? `腾库${v}m` : v > 0 ? `蓄水+${v}m` : '控蓄0m' }}
+                    </option>
+                  </select>
+                  <select
+                    :value="cascadeHubOverrides[hub.id]?.cap ?? ''"
+                    :aria-label="`${hub.label}最大控泄`"
+                    :data-testid="`cascade-hub-${hub.id}-cap`"
+                    @change="updateCascadeHubOverride(hub.id, 'cap', ($event.target as HTMLSelectElement).value)"
+                  >
+                    <option v-for="opt in cascadeCapOptionsBySite[hub.id]" :key="opt.label" :value="opt.value ?? ''">{{ opt.label }}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </TwinPanel>
+
+          <TwinPanel title="梯级节点状态" frame-style="P04" class="upper-panel-fill" data-testid="cascade-nodes-panel">
+            <div class="cascade-node-list twin-scroll twin-tabular">
+              <div
+                v-for="node in cascadeResult?.nodes ?? []"
+                :key="node.site_id"
+                class="cascade-node-item"
+                :class="{ 'cascade-node-item--active': cascadeFocusSiteId === node.site_id }"
+                :data-testid="`cascade-node-${node.site_id}`"
+                @click="selectCascadeNode(node.site_id)"
+              >
+                <div class="cascade-node-item__top">
+                  <span class="cascade-node-item__title">
+                    <i class="cascade-risk-dot" :class="`cascade-risk-dot--${cascadeCompareNatural && activeScenarioKind !== 'drought' ? 'warning' : node.risk_level}`" />
+                    <strong>{{ shortReservoirLabel(node.name) }}</strong>
+                    <small class="cascade-branch-tag" :class="`cascade-branch-tag--${node.branch}`">
+                      {{ node.branch === 'mainstem' ? '干流' : '洮河' }}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    class="cascade-3d-chip"
+                    title="进入该库 1:1 实景三维仿真"
+                    :data-testid="`cascade-jump-3d-${node.site_id}`"
+                    @click.stop="jumpToSite3dSim(node.site_id)"
+                  >
+                    3D
+                  </button>
+                </div>
+                <div class="cascade-node-item__metrics">
+                  <span v-if="cascadeCompareNatural">
+                    天然 <strong>{{ Math.round(getNodeDayPoint(node)?.natural_inflow_m3s ?? node.peak_natural_m3s) }}</strong> m³/s
+                  </span>
+                  <span v-else>
+                    入 {{ Math.round(getNodeDayPoint(node)?.inflow_m3s ?? node.peak_inflow_m3s) }}→<strong>{{ Math.round(getNodeDayPoint(node)?.outflow_m3s ?? node.peak_outflow_m3s) }}</strong>
+                  </span>
+                  <span
+                    v-if="!cascadeCompareNatural && activeScenarioKind !== 'drought'"
+                    class="cascade-shave-val"
+                    :class="{ 'cascade-shave-val--pos': node.peak_shaving_vs_natural_pct >= 5 }"
+                  >
+                    削峰 {{ node.peak_shaving_vs_natural_pct.toFixed(1) }}%
+                  </span>
+                  <span v-else-if="!cascadeCompareNatural" class="cascade-shave-val cascade-shave-val--pos">
+                    蓄水 {{ Math.round(getNodeDayPoint(node)?.fill_ratio_pct ?? node.max_fill_ratio_pct) }}%
+                  </span>
+                  <span>{{ (getNodeDayPoint(node)?.level_m ?? node.max_level_m).toFixed(1) }}m</span>
+                </div>
+              </div>
+            </div>
+          </TwinPanel>
+
+          <TwinPanel title="地图图例" frame-style="P04" class="upper-panel-fixed upper-legend-panel" data-testid="upper-map-legend">
+            <div class="upper-legend-grid">
+              <span><i class="lg-line lg-line--flood" />洪峰警戒（粗红橙）</span>
+              <span><i class="lg-line lg-line--mainstem" />正常流态（清青）</span>
+              <span><i class="lg-line lg-line--drought" />枯水低流（细浅蓝）</span>
+              <span><i class="lg-beacon lg-beacon--ring" />外环实时蓄水率</span>
+            </div>
+          </TwinPanel>
+        </template>
+
         <TwinPanel v-else-if="!model" title="流域工程" frame-style="P04" class="upper-panel-fill">
           <label class="upper-search">
             <span class="sr-only">搜索水库或河流</span>
@@ -384,38 +1338,46 @@ onBeforeUnmount(() => {
           </div>
         </TwinPanel>
 
-        <TwinPanel v-if="!model" title="底图与图层" class="upper-layers upper-panel-fixed" frame-style="P04">
-          <div class="basemap-grid" role="group" aria-label="底图切换" data-testid="overview-basemap-picker">
-            <TwinButton
-              v-for="preset in BASEMAP_PRESETS"
-              :key="preset.id"
-              size="sm"
-              variant="wireframe"
-              block
-              :data-testid="`basemap-${preset.id}`"
-              :selected="basemap === preset.id"
-              :aria-pressed="basemap === preset.id"
-              @click="basemap = preset.id"
-            >
-              {{ preset.label }}
-            </TwinButton>
-          </div>
-          <div class="layer-toggles">
-            <label><input v-model="showNetwork" type="checkbox" /> 河网水系</label>
-            <label><input v-model="showEnclosed" type="checkbox" /> 归并内流区</label>
-            <label v-if="overviewEngine === '3d'">
-              <input v-model="cesiumTerrain" type="checkbox" data-testid="cesium-terrain-toggle" />
-              Cesium 三维地形
-            </label>
-          </div>
-          <div class="layer-legend">
-            <span><i class="legend-basin" />汇水区</span>
-            <span><i class="legend-site" />工程点位</span>
-            <span><i class="legend-extent" />工程范围</span>
-          </div>
-        </TwinPanel>
+        <template v-if="!model && !isCascadeMode">
+          <TwinPanel title="底图与图层" class="upper-layers upper-panel-fixed" frame-style="P04">
+            <div class="basemap-grid" role="group" aria-label="底图切换" data-testid="overview-basemap-picker">
+              <TwinButton
+                v-for="preset in BASEMAP_PRESETS"
+                :key="preset.id"
+                size="sm"
+                variant="wireframe"
+                block
+                :data-testid="`basemap-${preset.id}`"
+                :selected="basemap === preset.id"
+                :aria-pressed="basemap === preset.id"
+                @click="basemap = preset.id"
+              >
+                {{ preset.label }}
+              </TwinButton>
+            </div>
+            <div class="layer-toggles">
+              <label><input v-model="showNetwork" type="checkbox" /> 详细支流河网</label>
+              <label><input v-model="showEnclosed" type="checkbox" /> 归并内流区</label>
+              <label v-if="overviewEngine === '3d'">
+                <input v-model="cesiumTerrain" type="checkbox" data-testid="cesium-terrain-toggle" />
+                三维地形起伏
+              </label>
+            </div>
+          </TwinPanel>
 
-        <div v-else-if="active" class="upper-scene-controls">
+          <TwinPanel title="地图图例" frame-style="P04" class="upper-panel-fixed upper-legend-panel" data-testid="upper-map-legend">
+            <div class="upper-legend-grid">
+              <span><i class="lg-box lg-box--basin" />流域边界</span>
+              <span><i class="lg-line lg-line--mainstem" />黄河干流</span>
+              <span><i class="lg-line lg-line--taohe" />洮河支流</span>
+              <span><i class="lg-beacon lg-beacon--core" />1:1 实景核心库</span>
+              <span><i class="lg-dot lg-dot--minor" />流域工程</span>
+              <span><i class="lg-box lg-box--enclosed" />归并内流区</span>
+            </div>
+          </TwinPanel>
+        </template>
+
+        <div v-else-if="model && active" class="upper-scene-controls">
           <TwinPanel title="场景控制" frame-style="P04" data-testid="virtual-scene-panel">
             <div class="upper-view-options" role="group" aria-label="观察视角">
               <TwinButton
@@ -455,11 +1417,9 @@ onBeforeUnmount(() => {
           </TwinPanel>
           <TwinPanel
             title="闸门控制"
-            status="demo"
-            status-label="演示"
             frame-style="P04"
             role="region"
-            aria-label="演示闸门控制"
+            aria-label="闸门控制"
             data-testid="virtual-gate-panel"
           >
             <div class="upper-gate-controls" role="group" aria-label="逐孔启闭">
@@ -510,8 +1470,9 @@ onBeforeUnmount(() => {
             :show-network="showNetwork"
             :show-enclosed="showEnclosed"
             :basemap="basemap"
+            :cascade-overlay="cascadeMapOverlay"
             :cesium-terrain="cesiumTerrain"
-            :dam-title="active ? active.name + (realDemSelected ? ' · 1:1 实景 DEM 枢纽' : ' · 通用虚拟枢纽') : undefined"
+            :dam-title="active ? active.name + (realDemSelected ? ' · 1:1 实景枢纽' : ' · 三维枢纽场景') : undefined"
             :selected-part-id="selectedPartId"
             :gate-states="visibleGateStates"
             :weather="weather"
@@ -528,12 +1489,112 @@ onBeforeUnmount(() => {
             @part-select="selectPart($event?.id ?? null)"
           />
 
-          <template v-if="!model">
+          <template v-if="!model && isCascadeMode && cascadeResult">
+            <div class="cascade-map-ribbon twin-tabular" data-testid="cascade-topology-ribbon">
+              <div class="cascade-ribbon-row">
+                <span class="cascade-ribbon-label">黄河干流</span>
+                <template v-for="(n, idx) in cascadeMainstemNodes" :key="n.site_id">
+                  <button
+                    type="button"
+                    class="cascade-ribbon-node"
+                    :class="{ 'cascade-ribbon-node--active': cascadeFocusSiteId === n.site_id }"
+                    @click="selectCascadeNode(n.site_id)"
+                  >
+                    <i class="cascade-risk-dot" :class="`cascade-risk-dot--${cascadeCompareNatural && activeScenarioKind !== 'drought' ? 'warning' : n.risk_level}`" />
+                    <strong>{{ shortReservoirLabel(n.name) }}</strong>
+                    <small>{{ Math.round(cascadeCompareNatural ? (getNodeDayPoint(n)?.natural_inflow_m3s ?? n.peak_natural_m3s) : (getNodeDayPoint(n)?.outflow_m3s ?? n.peak_outflow_m3s)) }}</small>
+                  </button>
+                  <span v-if="idx < cascadeMainstemNodes.length - 1" class="cascade-ribbon-arrow">→</span>
+                </template>
+                <span class="cascade-ribbon-unit">m³/s</span>
+              </div>
+              <div class="cascade-ribbon-row">
+                <span class="cascade-ribbon-label cascade-ribbon-label--taohe">洮河支流</span>
+                <template v-for="(n, idx) in cascadeTaoheNodes" :key="n.site_id">
+                  <button
+                    type="button"
+                    class="cascade-ribbon-node"
+                    :class="{ 'cascade-ribbon-node--active': cascadeFocusSiteId === n.site_id }"
+                    @click="selectCascadeNode(n.site_id)"
+                  >
+                    <i class="cascade-risk-dot" :class="`cascade-risk-dot--${cascadeCompareNatural && activeScenarioKind !== 'drought' ? 'warning' : n.risk_level}`" />
+                    <strong>{{ shortReservoirLabel(n.name) }}</strong>
+                    <small>{{ Math.round(cascadeCompareNatural ? (getNodeDayPoint(n)?.natural_inflow_m3s ?? n.peak_natural_m3s) : (getNodeDayPoint(n)?.outflow_m3s ?? n.peak_outflow_m3s)) }}</small>
+                  </button>
+                  <span v-if="idx < cascadeTaoheNodes.length - 1" class="cascade-ribbon-arrow">→</span>
+                </template>
+                <span class="cascade-ribbon-arrow">↘ 汇入刘家峡总闸</span>
+                <span v-if="cascadeCompareNatural" class="cascade-ribbon-badge cascade-ribbon-badge--warn">
+                  关闭联控 · 天然无调度
+                </span>
+                <span v-else-if="activeScenarioKind === 'drought'" class="cascade-ribbon-badge cascade-ribbon-badge--drought">
+                  保供底线 ≥ {{ Math.round(cascadeDroughtStats.minOutflow) }} m³/s
+                </span>
+                <span v-else class="cascade-ribbon-badge">
+                  总闸削峰 {{ cascadeResult.system_peak_shaving_pct.toFixed(1) }}%
+                </span>
+              </div>
+            </div>
+
+            <div class="cascade-playback-bar twin-tabular" data-testid="cascade-playback-bar">
+              <button
+                type="button"
+                class="cascade-play-btn"
+                :aria-label="cascadePlaying ? '暂停演进' : '播放逐日演进'"
+                data-testid="cascade-play-toggle"
+                @click="toggleCascadePlayback"
+              >
+                <Pause v-if="cascadePlaying" :size="13" aria-hidden="true" />
+                <Play v-else :size="13" aria-hidden="true" />
+                <span>{{ cascadePlaying ? '暂停' : '播放' }}</span>
+              </button>
+              <div class="cascade-play-date">
+                <strong>{{ cascadeCurrentDate }}</strong>
+                <small>{{ cascadeKeyDayTag }}</small>
+              </div>
+              <input
+                v-model.number="cascadeDayIndex"
+                type="range"
+                class="cascade-play-slider"
+                :min="0"
+                :max="Math.max(0, cascadeTotalDays - 1)"
+                aria-label="梯级演进日期进度"
+                data-testid="cascade-day-slider"
+                @input="stopCascadePlayback"
+              />
+              <button
+                type="button"
+                class="cascade-quick-btn"
+                data-testid="cascade-jump-keyday"
+                @click="jumpToCascadeKeyDay"
+              >
+                {{ activeScenarioKind === 'drought' ? '最枯日' : '洪峰日' }}
+              </button>
+              <button
+                type="button"
+                class="cascade-quick-btn"
+                :title="`聚焦${activeScenarioProfile.regionLabel}`"
+                data-testid="cascade-focus-region"
+                @click="focusScenarioCharacteristicRegion"
+              >
+                <Crosshair :size="11" aria-hidden="true" />特点区
+              </button>
+              <button
+                type="button"
+                class="cascade-quick-btn"
+                title="恢复全流域全景"
+                data-testid="cascade-focus-full"
+                @click="focusCascadeFullBasin"
+              >
+                <Maximize2 :size="11" aria-hidden="true" />全景
+              </button>
+            </div>
+          </template>
+          <template v-else-if="!model">
             <div class="upper-scene-heading">
-              <span class="scene-chip">{{ overviewEngine === '3d' ? '三维地形 · Cesium' : `二维地图 · ${activeBasemapSpec.label}` }}</span>
-              <strong>{{ activeId && active ? active.name : '黄河上游' }}</strong>
-              <small>{{ activeId && active ? active.river || '工程定位' : '河源 → 河口镇' }}</small>
-              <small v-if="!activeId && basinInfo">{{ basinInfo.subbasinCount }} 个子流域 · {{ sites.length }} 处工程</small>
+              <strong>{{ activeId && active ? active.name : '黄河上游流域' }}</strong>
+              <small v-if="activeId && active">{{ active.river || '黄河上游' }}</small>
+              <small v-else-if="basinInfo">河源 → 河口镇 · {{ basinInfo.subbasinCount }} 子流域 · {{ sites.length }} 处工程</small>
             </div>
             <div v-if="catalogState === 'error'" class="upper-stage-message">
               <p role="alert">地图资料暂不可用</p>
@@ -548,6 +1609,107 @@ onBeforeUnmount(() => {
       </template>
 
       <template #right>
+        <template v-if="!model && isCascadeMode">
+          <TwinPanel title="联控效果简报" frame-style="P04" variant="highlight" class="upper-panel-fixed" data-testid="cascade-summary-panel">
+            <p
+              class="cascade-story-banner"
+              :class="{
+                'cascade-story-banner--warn': cascadeCompareNatural && activeScenarioKind !== 'drought',
+                'cascade-story-banner--drought': activeScenarioKind === 'drought' && !cascadeCompareNatural,
+              }"
+              data-testid="cascade-story-brief"
+            >
+              {{ cascadeStoryBrief }}
+            </p>
+            <div v-if="cascadeResult" class="cascade-kpi-grid twin-tabular">
+              <div v-if="activeScenarioKind === 'drought'" class="cascade-kpi-card">
+                <span>下游最小保供</span>
+                <strong class="cascade-kpi-accent">
+                  {{ Math.round(cascadeCompareNatural ? cascadeDroughtStats.minNatural : cascadeDroughtStats.minOutflow) }} m³/s
+                </strong>
+                <small>{{ cascadeCompareNatural ? '无调度天然最低流量' : '刘家峡全期不断流底线' }}</small>
+              </div>
+              <div v-else-if="cascadeCompareNatural" class="cascade-kpi-card">
+                <span>无调度天然洪峰</span>
+                <strong class="cascade-kpi-warn">{{ Math.round(cascadeResult.system_peak_natural_m3s) }} m³/s</strong>
+                <small>未拦洪直冲下游出口</small>
+              </div>
+              <div v-else class="cascade-kpi-card">
+                <span>刘家峡总闸削峰</span>
+                <strong class="cascade-kpi-accent">{{ cascadeResult.system_peak_shaving_pct.toFixed(1) }}%</strong>
+                <small>{{ Math.round(cascadeResult.system_peak_natural_m3s) }} → {{ Math.round(cascadeResult.system_peak_outflow_m3s) }} m³/s</small>
+              </div>
+
+              <div v-if="activeScenarioKind === 'drought'" class="cascade-kpi-card">
+                <span>群库蓄水变化</span>
+                <strong class="cascade-kpi-good">
+                  {{ cascadeDroughtStats.deltaStorageMm3 >= 0 ? '+' : '' }}{{ Math.round(cascadeDroughtStats.deltaStorageMm3) }} Mm³
+                </strong>
+                <small>期末较期初净增蓄水</small>
+              </div>
+              <div v-else class="cascade-kpi-card">
+                <span>聚焦节点 · 当日</span>
+                <strong>{{ focusedCascadeNode ? shortReservoirLabel(focusedCascadeNode.name) : '—' }}</strong>
+                <small v-if="focusedCascadeNode">
+                  出 {{ Math.round(cascadeCompareNatural ? (getNodeDayPoint(focusedCascadeNode)?.natural_inflow_m3s ?? 0) : (getNodeDayPoint(focusedCascadeNode)?.outflow_m3s ?? 0)) }} m³/s · 蓄 {{ Math.round(getNodeDayPoint(focusedCascadeNode)?.fill_ratio_pct ?? 0) }}%
+                </small>
+              </div>
+
+              <div class="cascade-kpi-card">
+                <span>特点展示区</span>
+                <strong>{{ activeScenarioProfile.regionLabel }}</strong>
+                <small>{{ cascadeCurrentDate }} · {{ cascadeKeyDayTag }}</small>
+              </div>
+              <div class="cascade-kpi-card">
+                <span>全线水量平衡</span>
+                <strong class="cascade-kpi-good">{{ cascadeResult.total_mass_balance_error_mm3.toFixed(2) }} Mm³</strong>
+                <small>梯级节点质量守恒</small>
+              </div>
+            </div>
+            <button
+              v-if="focusedCascadeNode"
+              type="button"
+              class="upper-action upper-action--twin cascade-drill-btn"
+              data-testid="cascade-enter-focused-3d"
+              @click="jumpToSite3dSim(focusedCascadeNode.site_id)"
+            >
+              <Box :size="15" />
+              <span>进入 {{ shortReservoirLabel(focusedCascadeNode.name) }} 1:1 三维仿真</span>
+              <ChevronRight :size="14" />
+            </button>
+          </TwinPanel>
+
+          <TwinPanel title="沿程洪峰对比" unit="m³/s" frame-style="P04" class="upper-panel-fill" data-testid="cascade-profile-chart-panel">
+            <div class="cascade-chart-wrap">
+              <TwinChart v-if="cascadeProfileChartOption" kind="C01" :option="cascadeProfileChartOption" height="100%" :animate="false" />
+              <TwinChart v-else kind="C02" height="100%" empty empty-text="正在加载沿程削峰对比…" />
+            </div>
+          </TwinPanel>
+
+          <TwinPanel
+            :title="focusedCascadeNode ? `${shortReservoirLabel(focusedCascadeNode.name)}过程` : '单库演进'"
+            :unit="cascadeNodeChartTab === 'flow' ? 'm³/s' : 'm'"
+            frame-style="P04"
+            class="upper-panel-fill"
+            data-testid="cascade-node-chart-panel"
+          >
+            <template #extra>
+              <TwinSegmented
+                v-model="cascadeNodeChartTab"
+                :options="cascadeNodeChartTabOptions"
+                size="sm"
+                aria-label="切换流量与水位过程"
+                data-testid="cascade-node-chart-tab"
+              />
+            </template>
+            <div class="cascade-chart-wrap">
+              <TwinChart v-if="cascadeNodeChartOption" kind="C03" :option="cascadeNodeChartOption" height="100%" :animate="false" />
+              <TwinChart v-else kind="C02" height="100%" empty empty-text="请选择梯级水库查看过程线" />
+            </div>
+          </TwinPanel>
+        </template>
+
+        <template v-else>
         <TwinPanel title="工程档案" frame-style="P04" class="upper-panel-fixed" data-testid="upper-site-detail">
           <template v-if="active">
             <h2 class="upper-site-name">{{ active.name }}</h2>
@@ -566,7 +1728,7 @@ onBeforeUnmount(() => {
             >
               <Box :size="16" />
               <span>进入三维场景</span>
-              <small class="upper-action__badge">{{ hasRealDamModel(active.id) ? '1:1 实景' : '通用虚拟' }}</small>
+              <small class="upper-action__badge">{{ hasRealDamModel(active.id) ? '1:1 实景' : '三维场景' }}</small>
               <ChevronRight :size="15" />
             </button>
           </template>
@@ -585,12 +1747,53 @@ onBeforeUnmount(() => {
             <TwinChart kind="C02" height="var(--upper-monitoring-chart-height)" empty empty-text="历史水位数据待接入" />
           </TwinPanel>
         </template>
-        <TwinPanel v-if="!model" title="数据接入" frame-style="P04" class="upper-panel-fixed">
-          <dl class="upper-facts">
-            <div><dt>实时水位与入出流量</dt><dd>待接入</dd></div>
-            <div><dt>设备遥测与巡检</dt><dd>待接入</dd></div>
-          </dl>
+        <TwinPanel v-if="!model" title="流域概况" frame-style="P04" class="upper-panel-fill upper-cascade-entry" data-testid="overview-cascade-entry-card">
+          <div class="overview-cascade-card">
+            <div class="overview-cascade-stats twin-tabular">
+              <div><span>流域面积</span><strong>{{ basinAreaText }}</strong></div>
+              <div><span>子流域划分</span><strong>{{ basinInfo?.subbasinCount ?? 619 }} 个</strong></div>
+              <div><span>收录工程</span><strong>{{ sites.length || 23 }} 处</strong></div>
+              <div><span>三维实景库</span><strong>{{ realSceneCount }} 座枢纽</strong></div>
+            </div>
+
+            <div class="overview-river-dist twin-tabular" aria-label="主要水系收录工程分布">
+              <div class="overview-river-dist__head">
+                <span>主要水系工程分布</span>
+                <small>{{ filter ? `筛选：${filter}` : '点击按水系筛选' }}</small>
+              </div>
+              <div class="overview-river-dist__list">
+                <button
+                  v-for="row in basinRiverStats"
+                  :key="row.label"
+                  type="button"
+                  class="river-bar-row"
+                  :class="{ 'river-bar-row--active': row.filterKey && filter === row.filterKey }"
+                  @click="toggleRiverFilter(row.filterKey)"
+                >
+                  <div class="river-bar-row__meta">
+                    <span>{{ row.label }}</span>
+                    <strong>{{ row.count }} 处</strong>
+                  </div>
+                  <div class="river-bar-row__track">
+                    <i :class="`river-bar-fill--${row.accent}`" :style="{ width: `${row.pct}%` }" />
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="upper-action upper-action--twin overview-cascade-cta"
+              data-testid="overview-open-cascade-btn"
+              @click="setOverviewMode('cascade')"
+            >
+              <GitBranch :size="15" />
+              <span>进入梯级联合调度</span>
+              <ChevronRight :size="14" style="margin-left: auto" />
+            </button>
+          </div>
         </TwinPanel>
+        </template>
       </template>
 
       <template v-if="!model" #bottom>
@@ -613,6 +1816,9 @@ onBeforeUnmount(() => {
 .upper-nav, .upper-nav a { display: flex; align-items: center; gap: 7px; }
 .upper-nav a { padding: 6px 9px; color: var(--twin-color-text); text-decoration: none; font-size: .82rem; }
 .upper-nav a:hover, a[aria-current=page] { background: var(--twin-color-accent-soft); color: var(--twin-color-accent); }
+.upper-nav-tab { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid rgba(var(--twin-color-structure-rgb), .9); background: rgba(var(--twin-color-bg-rgb), .74); color: var(--twin-color-muted); font-size: .8rem; cursor: pointer; white-space: nowrap; }
+.upper-nav-tab:hover { border-color: var(--twin-color-accent); color: var(--twin-color-text); }
+.upper-nav-tab--active { border-color: var(--twin-color-accent); background: rgba(var(--twin-color-accent-rgb), .18); color: #e8f8ff; font-weight: 600; }
 .upper-nav--reservoir a { padding: 6px 11px; border: 1px solid var(--twin-color-border-strong);
   background: rgba(var(--twin-color-bg-rgb), .76); white-space: nowrap; }
 .upper-nav--reservoir svg { color: var(--twin-color-accent); }
@@ -633,18 +1839,16 @@ onBeforeUnmount(() => {
 .upper-sites strong { display: block; font-size: .85rem; }
 .upper-sites small, .muted { color: #a5cada; font-size: .78rem; }
 .basemap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
-.layer-toggles { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 7px; font-size: .78rem; }
+.layer-toggles { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .78rem; }
 .layer-toggles label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-.layer-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: .74rem; color: #9fc4d6; }
-.layer-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.upper-layers i { display: inline-block; width: 10px; height: 10px; }
-.legend-basin { background: #23b4e519; border: 1px solid #95ebff; }
-.legend-site { border-radius: 50%; background: #9ceeff; }
-.legend-extent { background: #eec56c61; border: 1px solid #efce88; }
 .upper-facts { margin: 0 0 6px; }
 .upper-facts div { display: flex; justify-content: space-between; gap: 6px; padding: 5px 0; border-bottom: 1px solid #264f68; font-size: .78rem; }
 .upper-facts dt { color: #a6c8d9; } .upper-facts dd { margin: 0; text-align: right; }
+.upper-header--clean :deep(.twin-header__meta),
 .upper-header--weather :deep(.twin-header__meta) { display: none; }
+.upper-header-badge { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid rgba(56, 232, 255, .32); background: rgba(6, 18, 32, .82); color: #9fc6de; font-size: 11px; white-space: nowrap; }
+.upper-header-badge i { display: inline-block; width: 1px; height: 11px; background: rgba(56, 232, 255, .34); }
+.upper-header-badge strong { color: #dff7ff; font-weight: 600; }
 .upper-monitoring { --upper-monitoring-chart-height: clamp(90px, calc(40dvh - 230px), 152px); }
 .upper-monitoring__scope { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; align-items: baseline;
   color: var(--twin-color-text); font-size: .8rem; margin-block-end: 8px; }
@@ -678,11 +1882,127 @@ onBeforeUnmount(() => {
 .upper-action--twin:hover { background: linear-gradient(90deg, rgba(var(--twin-color-accent-rgb), .38), rgba(21, 96, 128, .96)); }
 .upper-action__badge { margin-left: auto; padding: 1px 6px; border: 1px solid rgba(var(--twin-color-accent-rgb), .45); border-radius: 3px;
   font-size: .7rem; font-weight: 500; color: #b7f6ff; background: rgba(6, 22, 36, .6); }
-.upper-scene-heading { position: absolute; top: calc(var(--twin-header-height) + 20px); left: 50%; transform: translateX(-50%); display: grid; gap: 4px; justify-items: center; padding: 6px 14px; border-radius: 6px; background: #071829ba; letter-spacing: .12em; pointer-events: none; text-align: center; z-index: 2; }
-.upper-scene-heading strong { font-size: 1.65rem; } .upper-scene-heading small { color: #acd9ef; }
-.scene-chip { border: 1px solid #3f83a9; border-radius: 4px; padding: 3px 9px; color: #a8eafd; font-size: .73rem; }
+.upper-scene-heading { position: absolute; top: calc(var(--twin-header-height) + 14px); left: 50%; transform: translateX(-50%); display: grid; gap: 2px; justify-items: center; padding: 6px 16px; border: 1px solid rgba(56, 232, 255, .28); background: rgba(6, 18, 32, .78); backdrop-filter: blur(8px); letter-spacing: .08em; pointer-events: none; text-align: center; z-index: 2; }
+.upper-scene-heading strong { font-size: 1.12rem; color: #e8f8ff; } .upper-scene-heading small { color: #9ec8e0; font-size: .74rem; }
+.upper-legend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; font-size: 11px; color: #cde8f8; }
+.upper-legend-grid span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.lg-box { display: inline-block; width: 11px; height: 9px; flex-shrink: 0; }
+.lg-box--basin { background: rgba(20, 148, 204, .18); border: 1.4px solid #7cf4ff; box-shadow: 0 0 6px rgba(56, 232, 255, .55); }
+.lg-box--enclosed { background: rgba(167, 139, 250, .24); border: 1px dashed #c4b5fd; }
+.lg-line { display: inline-block; width: 14px; height: 2.5px; border-radius: 2px; flex-shrink: 0; }
+.lg-line--mainstem { background: #6ef2ff; box-shadow: 0 0 6px rgba(0, 216, 255, .85); }
+.lg-line--taohe { background: #ffd178; box-shadow: 0 0 6px rgba(245, 176, 65, .85); }
+.lg-line--flood { height: 4px; background: #ff5c4d; box-shadow: 0 0 7px rgba(255, 77, 61, .9); }
+.lg-line--drought { height: 2px; background: #67b4df; box-shadow: 0 0 5px rgba(103, 180, 223, .7); }
+.lg-beacon { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.lg-beacon--core { background: #38e8ff; border: 1.5px solid #061526; box-shadow: 0 0 0 2px rgba(56, 232, 255, .42); }
+.lg-beacon--focus { background: #ffd36b; border: 1.5px solid #061526; box-shadow: 0 0 0 2px rgba(255, 211, 107, .48); }
+.lg-beacon--ring { background: #082038; border: 2px solid #38f2d2; box-shadow: 0 0 6px rgba(56, 242, 210, .6); }
+.lg-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin: 0 1.5px; flex-shrink: 0; }
+.lg-dot--minor { background: rgba(125, 232, 255, .82); border: 1px solid #061526; }
+.overview-cascade-card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.overview-cascade-stats { flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.overview-cascade-stats div { display: flex; flex-direction: column; gap: 1px; padding: 4px 7px; border: 1px solid rgba(var(--twin-color-structure-rgb), .85); background: rgba(var(--twin-color-canvas-rgb), .58); }
+.overview-cascade-stats span { font-size: 10px; color: var(--twin-color-muted); line-height: 1.25; }
+.overview-cascade-stats strong { font-size: 12px; color: #e8f8ff; font-weight: 600; line-height: 1.3; }
+.overview-river-dist { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid rgba(var(--twin-color-structure-rgb), .8); background: rgba(5, 16, 30, .55); overflow: hidden; }
+.overview-river-dist__head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; color: #b8ddf2; line-height: 1.25; }
+.overview-river-dist__head small { font-size: 9.5px; color: var(--twin-color-muted); }
+.overview-river-dist__list { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; overflow-y: auto; }
+.river-bar-row { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 1px 3px; border: 1px solid transparent; background: transparent; text-align: left; cursor: pointer; }
+.river-bar-row:hover, .river-bar-row--active { border-color: rgba(var(--twin-color-accent-rgb), .48); background: rgba(var(--twin-color-accent-rgb), .1); }
+.river-bar-row__meta { display: flex; align-items: center; justify-content: space-between; font-size: 10px; line-height: 1.25; color: #cde8f8; }
+.river-bar-row__meta strong { font-size: 10px; color: #e8f8ff; font-weight: 600; }
+.river-bar-row__track { height: 4px; width: 100%; background: rgba(24, 58, 86, .65); overflow: hidden; }
+.river-bar-row__track i { display: block; height: 100%; }
+.river-bar-fill--mainstem { background: linear-gradient(90deg, #0099cc, #6ef2ff); box-shadow: 0 0 6px rgba(0, 216, 255, .6); }
+.river-bar-fill--taohe { background: linear-gradient(90deg, #c97a16, #ffd178); box-shadow: 0 0 6px rgba(245, 176, 65, .6); }
+.river-bar-fill--other { background: linear-gradient(90deg, #2d6f9e, #79b8e3); }
+.overview-cascade-cta { flex: 0 0 auto; padding: 7px 10px; font-size: .82rem; }
 .upper-stage-message { position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%); text-align: center; padding: 12px; background: #0d2c41; border-radius: 6px; z-index: 3; }
 .upper-footer-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+/* Cascade Joint Regulation Mode Styles */
+.cascade-presets-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px; }
+.cascade-preset-card { display: flex; flex-direction: column; gap: 1px; padding: 5px 7px; border: 1px solid rgba(var(--twin-color-structure-rgb), .95); background: rgba(var(--twin-color-canvas-rgb), .74); text-align: left; cursor: pointer; }
+.cascade-preset-card strong { font-size: 11.5px; color: #d8eefb; font-weight: 600; line-height: 1.25; }
+.cascade-preset-card small { font-size: 9.5px; color: #8cb2cc; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cascade-preset-card:hover { border-color: var(--twin-color-accent); }
+.cascade-preset-card--active { border-color: var(--twin-color-accent); background: rgba(var(--twin-color-accent-rgb), .18); }
+.cascade-preset-card--active strong { color: #ffffff; }
+.cascade-preset-card--active small { color: #b7ebff; }
+.cascade-compare-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px; }
+.cascade-compare-btn { padding: 5px 4px; border: 1px solid rgba(var(--twin-color-structure-rgb), .9); background: rgba(var(--twin-color-canvas-rgb), .7); color: var(--twin-color-muted); font-size: 10.5px; font-weight: 600; cursor: pointer; }
+.cascade-compare-btn--on { border-color: #38f2d2; background: rgba(56, 242, 210, .14); color: #d4fff7; }
+.cascade-compare-btn--warn { border-color: #ff5c4d; background: rgba(255, 77, 61, .22); color: #ffe0dc; }
+.cascade-adv-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 4px 6px; border: 1px dashed rgba(var(--twin-color-structure-rgb), .85); background: rgba(var(--twin-color-canvas-rgb), .45); color: #9fc4dc; font-size: 10px; cursor: pointer; }
+.cascade-adv-toggle span { display: inline-flex; align-items: center; gap: 5px; }
+.cascade-adv-toggle svg.is-open { transform: rotate(180deg); }
+.cascade-adv-body { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(var(--twin-color-structure-rgb), .65); }
+.cascade-story-banner { margin: 0 0 6px !important; padding: 5px 8px; border-left: 2.5px solid var(--twin-color-accent); background: rgba(var(--twin-color-accent-rgb), .1); color: #d9f3ff; font-size: 11px; line-height: 1.4 !important; }
+.cascade-story-banner--warn { border-left-color: #ff5c4d; background: rgba(255, 77, 61, .16); color: #ffe4e0; }
+.cascade-story-banner--drought { border-left-color: #67b4df; background: rgba(103, 180, 223, .14); color: #dcf2ff; }
+.cascade-kpi-warn { color: #ff6b57 !important; }
+.cascade-ribbon-unit { font-size: 9.5px; color: #7ea6c4; padding-left: 3px; white-space: nowrap; }
+.cascade-ribbon-badge--warn { color: #ffe0dc; border-color: rgba(255, 92, 77, .65); background: rgba(255, 77, 61, .24); }
+.cascade-ribbon-badge--drought { color: #d6f1ff; border-color: rgba(103, 180, 223, .6); background: rgba(103, 180, 223, .18); }
+.cascade-playback-bar { position: absolute; bottom: 58px; left: 50%; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: rgba(6, 18, 32, .88); border: 1px solid rgba(56, 232, 255, .38); backdrop-filter: blur(8px); box-shadow: 0 6px 22px rgba(0, 0, 0, .42); width: min(610px, calc(100% - 2 * var(--twin-sidebar-width, 320px) - 56px)); }
+.cascade-play-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid rgba(var(--twin-color-accent-rgb), .7); background: rgba(var(--twin-color-accent-rgb), .18); color: #e8f9ff; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.cascade-play-btn:hover { background: rgba(var(--twin-color-accent-rgb), .32); }
+.cascade-play-date { display: flex; flex-direction: column; min-width: 78px; line-height: 1.15; }
+.cascade-play-date strong { font-size: 11px; color: #e8f8ff; }
+.cascade-play-date small { font-size: 9.5px; color: #ffd36b; white-space: nowrap; }
+.cascade-play-slider { flex: 1 1 0; min-width: 80px; accent-color: #38e8ff; cursor: pointer; }
+.cascade-quick-btn { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border: 1px solid rgba(92, 138, 184, .65); background: rgba(11, 29, 49, .82); color: #cde8f8; font-size: 10.5px; cursor: pointer; white-space: nowrap; }
+.cascade-quick-btn:hover { border-color: var(--twin-color-accent); color: #ffffff; }
+.cascade-date-row { display: flex; align-items: center; gap: 3px; padding: 2px 4px; margin-bottom: 5px; border: 1px solid rgba(var(--twin-color-structure-rgb), .9); background: rgba(var(--twin-color-canvas-rgb), .72); font-size: 10px; color: var(--twin-color-muted); }
+.cascade-date-row span, .cascade-date-row i { font-style: normal; flex-shrink: 0; }
+.cascade-date-row input { flex: 1 1 0; min-width: 0; width: 0; border: 0; background: transparent; color: var(--twin-color-text); font-size: 10px; outline: none; color-scheme: dark; }
+.cascade-date-row input::-webkit-calendar-picker-indicator { filter: invert(.8) sepia(.3) saturate(2) hue-rotate(165deg); width: 11px; height: 11px; padding: 0; cursor: pointer; }
+.cascade-run-btn { flex-shrink: 0; padding: 2px 7px; border: 1px solid rgba(var(--twin-color-accent-rgb), .75); background: rgba(var(--twin-color-accent-rgb), .18); color: #e8f8ff; font-size: 10px; font-weight: 600; cursor: pointer; }
+.cascade-run-btn:hover:not(:disabled) { background: rgba(var(--twin-color-accent-rgb), .3); }
+.cascade-error { color: #f87171; font-size: 10px; margin: 0 0 4px; }
+.cascade-scale-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 5px; }
+.cascade-select-field { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 2px 5px; border: 1px solid rgba(var(--twin-color-structure-rgb), .9); background: rgba(var(--twin-color-canvas-rgb), .74); font-size: 10px; color: var(--twin-color-muted); }
+.cascade-select-field select { border: 0; background: transparent; color: var(--twin-color-accent); font-size: 10.5px; font-weight: 600; outline: none; cursor: pointer; }
+.cascade-select-field select option, .cascade-hub-row select option { background: #0b182a; color: #e8f4ff; }
+.cascade-hubs-block { display: flex; flex-direction: column; gap: 3px; }
+.cascade-hub-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 4px; padding: 2px 5px; border: 1px solid rgba(var(--twin-color-structure-rgb), .82); background: rgba(var(--twin-color-canvas-rgb), .58); font-size: 10px; }
+.cascade-hub-name { color: var(--twin-color-text); font-weight: 600; white-space: nowrap; }
+.cascade-hub-row select { width: 100%; border: 0; background: transparent; color: var(--twin-color-accent); font-size: 10px; font-weight: 600; outline: none; cursor: pointer; text-align: right; }
+.cascade-node-list { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; padding-right: 2px; }
+.cascade-node-item { padding: 5px 7px; border: 1px solid rgba(var(--twin-color-structure-rgb), .85); background: rgba(var(--twin-color-canvas-rgb), .62); cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.cascade-node-item:hover, .cascade-node-item--active { border-color: var(--twin-color-accent); background: rgba(var(--twin-color-accent-rgb), .13); }
+.cascade-node-item__top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cascade-node-item__title { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--twin-color-text); }
+.cascade-branch-tag { padding: 0 4px; font-size: 9.5px; border: 1px solid rgba(0, 216, 255, .4); color: #7cecff; }
+.cascade-branch-tag--taohe { border-color: rgba(245, 176, 65, .58); color: #ffd178; }
+.cascade-3d-chip { padding: 0 5px; border: 1px solid rgba(var(--twin-color-accent-rgb), .65); background: rgba(var(--twin-color-accent-rgb), .14); color: #dffaff; font-size: 9.5px; font-weight: 600; cursor: pointer; }
+.cascade-3d-chip:hover { background: rgba(var(--twin-color-accent-rgb), .32); }
+.cascade-node-item__metrics { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 10px; color: var(--twin-color-muted); }
+.cascade-node-item__metrics strong { color: var(--twin-color-text); }
+.cascade-shave-val--pos { color: #38f2d2; font-weight: 600; }
+.cascade-risk-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.cascade-risk-dot--normal { background: #22c55e; }
+.cascade-risk-dot--watch { background: #f59e0b; }
+.cascade-risk-dot--warning { background: #ef4444; }
+.cascade-kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-bottom: 6px; }
+.cascade-kpi-card { padding: 5px 7px; border: 1px solid rgba(var(--twin-color-structure-rgb), .85); background: rgba(var(--twin-color-canvas-rgb), .62); display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cascade-kpi-card span { font-size: 10px; color: var(--twin-color-muted); }
+.cascade-kpi-card strong { font-size: 13.5px; color: var(--twin-color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cascade-kpi-card small { font-size: 9.5px; color: #9bb7d4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cascade-kpi-accent { color: var(--twin-color-accent) !important; }
+.cascade-kpi-good { color: #38f2d2 !important; }
+.cascade-drill-btn { padding: 6px 8px; font-size: 11.5px; justify-content: space-between; }
+.cascade-chart-wrap { flex: 1 1 0; min-height: 92px; position: relative; }
+.cascade-map-ribbon { position: absolute; top: calc(var(--twin-header-height) + 12px); left: 50%; transform: translateX(-50%); z-index: 3; display: flex; flex-direction: column; gap: 5px; padding: 7px 11px; background: rgba(7, 20, 36, .88); border: 1px solid rgba(0, 216, 255, .42); backdrop-filter: blur(6px); max-width: calc(100% - 2 * var(--twin-sidebar-width) - 44px); }
+.cascade-ribbon-row { display: flex; align-items: center; flex-wrap: nowrap; gap: 4px; overflow-x: auto; }
+.cascade-ribbon-label { font-size: 10px; font-weight: 600; color: #7cecff; padding: 2px 5px; border: 1px solid rgba(0, 216, 255, .36); white-space: nowrap; flex-shrink: 0; }
+.cascade-ribbon-label--taohe { color: #ffd178; border-color: rgba(245, 176, 65, .55); }
+.cascade-ribbon-node { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px solid rgba(92, 138, 184, .55); background: rgba(11, 29, 49, .82); color: #e6f4ff; font-size: 10.5px; cursor: pointer; white-space: nowrap; }
+.cascade-ribbon-node small { color: #7cecff; font-size: 9.5px; }
+.cascade-ribbon-node:hover, .cascade-ribbon-node--active { border-color: var(--twin-color-accent); background: rgba(0, 216, 255, .2); }
+.cascade-ribbon-arrow { font-size: 10px; color: #7aa3c4; white-space: nowrap; }
+.cascade-ribbon-badge { margin-left: auto; padding: 1px 6px; font-size: 10px; font-weight: 600; color: #38f2d2; border: 1px solid rgba(56, 242, 210, .45); background: rgba(56, 242, 210, .1); white-space: nowrap; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (min-width: 1441px) {
   .upper-reservoir-layout { --twin-sidebar-width: clamp(324px, 22vw, 380px); }

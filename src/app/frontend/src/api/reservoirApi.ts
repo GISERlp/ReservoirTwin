@@ -567,3 +567,153 @@ export function interpolateHavLocal(
     fillRatioPct,
   }
 }
+
+export type CascadeBranch = 'mainstem' | 'taohe'
+export type CascadeRiskLevel = 'normal' | 'watch' | 'warning'
+
+export interface CascadeNodeMeta {
+  site_id: string
+  name: string
+  branch: CascadeBranch
+  order: number
+  parents: string[]
+  lag_days: number
+  alpha_route: number
+  dead_level_m: number | null
+  normal_level_m: number | null
+  total_storage_mm3: number | null
+  regulation_type: string | null
+  longitude: number
+  latitude: number
+  is_key_regulator: boolean
+}
+
+export interface CascadeEdgeMeta {
+  from_site_id: string
+  to_site_id: string
+  branch: CascadeBranch
+  lag_days: number
+  alpha_route: number
+  reach_label: string
+}
+
+export interface CascadeNodeOverride {
+  site_id: string
+  target_level_offset_m: number
+  max_release_m3s: number | null
+}
+
+export interface CascadePresetMeta {
+  preset_id: string
+  label: string
+  description: string
+  inflow_scale: number
+  taohe_inflow_scale: number
+  overrides: CascadeNodeOverride[]
+}
+
+export interface CascadeTopologyResponse {
+  driver_code: string
+  driver_source: string
+  available_start_date: string | null
+  available_end_date: string | null
+  total_storage_mm3: number
+  mainstem_count: number
+  tributary_count: number
+  excluded_note: string
+  nodes: CascadeNodeMeta[]
+  edges: CascadeEdgeMeta[]
+  presets: CascadePresetMeta[]
+}
+
+export interface CascadeSimulateRequest {
+  driver_code?: 'glofas_v4'
+  start_date?: string | null
+  end_date?: string | null
+  inflow_scale?: number
+  taohe_inflow_scale?: number | null
+  overrides?: CascadeNodeOverride[]
+  preset_id?: string | null
+}
+
+export interface CascadeNodeDailyPoint {
+  obs_date: string
+  natural_inflow_m3s: number
+  upstream_routed_m3s: number
+  lateral_inflow_m3s: number
+  inflow_m3s: number
+  outflow_m3s: number
+  storage_mm3: number
+  area_km2: number
+  level_m: number
+  fill_ratio_pct: number
+}
+
+export interface CascadeNodeResult {
+  site_id: string
+  name: string
+  branch: CascadeBranch
+  order: number
+  regulation_type: string | null
+  dead_level_m: number | null
+  normal_level_m: number | null
+  total_storage_mm3: number | null
+  peak_natural_m3s: number
+  peak_inflow_m3s: number
+  peak_outflow_m3s: number
+  peak_shaving_vs_natural_pct: number
+  peak_shaving_local_pct: number
+  max_level_m: number
+  min_level_m: number
+  end_level_m: number
+  max_fill_ratio_pct: number
+  mass_balance_error_mm3: number
+  cap_active_days: number
+  overtop_guard_days: number
+  risk_level: CascadeRiskLevel
+  applied_override: CascadeNodeOverride | null
+  points: CascadeNodeDailyPoint[]
+}
+
+export interface CascadeSimulateResponse {
+  driver_code: string
+  driver_source: string
+  scenario_label: string
+  start_date: string
+  end_date: string
+  total_days: number
+  inflow_scale: number
+  taohe_inflow_scale: number
+  outlet_site_id: string
+  system_peak_natural_m3s: number
+  system_peak_inflow_m3s: number
+  system_peak_outflow_m3s: number
+  system_peak_shaving_pct: number
+  total_mass_balance_error_mm3: number
+  edges: CascadeEdgeMeta[]
+  nodes: CascadeNodeResult[]
+}
+
+export function fetchCascadeTopology(
+  signal?: AbortSignal,
+): Promise<CascadeTopologyResponse | null> {
+  return fetchJsonOrNull<CascadeTopologyResponse>('/cascade/topology', signal)
+}
+
+export async function simulateCascade(
+  payload: CascadeSimulateRequest,
+  signal?: AbortSignal,
+): Promise<CascadeSimulateResponse | null> {
+  try {
+    const res = await fetch(`${API_BASE}/cascade/simulate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal,
+    })
+    if (!res.ok) return null
+    return (await res.json()) as CascadeSimulateResponse
+  } catch {
+    return null
+  }
+}

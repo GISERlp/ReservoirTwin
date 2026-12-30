@@ -1,0 +1,92 @@
+{
+  "checks": {
+    "confluence_stagger": {
+      "scenarioLabel": "干支遭遇·洮河错峰",
+      "totalDays": 214,
+      "systemShavingPct": 13.56,
+      "totalMbErrMm3": 0,
+      "storyBrief": "黄河干流与洮河洪峰在刘家峡遭遇，九甸峡提前截留错峰 36.1%，保住总闸洪峰压降 396 m³/s。"
+    },
+    "confluence_natural": {
+      "storyBrief": "【无调度对比】关闭联控后洪峰直冲下游，2024-09-23 刘家峡天然来水高达 2922 m³/s，河道全线超警！"
+    },
+    "mainstem_flood": {
+      "lyxShavingPct": 19.9,
+      "storyBrief": "上游暴雨来水激增，龙羊峡主力拦蓄削峰 19.9%，下游拉西瓦至公伯峡河段明显减压降温。"
+    },
+    "dry_supplement": {
+      "storyBrief": "偏枯来水下龙羊峡、刘家峡联合保蓄，全期稳住下游最小下泄 578 m³/s，群库蓄水变化 +4724 Mm³。",
+      "hasShavingWord": false
+    },
+    "drilldown_url": "http://127.0.0.1:5180/reservoir/liujiaxia?mode=simulation"
+  },
+  "layout": {
+    "overview": {
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": []
+    },
+    "cascade_confluence": {
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 192
+        },
+        {
+          "w": 288,
+          "h": 175
+        }
+      ]
+    },
+    "cascade_mainstem": {
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 192
+        },
+        {
+          "w": 288,
+          "h": 175
+        }
+      ]
+    },
+    "cascade_drought": {
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 192
+        },
+        {
+          "w": 288,
+          "h": 175
+        }
+      ]
+    },
+    "drilldown_3d": {
+      "bodyOverflowY": 0,
+      "leftOverflowY": 0,
+      "rightOverflowY": 0,
+      "chartCanvases": [
+        {
+          "w": 288,
+          "h": 110
+        }
+      ]
+    }
+  },
+  "errors": {
+    "pageErrors": [],
+    "consoleErrors": [],
+    "failedRequests": []
+  }
+}

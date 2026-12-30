@@ -454,3 +454,139 @@ async def test_online_regulation_scenario_mass_balance_and_controls(
         json={"inflow_scale": 1.2},
     )
     assert missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_cascade_6plus2_topology_mass_balance_and_downstream_coupling(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    cascade_specs = [
+        ("maerdang", "玛尔挡水电站", "黄河干流", "季调节", 3240.0, 3275.0, 1217.0, 100.7, 34.67, 500.0),
+        ("longyangxia", "龙羊峡水库", "黄河干流", "多年调节", 2530.0, 2600.0, 27400.0, 100.92, 36.12, 620.0),
+        ("laxiwa", "拉西瓦水电站", "黄河干流", "日调节", 2440.0, 2452.0, 1079.0, 101.18, 36.07, 630.0),
+        ("lijiaxia", "李家峡水电站", "黄河干流", "日调节", 2163.0, 2180.0, 1650.0, 101.81, 36.12, 650.0),
+        ("gongboxia", "公伯峡水电站", "黄河干流", "日调节", 1998.0, 2005.0, 620.0, 102.22, 35.87, 700.0),
+        ("jiudianxia", "九甸峡水库", "洮河", "季调节", 2166.0, 2202.0, 943.0, 103.85, 34.97, 120.0),
+        ("haidianxia", "海甸峡水电站", "洮河", "日调节", 1990.0, 2002.0, 23.0, 103.81, 35.1, 140.0),
+        ("liujiaxia", "刘家峡水库", "黄河干流", "不完全年调节", 1694.0, 1735.0, 5700.0, 103.35, 35.93, 960.0),
+    ]
+    for sid, name, river, reg, h_lo, h_hi, v_max, lon, lat, q_base in cascade_specs:
+        v_lo = round(v_max * 0.25, 2)
+        db_session.add(
+            Reservoir(
+                site_id=sid,
+                name=name,
+                river=river,
+                region="青海" if river == "黄河干流" and sid != "liujiaxia" else "甘肃",
+                kind="水库",
+                regulation_type=reg,
+                longitude=lon,
+                latitude=lat,
+                has_real_3d_model=True,
+                dead_level_m=h_lo,
+                normal_level_m=h_hi,
+                dead_storage_mm3=v_lo,
+                total_storage_mm3=v_max,
+            )
+        )
+        db_session.add_all(
+            [
+                ReservoirHavCurve(
+                    site_id=sid, source_tag="test_hav", elevation_m=h_lo, area_km2=10.0, storage_mm3=v_lo
+                ),
+                ReservoirHavCurve(
+                    site_id=sid, source_tag="test_hav", elevation_m=h_hi, area_km2=60.0, storage_mm3=v_max
+                ),
+            ]
+        )
+        run_id = f"{sid}_sop_glofas_2021_2026"
+        db_session.add(
+            SimulationRun(
+                run_id=run_id,
+                site_id=sid,
+                model_code="SOP-G4",
+                display_name="GloFAS v4 规则基线",
+                start_date=date(2024, 7, 1),
+                end_date=date(2024, 7, 10),
+                total_days=10,
+                obs_level_days=0,
+                is_default=True,
+                storage_bounds_json={
+                    "H_lower_m": h_lo,
+                    "H_upper_m": h_hi,
+                    "S_lower_mm3": v_lo,
+                    "S_upper_mm3": v_max,
+                },
+            )
+        )
+        peak_shift = 0 if sid == "maerdang" else 2 if sid != "liujiaxia" else 3
+        for day_idx in range(10):
+            # 模拟自上而下传播并在刘家峡干支流汇交的洪峰过程
+            mult = 2.6 if (2 + peak_shift) <= day_idx <= (4 + peak_shift) else 1.0
+            q_in = q_base * mult
+            db_session.add(
+                SimulationDailySeries(
+                    run_id=run_id,
+                    obs_date=date(2024, 7, 1 + day_idx),
+                    stage_name="public_reanalysis_sop",
+                    inflow_pre_m3s=q_in,
+                    inflow_eff_m3s=q_in,
+                    outflow_total_m3s=q_in,
+                    storage_mm3=round(v_lo + 0.6 * (v_max - v_lo), 2),
+                    area_km2=30.0,
+                    level_sim_m=round(h_lo + 0.6 * (h_hi - h_lo), 2),
+                    extra_json={
+                        "Qmin_m3s": 0.0,
+                        "rpass": 0.55 if reg in ("多年调节", "不完全年调节") else 0.9,
+                        "Starget_Mm3": round(v_lo + 0.72 * (v_max - v_lo), 2),
+                        "Cgate_m3s": round(q_base * 0.4, 2),
+                        "Hspill_m": h_hi - 1.5,
+                        "Cspill_m3s": round(q_base * 0.8, 2),
+                        "tau_m": 1.2,
+                        "eta": 0.25,
+                    },
+                )
+            )
+    await db_session.commit()
+
+    topo_resp = await client.get("/api/v1/cascade/topology")
+    assert topo_resp.status_code == 200
+    topo = topo_resp.json()
+    assert topo["mainstem_count"] == 6
+    assert topo["tributary_count"] == 2
+    assert len(topo["nodes"]) == 8
+    assert len(topo["edges"]) == 7
+    assert len(topo["presets"]) == 4
+
+    # 1) 偏丰大洪水梯级基线
+    base_resp = await client.post(
+        "/api/v1/cascade/simulate",
+        json={"start_date": "2024-07-01", "end_date": "2024-07-10", "inflow_scale": 1.6},
+    )
+    assert base_resp.status_code == 200
+    base = base_resp.json()
+    assert base["total_days"] == 10
+    assert base["total_mass_balance_error_mm3"] < 0.05
+    base_by_id = {n["site_id"]: n for n in base["nodes"]}
+
+    # 2) 对龙头水库龙羊峡实施控泄限流：验证下游拉西瓦、公伯峡、刘家峡入库洪峰同步连锁下降
+    ctrl_resp = await client.post(
+        "/api/v1/cascade/simulate",
+        json={
+            "start_date": "2024-07-01",
+            "end_date": "2024-07-10",
+            "inflow_scale": 1.6,
+            "overrides": [
+                {"site_id": "longyangxia", "target_level_offset_m": 0.0, "max_release_m3s": 550.0},
+            ],
+        },
+    )
+    assert ctrl_resp.status_code == 200
+    ctrl = ctrl_resp.json()
+    assert ctrl["total_mass_balance_error_mm3"] < 0.05
+    ctrl_by_id = {n["site_id"]: n for n in ctrl["nodes"]}
+
+    assert ctrl_by_id["longyangxia"]["peak_outflow_m3s"] <= 550.5
+    assert ctrl_by_id["laxiwa"]["peak_inflow_m3s"] < base_by_id["laxiwa"]["peak_inflow_m3s"] - 150.0
+    assert ctrl_by_id["gongboxia"]["peak_inflow_m3s"] < base_by_id["gongboxia"]["peak_inflow_m3s"] - 80.0
+    assert ctrl_by_id["liujiaxia"]["peak_inflow_m3s"] < base_by_id["liujiaxia"]["peak_inflow_m3s"] - 40.0

@@ -240,7 +240,7 @@ onBeforeUnmount(() => { terrainRequest?.abort(); instance?.dispose(); instance =
       </svg>
       <div ref="popover" class="virtual-dam__popover" :style="{ left: `${position.left}px`, top: `${position.top}px`,
           maxWidth: `${position.maxWidth}px`, maxHeight: `${position.maxHeight}px` }">
-        <TwinFloatingInfoCard :title="part.name" :subtitle="part.category" status-label="示意" :rows="infoRows" width="100%"
+        <TwinFloatingInfoCard :title="part.name" :subtitle="part.category" status-label="枢纽设施" :rows="infoRows" width="100%"
           data-testid="virtual-part-popover" :data-part-id="part.id" @close="emit('part-select', null)">
           <p class="virtual-dam__part-description">{{ part.description }}</p>
         </TwinFloatingInfoCard>

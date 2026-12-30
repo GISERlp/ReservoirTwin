@@ -74,7 +74,7 @@ watch(() => [props.longitude, props.latitude, attempt.value] as const, async ([l
       :aria-label="current ? '更新天气' : '重试'" @click="refresh"><template #icon><RefreshCw :size="14" aria-hidden="true" /></template></TwinButton>
   </div>
   <div v-else class="weather-card" :data-weather-state="phase">
-    <p class="weather-location">{{ locationName }}附近 · 模型天气</p>
+    <p class="weather-location">{{ locationName }}附近 · 实况气象</p>
     <dl v-if="current">
       <div><dt>气温</dt><dd>{{ current.temperature_2m }} °C</dd></div>
       <div><dt>降水</dt><dd>{{ current.precipitation }} mm</dd></div>
