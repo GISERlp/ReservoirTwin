@@ -297,11 +297,29 @@ const fieldVariable = ref<ReservoirFieldVariable>('temperature')
 const fieldMonth = ref<number>(7)
 const fieldLiftM = ref<number>(1800)
 const fieldLiftMaxM = ref<number>(3200)
-const fieldZExag = ref<number>(7)
-const fieldZExagMax = ref<number>(12)
+const fieldZExag = ref<number>(9)
+const fieldZExagMax = ref<number>(18)
 const fieldDepthSliceM = ref<number>(0)
+const fieldShowParticles = ref<boolean>(true)
+const fieldLongitudinalCut = ref<boolean>(false)
+const fieldSavedLiftM = ref<number>(1800)
 const fieldActiveProbeId = ref<string | null>('probe-mid')
 const fieldProbeReading = ref<FieldProbeReading | null>(null)
+const fieldMaxSliceDepthM = computed(() => {
+  const asset = fieldAsset.value
+  if (!asset) return 100
+  const maxD = Math.max(10, Math.round((shellStore.simulation.virtualLevelM ?? defaultSimLevelM.value) - asset.minBedLevelM) - 4)
+  return Math.min(160, Math.max(10, Math.floor(maxD / 5) * 5))
+})
+
+function toggleFieldLiftToBasin() {
+  if (fieldLiftM.value > 0) {
+    fieldSavedLiftM.value = fieldLiftM.value
+    fieldLiftM.value = 0
+  } else {
+    fieldLiftM.value = Math.max(400, fieldSavedLiftM.value || fieldAsset.value?.defaults?.liftM || 1800)
+  }
+}
 
 const fieldModeOptions = [
   { value: 'off', label: '关闭' },
@@ -324,6 +342,8 @@ const activeFieldConfig = computed<ReservoirFieldConfig>(() => ({
   depthSliceM: fieldDepthSliceM.value,
   waterLevelM: shellStore.simulation.virtualLevelM ?? defaultSimLevelM.value,
   activeProbeId: fieldActiveProbeId.value,
+  showFlowParticles: fieldShowParticles.value,
+  longitudinalCut: fieldLongitudinalCut.value,
 }))
 
 const isFieldActive = computed(() => activeFieldConfig.value.mode !== 'off')
@@ -394,18 +414,41 @@ const fieldProfileChartOption = computed(() => {
         type: 'line',
         smooth: true,
         showSymbol: false,
-        lineStyle: { color: lineColor, width: 2.2 },
+        lineStyle: {
+          width: 2.5,
+          color: isTemp
+            ? {
+                type: 'linear',
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  { offset: 0, color: '#ff521b' },
+                  { offset: 0.35, color: '#facc15' },
+                  { offset: 0.65, color: '#22d3ee' },
+                  { offset: 1, color: '#2563eb' },
+                ],
+              }
+            : lineColor,
+        },
         areaStyle: {
           color: {
             type: 'linear',
             x: 0,
             y: 0,
-            x2: 1,
-            y2: 0,
-            colorStops: [
-              { offset: 0, color: isTemp ? 'rgba(0, 140, 255, 0.08)' : 'rgba(0, 229, 255, 0.05)' },
-              { offset: 1, color: isTemp ? 'rgba(255, 110, 30, 0.30)' : 'rgba(0, 229, 255, 0.28)' },
-            ],
+            x2: 0,
+            y2: 1,
+            colorStops: isTemp
+              ? [
+                  { offset: 0, color: 'rgba(255, 110, 30, 0.34)' },
+                  { offset: 0.5, color: 'rgba(34, 211, 238, 0.16)' },
+                  { offset: 1, color: 'rgba(37, 99, 235, 0.10)' },
+                ]
+              : [
+                  { offset: 0, color: 'rgba(0, 229, 255, 0.30)' },
+                  { offset: 1, color: 'rgba(0, 110, 210, 0.06)' },
+                ],
           },
         },
         markLine:
@@ -1784,6 +1827,8 @@ watch(
     fieldLiftM.value = DEFAULT_FIELD_CONFIG.liftM
     fieldZExag.value = DEFAULT_FIELD_CONFIG.zExaggeration
     fieldDepthSliceM.value = DEFAULT_FIELD_CONFIG.depthSliceM
+    fieldShowParticles.value = true
+    fieldLongitudinalCut.value = false
     fieldActiveProbeId.value = DEFAULT_FIELD_CONFIG.activeProbeId
     fieldProbeReading.value = null
 
@@ -2017,9 +2062,10 @@ function setCamera(view: DamCamera) {
 function handleFieldReady(asset: ReservoirFieldGridAsset) {
   fieldAsset.value = asset
   fieldLiftM.value = asset.defaults?.liftM ?? 1800
+  fieldSavedLiftM.value = fieldLiftM.value
   fieldLiftMaxM.value = asset.defaults?.liftMaxM ?? 3200
-  fieldZExag.value = asset.defaults?.zExaggeration ?? 7
-  fieldZExagMax.value = asset.defaults?.zExagMax ?? 12
+  fieldZExag.value = Math.max(asset.defaults?.zExaggeration ?? 9, 8)
+  fieldZExagMax.value = Math.max(asset.defaults?.zExagMax ?? 18, 18)
   if (asset.probes.length) {
     fieldActiveProbeId.value = asset.probes[Math.min(1, asset.probes.length - 1)].id
   }
@@ -2416,7 +2462,7 @@ function onCameraSelect(key: string | number) {
         >
           <div class="field-legend-bar__head">
             <span>{{ fieldVariable === 'temperature' ? '水体温度 (°C)' : '断面流速 (m/s)' }}</span>
-            <span class="field-legend-bar__hint">点击三维水体实时取样</span>
+            <span class="field-legend-bar__flow-key">───► 流向</span>
           </div>
           <div
             class="field-legend-bar__ramp"
@@ -2427,7 +2473,7 @@ function onCameraSelect(key: string | number) {
               <span>4°C</span><span>9°C</span><span>13°C</span><span>17°C</span><span>22°C</span>
             </template>
             <template v-else>
-              <span>0.00</span><span>0.13</span><span>0.26</span><span>0.39</span><span>0.52 m/s</span>
+              <span>0.00</span><span>0.09</span><span>0.18</span><span>0.27</span><span>0.36 m/s</span>
             </template>
           </div>
         </div>
@@ -2811,6 +2857,42 @@ function onCameraSelect(key: string | number) {
                   @update:model-value="(v) => { fieldVariable = v as ReservoirFieldVariable }"
                 />
               </div>
+              <div class="field-toggles-row">
+                <TwinButton
+                  size="sm"
+                  variant="wireframe"
+                  block
+                  :selected="fieldShowParticles"
+                  :aria-pressed="fieldShowParticles"
+                  data-testid="single-field-particles-toggle"
+                  @click="fieldShowParticles = !fieldShowParticles"
+                >
+                  流场粒子 {{ fieldShowParticles ? '开' : '关' }}
+                </TwinButton>
+                <TwinButton
+                  v-if="fieldMode === 'volume'"
+                  size="sm"
+                  variant="wireframe"
+                  block
+                  :selected="fieldLongitudinalCut"
+                  :aria-pressed="fieldLongitudinalCut"
+                  data-testid="single-field-cut-toggle"
+                  @click="fieldLongitudinalCut = !fieldLongitudinalCut"
+                >
+                  纵向剖切 {{ fieldLongitudinalCut ? '开' : '关' }}
+                </TwinButton>
+                <TwinButton
+                  v-if="fieldMode === 'volume'"
+                  size="sm"
+                  variant="wireframe"
+                  block
+                  :selected="fieldLiftM === 0"
+                  data-testid="single-field-drop-basin"
+                  @click="toggleFieldLiftToBasin"
+                >
+                  {{ fieldLiftM === 0 ? '悬浮展开' : '落回库盆' }}
+                </TwinButton>
+              </div>
               <div class="field-sliders-stack">
                 <TwinSlider
                   :model-value="fieldMonth"
@@ -2836,7 +2918,7 @@ function onCameraSelect(key: string | number) {
                 <TwinSlider
                   v-if="fieldMode === 'volume' || fieldMode === 'section'"
                   :model-value="fieldZExag"
-                  label="垂向夸大"
+                  label="地形夸大"
                   unit="×"
                   :min="1"
                   :max="fieldZExagMax"
@@ -2845,12 +2927,12 @@ function onCameraSelect(key: string | number) {
                   @update:model-value="(v) => { fieldZExag = v }"
                 />
                 <TwinSlider
-                  v-if="fieldMode === 'plan'"
+                  v-if="fieldMode === 'volume' || fieldMode === 'plan'"
                   :model-value="fieldDepthSliceM"
                   label="切片水深"
                   unit="m"
                   :min="0"
-                  :max="120"
+                  :max="fieldMaxSliceDepthM"
                   :step="5"
                   data-testid="single-field-depth"
                   @update:model-value="(v) => { fieldDepthSliceM = v }"
@@ -3223,29 +3305,22 @@ function onCameraSelect(key: string | number) {
             >
               <div class="field-probe-kpis twin-tabular">
                 <div class="field-probe-kpi">
-                  <span>表层</span>
-                  <strong>
-                    {{
-                      fieldVariable === 'temperature'
-                        ? `${fieldProbeReading.surfaceTempC.toFixed(1)} °C`
-                        : `${fieldProbeReading.surfaceVelocityMps.toFixed(3)} m/s`
-                    }}
-                  </strong>
+                  <span>水温</span>
+                  <strong>{{ fieldProbeReading.surfaceTempC.toFixed(1) }} °C</strong>
                 </div>
                 <div class="field-probe-kpi">
-                  <span>库底</span>
-                  <strong>
-                    {{
-                      fieldVariable === 'temperature'
-                        ? `${fieldProbeReading.bottomTempC.toFixed(1)} °C`
-                        : `${fieldProbeReading.bottomVelocityMps.toFixed(3)} m/s`
-                    }}
-                  </strong>
+                  <span>流速</span>
+                  <strong>{{ fieldProbeReading.surfaceVelocityMps.toFixed(3) }} m/s</strong>
                 </div>
                 <div class="field-probe-kpi">
                   <span>水深</span>
-                  <strong>{{ fieldProbeReading.totalDepthM.toFixed(0) }} m</strong>
+                  <strong>{{ fieldProbeReading.totalDepthM.toFixed(1) }} m</strong>
                 </div>
+              </div>
+              <div class="field-vec-strip twin-tabular" data-testid="single-field-uvw">
+                <span>U <strong>{{ fieldProbeReading.uMps.toFixed(3) }}</strong></span>
+                <span>V <strong>{{ fieldProbeReading.vMps.toFixed(3) }}</strong></span>
+                <span>W <strong>{{ fieldProbeReading.wMps.toFixed(3) }}</strong></span>
               </div>
               <div class="chart-fill">
                 <TwinChart
@@ -3795,6 +3870,7 @@ function onCameraSelect(key: string | number) {
   top: 14px;
   left: 50%;
   transform: translateX(-50%);
+  z-index: 3;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -4402,6 +4478,7 @@ function onCameraSelect(key: string | number) {
   position: absolute;
   left: calc(var(--twin-gap) + var(--twin-sidebar-width) + 20px);
   bottom: 18px;
+  z-index: 3;
   width: 248px;
   padding: 8px 10px;
   background: rgba(6, 19, 34, 0.88);
@@ -4419,22 +4496,73 @@ function onCameraSelect(key: string | number) {
   margin-bottom: 5px;
 }
 
-.field-legend-bar__hint {
+.field-legend-bar__flow-key {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #bcefff;
+  letter-spacing: 0.04em;
+}
+
+.field-toggles-row {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 2px;
+}
+
+.field-toggles-row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.field-vec-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 6px;
+  padding: 3px 6px;
+  background: rgba(var(--twin-color-canvas-rgb), 0.62);
+  border: 1px solid rgba(var(--twin-color-structure-rgb), 0.72);
   font-size: 10px;
   color: var(--twin-color-muted);
+  text-align: center;
+}
+
+.field-vec-strip strong {
+  color: var(--twin-color-accent);
+  font-weight: 600;
 }
 
 .field-legend-bar__ramp {
-  height: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  height: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .field-legend-bar__ramp--temp {
-  background: linear-gradient(90deg, #17298f 0%, #0a5cdc 22%, #05b8e6 42%, #75e65c 62%, #fca624 82%, #eb1f14 100%);
+  background: linear-gradient(
+    90deg,
+    #142694 0% 11%,
+    #1258e0 11% 22%,
+    #0ab0e6 22% 33%,
+    #14d4c6 33% 44%,
+    #76e45c 44% 55%,
+    #d4e83a 55% 66%,
+    #fccc22 66% 77%,
+    #fc6c16 77% 88%,
+    #e82218 88% 100%
+  );
 }
 
 .field-legend-bar__ramp--vel {
-  background: linear-gradient(90deg, #0d2457 0%, #0575ad 28%, #0fd1b8 55%, #f5d138 80%, #fa471f 100%);
+  background: linear-gradient(
+    90deg,
+    #0e2676 0% 14%,
+    #0a64b8 14% 28%,
+    #0ea8d4 28% 42%,
+    #12d6ba 42% 56%,
+    #88e468 56% 70%,
+    #fad230 70% 85%,
+    #f8421e 85% 100%
+  );
 }
 
 .field-legend-bar__ticks {

@@ -280,6 +280,25 @@ function getNodeDayPoint(node: CascadeNodeResult) {
   return pts[Math.min(cascadeSafeDayIndex.value, pts.length - 1)] ?? null
 }
 
+function getNodeDisplayRisk(node: CascadeNodeResult): 'normal' | 'watch' | 'warning' {
+  if (!cascadeCompareNatural.value) return node.risk_level
+  if (activeScenarioKind.value === 'drought') return 'normal'
+  const pt = getNodeDayPoint(node)
+  const q = pt?.natural_inflow_m3s ?? node.peak_natural_m3s
+  const refFlood = node.branch === 'taohe' ? 320 : 2150
+  if (q / refFlood >= 0.88) return 'warning'
+  if (q / refFlood >= 0.66) return 'watch'
+  return 'normal'
+}
+
+const isNaturalDayAlert = computed(() => {
+  if (!cascadeCompareNatural.value || activeScenarioKind.value === 'drought') return false
+  const outNode = cascadeOutletNode.value
+  const outPt = outNode ? getNodeDayPoint(outNode) : null
+  const q = outPt?.natural_inflow_m3s ?? 0
+  return q >= 1800
+})
+
 // 枯水情景专用统计（下游最小下泄保障 + 群库期末净蓄水变化）
 const cascadeDroughtStats = computed(() => {
   const outlet = cascadeOutletNode.value
@@ -316,7 +335,14 @@ const cascadeStoryBrief = computed(() => {
     if (activeScenarioKind.value === 'drought') {
       return `【无调度对比】偏枯来水下未蓄水调节，刘家峡最低下泄将跌至 ${Math.round(cascadeDroughtStats.value.minNatural)} m³/s。`
     }
-    return `【无调度对比】关闭联控后洪峰直冲下游，${cascadeCurrentDate.value} 刘家峡天然来水高达 ${Math.round(outPt?.natural_inflow_m3s ?? res.system_peak_natural_m3s)} m³/s，河道全线超警！`
+    const dayNat = Math.round(outPt?.natural_inflow_m3s ?? res.system_peak_natural_m3s)
+    if (dayNat >= 1800) {
+      return `【无调度对比】关闭联控后洪峰直冲下游，${cascadeCurrentDate.value} 刘家峡天然来水高达 ${dayNat} m³/s，下游河道超警！`
+    }
+    if (dayNat >= 1350) {
+      return `【无调度对比】${cascadeCurrentDate.value} 刘家峡天然来水 ${dayNat} m³/s（偏高水势），未拦洪情况下下游行洪承压增大。`
+    }
+    return `【无调度对比】${cascadeCurrentDate.value} 为平水时段（刘家峡天然来水 ${dayNat} m³/s），点击下方“洪峰日”可直观看拦洪前后的剧烈差异。`
   }
   if (activeScenarioKind.value === 'drought') {
     const sign = cascadeDroughtStats.value.deltaStorageMm3 >= 0 ? '+' : ''
@@ -1263,7 +1289,7 @@ onBeforeUnmount(() => {
               >
                 <div class="cascade-node-item__top">
                   <span class="cascade-node-item__title">
-                    <i class="cascade-risk-dot" :class="`cascade-risk-dot--${cascadeCompareNatural && activeScenarioKind !== 'drought' ? 'warning' : node.risk_level}`" />
+                    <i class="cascade-risk-dot" :class="`cascade-risk-dot--${getNodeDisplayRisk(node)}`" />
                     <strong>{{ shortReservoirLabel(node.name) }}</strong>
                     <small class="cascade-branch-tag" :class="`cascade-branch-tag--${node.branch}`">
                       {{ node.branch === 'mainstem' ? '干流' : '洮河' }}
@@ -1500,7 +1526,7 @@ onBeforeUnmount(() => {
                     :class="{ 'cascade-ribbon-node--active': cascadeFocusSiteId === n.site_id }"
                     @click="selectCascadeNode(n.site_id)"
                   >
-                    <i class="cascade-risk-dot" :class="`cascade-risk-dot--${cascadeCompareNatural && activeScenarioKind !== 'drought' ? 'warning' : n.risk_level}`" />
+                    <i class="cascade-risk-dot" :class="`cascade-risk-dot--${getNodeDisplayRisk(n)}`" />
                     <strong>{{ shortReservoirLabel(n.name) }}</strong>
                     <small>{{ Math.round(cascadeCompareNatural ? (getNodeDayPoint(n)?.natural_inflow_m3s ?? n.peak_natural_m3s) : (getNodeDayPoint(n)?.outflow_m3s ?? n.peak_outflow_m3s)) }}</small>
                   </button>
@@ -1517,7 +1543,7 @@ onBeforeUnmount(() => {
                     :class="{ 'cascade-ribbon-node--active': cascadeFocusSiteId === n.site_id }"
                     @click="selectCascadeNode(n.site_id)"
                   >
-                    <i class="cascade-risk-dot" :class="`cascade-risk-dot--${cascadeCompareNatural && activeScenarioKind !== 'drought' ? 'warning' : n.risk_level}`" />
+                    <i class="cascade-risk-dot" :class="`cascade-risk-dot--${getNodeDisplayRisk(n)}`" />
                     <strong>{{ shortReservoirLabel(n.name) }}</strong>
                     <small>{{ Math.round(cascadeCompareNatural ? (getNodeDayPoint(n)?.natural_inflow_m3s ?? n.peak_natural_m3s) : (getNodeDayPoint(n)?.outflow_m3s ?? n.peak_outflow_m3s)) }}</small>
                   </button>
@@ -1614,7 +1640,7 @@ onBeforeUnmount(() => {
             <p
               class="cascade-story-banner"
               :class="{
-                'cascade-story-banner--warn': cascadeCompareNatural && activeScenarioKind !== 'drought',
+                'cascade-story-banner--warn': isNaturalDayAlert,
                 'cascade-story-banner--drought': activeScenarioKind === 'drought' && !cascadeCompareNatural,
               }"
               data-testid="cascade-story-brief"

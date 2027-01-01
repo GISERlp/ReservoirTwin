@@ -1459,14 +1459,22 @@ function attachFieldDarkTerrainShader(
 ) {
   const prevCompile = material.onBeforeCompile
   const prevKey = material.customProgramCacheKey?.bind(material)
-  material.customProgramCacheKey = () => `${prevKey ? prevKey() : 'std'}_fielddark_${cacheTag}`
+  material.customProgramCacheKey = () => `${prevKey ? prevKey() : 'std'}_fielddark_v2_${cacheTag}`
   material.onBeforeCompile = (shader, renderer) => {
     prevCompile?.(shader, renderer)
     shader.uniforms.uFieldDarkMode = fieldDarkModeUniform
+    if (!shader.vertexShader.includes('varying float vFdWorldY;')) {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vFdWorldY;')
+        .replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\nvFdWorldY = (modelMatrix * vec4(transformed, 1.0)).y;',
+        )
+    }
     if (!shader.fragmentShader.includes('uniform float uFieldDarkMode;')) {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <common>',
-        '#include <common>\nuniform float uFieldDarkMode;',
+        '#include <common>\nuniform float uFieldDarkMode;\nvarying float vFdWorldY;',
       )
     }
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -1474,7 +1482,13 @@ function attachFieldDarkTerrainShader(
       `#include <color_fragment>
       if (uFieldDarkMode > 0.5) {
         float _fdLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-        diffuseColor.rgb = mix(vec3(0.085, 0.185, 0.315), vec3(0.22, 0.39, 0.58), clamp(_fdLum * 1.12, 0.0, 1.0));
+        vec3 _fdBase = mix(vec3(0.024, 0.046, 0.078), vec3(0.072, 0.116, 0.168), clamp(_fdLum * 1.12, 0.0, 1.0));
+        float _cMinor = abs(fract(vFdWorldY / 50.0 + 0.5) - 0.5) / max(0.001, fwidth(vFdWorldY / 50.0));
+        float _cMajor = abs(fract(vFdWorldY / 200.0 + 0.5) - 0.5) / max(0.001, fwidth(vFdWorldY / 200.0));
+        float _lineMinor = 1.0 - smoothstep(0.45, 1.25, _cMinor);
+        float _lineMajor = 1.0 - smoothstep(0.55, 1.45, _cMajor);
+        _fdBase = mix(_fdBase, vec3(0.16, 0.30, 0.42), _lineMinor * 0.13 + _lineMajor * 0.24);
+        diffuseColor.rgb = _fdBase;
       }`,
     )
   }
@@ -5566,20 +5580,20 @@ export function mountRealDemScene(
     }
     if (active) {
       weather.setWeather('sunny')
-      if (scene.background instanceof THREE.Color) scene.background.set('#071728')
+      if (scene.background instanceof THREE.Color) scene.background.set('#050c16')
       if (scene.fog instanceof THREE.FogExp2) {
-        scene.fog.color.set('#071728')
+        scene.fog.color.set('#050c16')
         baseFogDensity = 0.000008
       }
-      skyDome.uniforms.uZenith.value.set('#05101d')
-      skyDome.uniforms.uHorizon.value.set('#0f2640')
+      skyDome.uniforms.uZenith.value.set('#040a13')
+      skyDome.uniforms.uHorizon.value.set('#081524')
       skyDome.uniforms.uCloudCover.value = 0.0
       skyDome.uniforms.uSunStrength.value = 0.0
-      skyLight.color.set('#7ab6ed')
-      skyLight.groundColor.set('#142c47')
-      skyLight.intensity = 1.55
-      sun.color.set('#badbff')
-      sun.intensity = 1.65
+      skyLight.color.set('#6284a4')
+      skyLight.groundColor.set('#0a1522')
+      skyLight.intensity = 0.92
+      sun.color.set('#9ec0dc')
+      sun.intensity = 0.95
     } else {
       sun.color.copy(origSunColor)
       applyWeather(currentWeather)
@@ -6481,6 +6495,10 @@ export function mountRealDemScene(
             const reading = fieldController.updateConfig(fieldConfig)
             onFieldProbe?.(reading)
             applyFieldBackdropState(true)
+            const camPreset = fieldAsset.presets[fieldConfig.mode]
+            if (camPreset) {
+              placeCamera(toVec3(camPreset.position), toVec3(camPreset.focus))
+            }
           }
         })
         .catch(() => {

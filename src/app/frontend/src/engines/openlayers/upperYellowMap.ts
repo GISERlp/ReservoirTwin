@@ -790,14 +790,18 @@ export async function mountUpperYellowMap(
         const cy = px[1] * pixelRatio
         const r = (id === cascadeOverlay?.focusSiteId ? 15.5 : 12) * pixelRatio
         const frac = Math.max(0.05, Math.min(1, node.fillRatioPct / 100))
-        const arcColor =
-          cascadeOverlay?.compareNatural && cascadeOverlay?.scenarioKind !== 'drought'
-            ? '#ff5c4d'
-            : node.fillRatioPct >= 95
-              ? '#ff6b57'
-              : node.fillRatioPct >= 82
-                ? '#f5b041'
-                : '#38f2d2'
+        const refFlood = node.branch === 'taohe' ? 320 : 2150
+        const natHigh =
+          Boolean(cascadeOverlay?.compareNatural) &&
+          cascadeOverlay?.scenarioKind !== 'drought' &&
+          node.naturalM3s / refFlood >= 0.78
+        const arcColor = natHigh
+          ? '#ff5c4d'
+          : node.fillRatioPct >= 95
+            ? '#ff6b57'
+            : node.fillRatioPct >= 82
+              ? '#f5b041'
+              : '#38f2d2'
         ctx.beginPath()
         ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac)
         ctx.strokeStyle = arcColor
@@ -818,12 +822,18 @@ export async function mountUpperYellowMap(
     const t = pulsePhase % 1
     const radius = 11 + t * 18
     const opacity = (1 - t) * 0.72
-    const rgb =
-      inCascade && cascadeOverlay?.compareNatural && cascadeOverlay?.scenarioKind !== 'drought'
-        ? '255, 77, 61'
-        : focusId === 'jiudianxia' || focusId === 'haidianxia'
-          ? '245, 176, 65'
-          : '255, 211, 107'
+    const focusNode = inCascade ? cascadeNodeMap.get(focusId) : undefined
+    const focusRef = focusNode?.branch === 'taohe' ? 320 : 2150
+    const focusNatAlert =
+      inCascade &&
+      Boolean(cascadeOverlay?.compareNatural) &&
+      cascadeOverlay?.scenarioKind !== 'drought' &&
+      (focusNode ? focusNode.naturalM3s / focusRef >= 0.78 : false)
+    const rgb = focusNatAlert
+      ? '255, 77, 61'
+      : focusId === 'jiudianxia' || focusId === 'haidianxia'
+        ? '245, 176, 65'
+        : '255, 211, 107'
     vc.setStyle(
       new Style({
         image: new Circle({
