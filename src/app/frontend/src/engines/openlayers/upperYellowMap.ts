@@ -552,8 +552,8 @@ export async function mountUpperYellowMap(
         driverKind: r.driverKind,
       }),
   )
-  // Pre-allocated style triplets per reach (updated in-place when overlay or phase changes -> zero GC churn!)
-  const reachVisualCache = new globalThis.Map<string, { spec: ReachVisualSpec; styles: [Style, Style, Style] }>()
+  // Pre-allocated style pairs per reach (exact original cascade glowing halo + crisp core; Option C sleek tapered dashes drawn in postrender)
+  const reachVisualCache = new globalThis.Map<string, { spec: ReachVisualSpec; styles: [Style, Style] }>()
 
   function rebuildReachStyles() {
     const scenarioKind = cascadeOverlay?.scenarioKind ?? 'normal'
@@ -570,19 +570,11 @@ export async function mountUpperYellowMap(
             ? node.inflowM3s
             : node.outflowM3s
       const spec = resolveReachVisual(flow, r.branch, scenarioKind)
-      const dashStroke = new Stroke({
-        color: spec.dashColor,
-        width: spec.dashWidth,
-        lineDash: spec.dashPattern,
-        lineDashOffset: -dashPhase * spec.speedMult,
-        lineCap: 'round',
-      })
       reachVisualCache.set(r.id, {
         spec,
         styles: [
-          new Style({ stroke: new Stroke({ color: spec.haloColor, width: spec.haloWidth, lineCap: 'round' }) }),
-          new Style({ stroke: new Stroke({ color: spec.coreColor, width: spec.coreWidth, lineCap: 'round' }) }),
-          new Style({ stroke: dashStroke }),
+          new Style({ stroke: new Stroke({ color: spec.haloColor, width: spec.haloWidth, lineCap: 'round', lineJoin: 'round' }) }),
+          new Style({ stroke: new Stroke({ color: spec.coreColor, width: spec.coreWidth, lineCap: 'round', lineJoin: 'round' }) }),
         ],
       })
     }
@@ -595,11 +587,92 @@ export async function mountUpperYellowMap(
     zIndex: 5,
     style: (f) => {
       const entry = reachVisualCache.get(String(f.get('reachId') ?? ''))
-      if (!entry) return undefined
-      const dashStroke = entry.styles[2].getStroke()
-      dashStroke?.setLineDashOffset(-(dashPhase * entry.spec.speedMult) % 28)
-      return entry.styles
+      return entry?.styles
     },
+  })
+
+  // Option C — Sleek Hydro-Stream Tapered Dashes (极简流线短针):
+  // Clean evenly-spaced tapered needle dashes gliding smoothly downstream along every curved HydroRIVERS reach
+  cascadeLayer.on('postrender', (event) => {
+    const ctx = event.context as CanvasRenderingContext2D | null
+    if (!ctx || !cascadeOverlay?.active) return
+    const pixelRatio = event.frameState?.pixelRatio ?? 1
+    const stepPx = 36 * pixelRatio
+    const dashLenPx = 15.5 * pixelRatio
+    const subSteps = 5
+
+    ctx.save()
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.globalCompositeOperation = 'lighter'
+
+    for (const r of reaches) {
+      const entry = reachVisualCache.get(r.id)
+      const coords = r.line.getCoordinates()
+      if (!entry || coords.length < 2) continue
+
+      const pts: [number, number][] = []
+      const cum: number[] = []
+      let totalLen = 0
+      for (let i = 0; i < coords.length; i++) {
+        const px = map.getPixelFromCoordinate(coords[i])
+        if (!px) continue
+        const sx = px[0] * pixelRatio
+        const sy = px[1] * pixelRatio
+        if (pts.length > 0) {
+          totalLen += Math.hypot(sx - pts[pts.length - 1][0], sy - pts[pts.length - 1][1])
+        }
+        pts.push([sx, sy])
+        cum.push(totalLen)
+      }
+      if (pts.length < 2 || totalLen < 16 * pixelRatio) continue
+
+      const sampleAt = (dist: number): [number, number] => {
+        const d = Math.max(0, Math.min(totalLen, dist))
+        let lo = 0
+        let hi = cum.length - 1
+        while (lo + 1 < hi) {
+          const mid = (lo + hi) >> 1
+          if (cum[mid] <= d) lo = mid
+          else hi = mid
+        }
+        const span = Math.max(1e-4, cum[hi] - cum[lo])
+        const f = (d - cum[lo]) / span
+        return [
+          pts[lo][0] + (pts[hi][0] - pts[lo][0]) * f,
+          pts[lo][1] + (pts[hi][1] - pts[lo][1]) * f,
+        ]
+      }
+
+      // Harmonized bright highlight tint matching the reach's hydrological color (restrained, zero harsh white blobs)
+      const coreHex = entry.spec.coreColor
+      let hiRgb = '220, 252, 255'
+      if (coreHex === '#ff5544') hiRgb = '255, 224, 210'
+      else if (coreHex === '#f5b041') hiRgb = '255, 244, 212'
+      else if (coreHex === '#67b4df') hiRgb = '216, 242, 255'
+
+      const slide = ((dashPhase * entry.spec.speedMult * 0.92) % 36) * pixelRatio
+      for (let headDist = slide; headDist <= totalLen + dashLenPx; headDist += stepPx) {
+        const clampedHead = Math.min(totalLen, headDist)
+        const startDist = Math.max(0, headDist - dashLenPx)
+        if (clampedHead - startDist < 3 * pixelRatio) continue
+
+        let prev = sampleAt(startDist)
+        for (let s = 1; s <= subSteps; s++) {
+          const f = s / subSteps
+          const cur = sampleAt(startDist + (clampedHead - startDist) * f)
+          ctx.beginPath()
+          ctx.moveTo(prev[0], prev[1])
+          ctx.lineTo(cur[0], cur[1])
+          ctx.strokeStyle = `rgba(${hiRgb}, ${(0.76 * Math.pow(f, 1.45)).toFixed(3)})`
+          ctx.lineWidth = (0.45 + 1.35 * f) * pixelRatio
+          ctx.stroke()
+          prev = cur
+        }
+      }
+    }
+
+    ctx.restore()
   })
 
   // 7) Two-tier station beacons + live storage rings + scenario-aware pills
@@ -658,34 +731,42 @@ export async function mountUpperYellowMap(
 
       const compareNatural = Boolean(cascadeOverlay?.compareNatural)
       const scenarioKind = cascadeOverlay?.scenarioKind ?? 'normal'
-      const refFlood = isTaoheNode ? 320 : 2150
-      const activeFlow = cNode ? (compareNatural ? cNode.naturalM3s : cNode.outflowM3s) : 0
-      const isWarningNode =
-        inCascade &&
-        Boolean(cNode) &&
-        scenarioKind !== 'drought' &&
-        (compareNatural ? activeFlow / refFlood >= 0.78 : activeFlow / refFlood >= 0.92)
 
-      const accentColor = isWarningNode
-        ? '#ff5c4d'
+      // 梯级模式节点圆心严格采用“3 档统一运行状态色”（与左侧节点状态点、图例 100% 一致，不再与干/支流撞色）：
+      // normal = 翠绿 (#22c55e) | watch = 橙黄 (#f59e0b) | warning = 红橙 (#ef4444)；选中态仅以金色外环高亮，不覆盖圆心状态色！
+      const nodeRisk = inCascade && cNode ? cNode.riskLevel : 'normal'
+      const isWarningNode = inCascade && Boolean(cNode) && nodeRisk === 'warning'
+
+      const accentColor = inCascade && cNode
+        ? nodeRisk === 'warning'
+          ? '#ef4444'
+          : nodeRisk === 'watch'
+            ? '#f59e0b'
+            : '#22c55e'
         : selected
           ? '#ffd36b'
           : isTaoheNode
             ? '#f5b041'
-            : scenarioKind === 'drought' && inCascade
-              ? '#67b4df'
-              : '#38e8ff'
-      const borderColor = isWarningNode
-        ? 'rgba(255, 92, 77, 0.9)'
-        : selected
-          ? 'rgba(255, 211, 107, 0.9)'
+            : '#38e8ff'
+      const borderColor = selected
+        ? 'rgba(255, 211, 107, 0.96)'
+        : inCascade && cNode
+          ? nodeRisk === 'warning'
+            ? 'rgba(239, 68, 68, 0.92)'
+            : nodeRisk === 'watch'
+              ? 'rgba(245, 158, 11, 0.88)'
+              : 'rgba(34, 197, 94, 0.85)'
           : isTaoheNode
             ? 'rgba(245, 176, 65, 0.75)'
             : 'rgba(56, 232, 255, 0.65)'
-      const glowFill = isWarningNode
-        ? 'rgba(255, 77, 61, 0.28)'
-        : selected
-          ? 'rgba(255, 211, 107, 0.26)'
+      const glowFill = selected
+        ? 'rgba(255, 211, 107, 0.28)'
+        : inCascade && cNode
+          ? nodeRisk === 'warning'
+            ? 'rgba(239, 68, 68, 0.26)'
+            : nodeRisk === 'watch'
+              ? 'rgba(245, 158, 11, 0.22)'
+              : 'rgba(34, 197, 94, 0.20)'
           : isTaoheNode
             ? 'rgba(245, 176, 65, 0.20)'
             : 'rgba(56, 232, 255, 0.20)'
@@ -771,48 +852,9 @@ export async function mountUpperYellowMap(
   let disposed = false
 
   markers.on('postrender', (event) => {
-    const ctx = event.context as CanvasRenderingContext2D | null
     const inCascade = Boolean(cascadeOverlay?.active)
-    const pixelRatio = event.frameState?.pixelRatio ?? 1
 
-    // 1) Crisp live storage progress arc on each cascade reservoir
-    if (ctx && inCascade && cascadeNodeMap.size > 0) {
-      ctx.save()
-      for (const feat of features) {
-        const id = String(feat.get('id') ?? '')
-        const node = cascadeNodeMap.get(id)
-        if (!node) continue
-        const geom = feat.getGeometry()
-        if (!(geom instanceof Point)) continue
-        const px = map.getPixelFromCoordinate(geom.getCoordinates())
-        if (!px) continue
-        const cx = px[0] * pixelRatio
-        const cy = px[1] * pixelRatio
-        const r = (id === cascadeOverlay?.focusSiteId ? 15.5 : 12) * pixelRatio
-        const frac = Math.max(0.05, Math.min(1, node.fillRatioPct / 100))
-        const refFlood = node.branch === 'taohe' ? 320 : 2150
-        const natHigh =
-          Boolean(cascadeOverlay?.compareNatural) &&
-          cascadeOverlay?.scenarioKind !== 'drought' &&
-          node.naturalM3s / refFlood >= 0.78
-        const arcColor = natHigh
-          ? '#ff5c4d'
-          : node.fillRatioPct >= 95
-            ? '#ff6b57'
-            : node.fillRatioPct >= 82
-              ? '#f5b041'
-              : '#38f2d2'
-        ctx.beginPath()
-        ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac)
-        ctx.strokeStyle = arcColor
-        ctx.lineWidth = 2.4 * pixelRatio
-        ctx.lineCap = 'round'
-        ctx.stroke()
-      }
-      ctx.restore()
-    }
-
-    // 2) Pulsing radial halo on selected/focused node
+    // Pulsing radial golden halo strictly on selected/focused node (removed busy concentric storage arcs for clarity)
     const focusId = activeId || (inCascade ? cascadeOverlay?.focusSiteId ?? '' : '')
     if (!focusId) return
     const targetFeature = features.find((f) => f.get('id') === focusId)
@@ -821,24 +863,13 @@ export async function mountUpperYellowMap(
     const vc = getVectorContext(event)
     const t = pulsePhase % 1
     const radius = 11 + t * 18
-    const opacity = (1 - t) * 0.72
-    const focusNode = inCascade ? cascadeNodeMap.get(focusId) : undefined
-    const focusRef = focusNode?.branch === 'taohe' ? 320 : 2150
-    const focusNatAlert =
-      inCascade &&
-      Boolean(cascadeOverlay?.compareNatural) &&
-      cascadeOverlay?.scenarioKind !== 'drought' &&
-      (focusNode ? focusNode.naturalM3s / focusRef >= 0.78 : false)
-    const rgb = focusNatAlert
-      ? '255, 77, 61'
-      : focusId === 'jiudianxia' || focusId === 'haidianxia'
-        ? '245, 176, 65'
-        : '255, 211, 107'
+    const opacity = (1 - t) * 0.74
+    const rgb = '255, 211, 107'
     vc.setStyle(
       new Style({
         image: new Circle({
           radius,
-          stroke: new Stroke({ color: `rgba(${rgb}, ${opacity.toFixed(3)})`, width: 1.8 * (1 - t * 0.5) }),
+          stroke: new Stroke({ color: `rgba(${rgb}, ${opacity.toFixed(3)})`, width: 1.9 * (1 - t * 0.5) }),
         }),
       }),
     )
@@ -850,15 +881,15 @@ export async function mountUpperYellowMap(
     animRaf = window.requestAnimationFrame(tickAnimation)
     // CRITICAL 60fps fix: NEVER redraw pulse/dashes while user is zooming, panning, or during camera flight!
     if (!mapVisible || document.hidden || view.getInteracting() || view.getAnimating()) return
-    if (now - lastFrameMs < 65) return
-    const dt = Math.min(0.12, (now - (lastFrameMs || now)) / 1000)
+    if (now - lastFrameMs < 24) return
+    const dt = Math.min(0.08, (now - (lastFrameMs || now)) / 1000)
     lastFrameMs = now
     const hasPulse = Boolean(activeId || (cascadeOverlay?.active && cascadeOverlay.focusSiteId))
     const hasFlow = Boolean(cascadeOverlay?.active)
     if (!hasPulse && !hasFlow) return
-    if (hasPulse) pulsePhase = (pulsePhase + dt * 0.52) % 1
+    if (hasPulse) pulsePhase = (pulsePhase + dt * 0.56) % 1
     if (hasFlow) {
-      dashPhase = (dashPhase + dt * 26) % 280
+      dashPhase = (dashPhase + dt * 44) % 2400
       cascadeLayer.changed()
     }
     map.render()

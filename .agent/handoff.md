@@ -2,25 +2,20 @@
 
 > 每次结束覆盖更新，只保留当前状态；历史结论移入 `context.md` 或 `knowledge/`。不写凭据。
 
-- 日期 / 分支或批次：2027-01-01 / 分支 `dev`（在已推送提交 `a3f3c4e` 之上完成：**① 梯级联调天然模式平水日误报修复 + 4 方案 4K 标注图解；② 单库三维物理场水下地形雕刻、分级等值色带、定向流场箭头粒子与 2D 科学纵剖面全面升级**，待用户审阅确认后提交/推送）
+- 日期 / 分支或批次：2027-01-01 / 分支 `dev`（在已推送提交 `b5b3c97` 之上完成 **梯级联调地图能量脉冲与交互清晰化升级**：沿河网发光能量脉冲流、统一水库节点当日状态色与双组科研图例、左栏去 `3D` 按钮、移除冗余干支流拓扑条、点击任意站点弹出真实调度规则卡，待用户确认后提交/推送）
 - 本次目标与验收状态（PASS / PARTIAL PASS / FAIL / BLOCKED）：
-  - **单库三维水动力与水温场视觉引擎升级（9 站通用，龙羊峡 + 玛尔挡实机双验证）**：**PASS**
-    - **真实水下地形三维雕刻 + 分级等值色带**（[reservoirField3D.ts](file:///d:/a_lp/ReservoirTwin/src/app/frontend/src/engines/three/reservoirField3D.ts)）：废弃旧版假平底直筒裙边，完全基于实测/反演 `bedElevM`（2 轮温和拉普拉斯平滑）构建水密顶面、真实水下库底与垂向 18 层闭合侧壁；GLSL 着色器实现 **连续+9/8 档分级色带 + `fwidth` 抗锯齿白色等温/等速线 + 双光源/Fresnel 立体雕刻光影**；支持 **纵向剖切**（沿干流深泓线剖开展示全深度分层与真实库底起伏）、**切片水深**（立体场与平面场通用）与 **落回库盆**。
-    - **暗色等高线山体 + 多级等深线发光库盆**（[realDemDamScene.ts](file:///d:/a_lp/ReservoirTwin/src/app/frontend/src/engines/three/realDemDamScene.ts)）：三维场暗色底图模式下叠加暗青灰山体与 50m/200m 细等高线，底部库盆投影绘制 Marching Squares 4 级水下等深线 + 18 根虚线导引柱与底盆锚点圆环，白天实景模式零影响。
-    - **全库高密度定向流场箭头粒子 + 3D 探针铭牌**：替换模糊点阵为 960 个 `InstancedMesh` 流线箭头，按水面等效宽度自适应尺寸（宽库龙羊峡与窄峡玛尔挡均纤细锐利），基于局部 `∇sNorm` 流向场与真实流速推进，分层均匀采样无空洞、开启纵向剖切自动裁剪越界粒子；立体/平面场新增 `入库口 / 库心 / 坝前` 3D 胶囊铭牌。
-    - **3D 沿程纵剖面幕升级 + 面板联动**（[reservoirField3D.ts](file:///d:/a_lp/ReservoirTwin/src/app/frontend/src/engines/three/reservoirField3D.ts)、[SingleReservoirWorkspace.vue](file:///d:/a_lp/ReservoirTwin/src/app/frontend/src/views/SingleReservoirWorkspace.vue)）：保留原三维场景内干/支流 3D 纵剖面幕（不替换为 2D 平面图），叠加分级等值色带、贴合剖面双侧的 1,080 个 3D 定向流向箭头粒子（含垂向微环流倾角）、底盆 4 级等深线与虚线导引柱、`入库口 / 库心 / 坝前` 3D 铭牌及 `地形夸大` 调节；右侧新增 `U / V / W` 三维流速分量与热力渐变 ECharts 温跃层剖面曲线，底部色标附 `───► 流向` 标识。未使用的 2D 平面图组件已按规范移入 `runtime/rubish/20270101_unused_2d_section/`。
-    - **自动化验收**：`vue-tsc` + `vite build` **PASS**（17.00s）、`vitest` **27/27 PASS**、无头 Chrome 7 组视图实拍 `errors=[]`。
-  - **梯级联调天然模式误报修复 & 4 方案 4K 图解**：**PASS**（`reports/cascade-guide-posters-20261231/`）。
-- 未完成 / 未验证：
-  - `a3f3c4e` 之后的未提交改动尚未 `git commit` / `git push`，待用户验收体验后确认；
-  - 步骤 3（接入师兄 `dPLHBV_ROM` 模型后端接口）待后续按需推进。
+  - **梯级联调可读性与能量脉冲升级**：**PASS**
+    - **原梯级发光河道 + 方案 C 极简流线短针脉冲**（[upperYellowMap.ts](file:///d:/a_lp/ReservoirTwin/src/app/frontend/src/engines/openlayers/upperYellowMap.ts)）：保持最初梯级调度的双层发光河道线（红橙/橙黄/清青/浅蓝，无黑粗描边、无浮夸白球），在 `cascadeLayer` `postrender` 中沿干流与洮河 10 段弯曲河道叠加 60fps 渐细流线短针脉冲（亮端指向下游、速度随流量自适应），并移除易混淆的外圈弧线进度环。
+    - **水库节点颜色与左栏完全统一 + 科研清晰双组图例**（[UpperYellowWorkspace.vue](file:///d:/a_lp/ReservoirTwin/src/app/frontend/src/views/UpperYellowWorkspace.vue)）：节点圆心随当前演进日实时反映 3 档状态（翠绿 `正常运行` / 橙黄 `高蓄控泄 ≥86%` / 红橙 `超警承压 ≥98%`），聚焦站仅用金色外环高亮不覆盖状态色；左下角图例保持对称两组 2×2（`河道水情` + `水库节点状态`，脉冲仅作流向动效不入图例）。
+    - **极简去噪 + 点击站点查调度规则**：移除冗余的干支流串联拓扑模块与左栏所有 `3D` 按钮；点击地图任意水库点或左栏节点弹出真实工程调度规则卡（特征水位、库容、演进滞时/坦化系数、当前腾库/控泄/防漫坝规则及当日执行实况 + `进入 1:1 三维仿真`）。
+    - **自动化验收**：`vue-tsc` + `vite build` **PASS**（19.68s）、`vitest` **27/27 PASS**、无头 Chrome 3 组场景实拍零报错。
 - 证据路径（日志、结果、截图）：
-  - 本轮 7 组实机高清截图：`reports/field3d-bathymetry-flow-20270101/{01_longyangxia_volume_3d,02_longyangxia_volume_cut,03_longyangxia_plan_arrows,04_longyangxia_section_3d,05_maerdang_volume_3d,06_maerdang_velocity_3d,07_maerdang_section_3d}.png`
+  - 本轮 3 组实机高清截图：`reports/cascade-clarity-arrows-20270101/{01_cascade_baseline_energy_pulse,02_cascade_flood_energy_pulse_rule,03_cascade_natural_energy_pulse_rule}.png`
   - 验证脚本：[verify_field3d.mjs](file:///d:/a_lp/ReservoirTwin/runtime/runs/20270101_field3d_verify/verify_field3d.mjs)
 - 运行中任务（本地守护进程）：
   - PostgreSQL 16：`127.0.0.1:5433`（`task-6622`）
   - FastAPI 后端服务：`http://127.0.0.1:8090/`（`task-6623`）
-  - Vite 业务端开发服务：`http://127.0.0.1:5180/`（`task-6624`）
+  - Vite 业务端开发服务：`http://127.0.0.1:5180/`（`task-6884`）
   - Nginx 静态空间资产：`http://127.0.0.1:8089/spatial-assets/`（本机常驻）
 - 恢复或复跑命令（Windows PowerShell）：
   - 前端构建、单测与 6 视图实拍：`Set-Location 'D:\a_lp\ReservoirTwin\src\app\frontend'; npm run build; npm test; node 'D:\a_lp\ReservoirTwin\runtime\runs\20270101_field3d_verify\verify_field3d.mjs'`
